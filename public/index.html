@@ -264,6 +264,7 @@ const TABS = [
   { key:'base_limpia', label:'Base_Limpia' },
   { key:'dedup', label:'Data_Deduplicada' },
   { key:'crudo', label:'Data_Cruda' },
+  { key:'formularios', label:'Respuestas_Formularios' },
 ];
 const TAB_SUB = {
   overview:'Panel ejecutivo macro — KPIs globales y distribución por comunidad',
@@ -272,6 +273,7 @@ const TAB_SUB = {
   base_limpia:'Gestor de usuarios nominados — vista de cliente',
   dedup:'Log técnico de atribución — primer evento por teléfono',
   crudo:'Registro de eventos recibidos de ManyChat — con nombre, comunidad y detalle',
+  formularios:'Lo que la gente completó en los formularios de la landing del cliente — igual que en Brújula',
   usuarios:'Quién entra al CRM y con qué rol — solo administradores',
 };
 /* NOVEDADES:INICIO */
@@ -283,6 +285,9 @@ const TAB_SUB = {
 const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 const NOVEDADES = [
+  { id: '2026-12-02-respuestas-de-formularios', fecha: '2026-12-02', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'formularios',
+    titulo: 'Nueva pestaña: Respuestas_Formularios',
+    detalle: 'Muestra lo que la gente completó en los formularios de la landing del cliente (nombre, teléfono, email y lo que pida cada formulario), con el origen, si se copió al CRM, filtros por formulario y período y descarga en CSV. Es la misma información que la pantalla Respuestas de formularios de Brújula. Solo la ve el rol Marketing.' },
   { id: '2026-11-19-aviso-toca-cargar', fecha: '2026-11-19', tipo: 'mejora', area: 'general', marketing: true, ruta: 'control',
     titulo: 'Aviso «Toca cargar» los lunes y jueves',
     detalle: 'En Para completar (Overview y Control_Comunidades) aparece el aviso de cargar la lista de miembros cada lunes y jueves, hasta que la cargues, aunque hayas cargado el día anterior. Vale para todos los clientes y también llega en el recordatorio por correo de n8n.' },
@@ -352,7 +357,7 @@ function fechaNovedad(iso){
 /* ROLES:INICIO */
 // Qué ve cada rol (specs/2026-10-21-sso-cloudflare-y-roles.md). Quien decide es la base (db/031): esto solo evita mostrar
 // pestañas, columnas y botones que para el rol General vendrían vacíos o fallarían.
-const TABS_SOLO_MARKETING = ['base_limpia', 'dedup', 'crudo'];
+const TABS_SOLO_MARKETING = ['base_limpia', 'dedup', 'crudo', 'formularios'];
 const esMarketing = () => !!state.acceso && state.acceso.rol === 'marketing';
 const esAdmin = () => !!state.acceso && state.acceso.admin === true;
 function tabsVisibles(){
@@ -3382,6 +3387,124 @@ function wireCrudo(){
   if (state.crudoAuto) crudoTimer = setInterval(refrescarCrudo, 30000);
 }
 
+/* FORMULARIOS:INICIO */
+// Respuestas de los formularios de la landing del cliente (db/052). Cada envío se guarda en landings.form_submissions (Supabase de las landings) y
+// la función respuestas_formularios las trae para el cliente elegido (landing con el mismo nombre interno que el slug del cliente). Solo Marketing.
+const CRM_FORM_OK = ['copiada', 'ya estaba'];
+function pillCrmForm(crm){
+  if (!crm) return '<span class="na" title="Este formulario no copia las altas a la ficha del CRM">—</span>';
+  const ok = CRM_FORM_OK.some(p => String(crm).startsWith(p));
+  const ayuda = ok ? 'La persona quedó en la ficha del CRM con la etiqueta lead_formulario' : 'No se pudo copiar a la ficha del CRM; la respuesta está guardada igual';
+  return `<span class="pill ${ok ? 'pill-ok' : 'badge-warn'}" title="${esc(ayuda)}">${esc(crm)}</span>`;
+}
+function formulariosDeFilas(filas){
+  const m = new Map();
+  for (const f of filas || []) {
+    const x = m.get(f.form_id) || { id: f.form_id, nombre: f.form_name || 'Formulario', n: 0 };
+    x.n += 1; m.set(f.form_id, x);
+  }
+  return [...m.values()];
+}
+const filtrarFormularios = (filas, formId) => (filas || []).filter(f => !formId || f.form_id === formId);
+function resumenFormularios(filas, ahora = Date.now()){
+  const l = filas || [];
+  return {
+    total: l.length,
+    ultimos7: l.filter(f => ahora - new Date(f.creado_en).getTime() < 7 * 86400000).length,
+    copiadas: l.filter(f => f.crm && CRM_FORM_OK.some(p => String(f.crm).startsWith(p))).length,
+    conProblema: l.filter(f => f.crm && !CRM_FORM_OK.some(p => String(f.crm).startsWith(p))).length,
+  };
+}
+// Una columna por pregunta (por su texto), en el orden en que aparecen.
+function columnasFormularios(filas){
+  const cols = [];
+  for (const f of filas || []) for (const a of f.answers || []) if (!cols.includes(a.label)) cols.push(a.label);
+  return cols;
+}
+function origenFormulario(f){
+  const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).join(' · ');
+  return utm || (f.referrer ? 'Referido' : 'Directo');
+}
+function csvFormularios(filas){
+  const cols = columnasFormularios(filas);
+  const lineas = [['Fecha y hora (AR)', 'Fecha y hora (UTC)', 'Formulario', ...cols, 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'Dispositivo', 'País', 'En el CRM'].map(celdaCsv).join(';')];
+  for (const f of filas || []) {
+    const porPregunta = new Map((f.answers || []).map(a => [a.label, a.value]));
+    lineas.push([fechaAr(f.creado_en), f.creado_en, f.form_name || '', ...cols.map(c => porPregunta.get(c) ?? ''),
+      f.utm_source, f.utm_medium, f.utm_campaign, f.utm_content, f.device, f.country, f.crm].map(celdaCsv).join(';'));
+  }
+  return lineas.join('\r\n') + '\r\n';
+}
+function renderFormularios(filas, formId, f, limite){
+  const forms = formulariosDeFilas(filas);
+  const vis = filtrarFormularios(filas, formId);
+  const r = resumenFormularios(vis);
+  const chips = forms.length > 1
+    ? `<div style="display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap"><button class="btn${!formId ? ' btn-on' : ''}" type="button" data-form-filtro="">Todos (${filas.length})</button>${forms.map(x => `<button class="btn${formId === x.id ? ' btn-on' : ''}" type="button" data-form-filtro="${esc(x.id)}">${esc(x.nombre)} (${x.n})</button>`).join('')}</div>` : '';
+  const filaHtml = (x) => `<tr>
+    <td class="mono" style="white-space:nowrap">${fmtFecha(x.creado_en)}<div class="sub" style="margin:0">${haceCuanto(x.creado_en)}</div></td>
+    <td>${esc(x.form_name || 'Formulario')}</td>
+    <td>${(x.answers || []).map(a => `<div><span class="na">${esc(a.label)}:</span> ${a.value ? esc(a.value) : '—'}</div>`).join('')}</td>
+    <td class="sub">${esc(origenFormulario(x))}${x.device ? `<div>${x.device === 'mobile' ? 'Celular' : 'Computadora'}${x.country ? ' · ' + esc(x.country) : ''}</div>` : ''}</td>
+    <td>${pillCrmForm(x.crm)}</td>
+  </tr>`;
+  const rows = vis.length ? vis.map(filaHtml).join('') : '<tr class="empty-row"><td colspan="5">Todavía no hay respuestas en este período. Los formularios se arman y publican en Brújula (Editor de landings); cada envío aparece acá.</td></tr>';
+  const recorte = filas.length >= limite ? `<div class="sub" style="color:var(--warn)">Se muestran las ${fmtInt(limite)} más nuevas. Acotá el período para ver otras; el CSV baja hasta 20.000.</div>` : '';
+  return `<div class="card"><h3>Filtros</h3>
+    <div class="filters" style="margin:8px 0">
+      <label>Desde<input type="date" id="fdDesde" value="${esc(f.desde)}"></label>
+      <label>Hasta<input type="date" id="fdHasta" value="${esc(f.hasta)}"></label>
+      <button class="btn ${f.desde || f.hasta ? '' : 'on'}" id="fdLimpiar" type="button">Todo el histórico</button>
+    </div>
+    <div class="sub" style="margin:0">Las fechas son de Argentina y el día "hasta" está incluido.</div>
+  </div>
+  ${kpiGrid([[fmtInt(r.total), 'Respuestas'], [fmtInt(r.ultimos7), 'Últimos 7 días'], [fmtInt(r.copiadas), 'Copiadas a la ficha del CRM', null, 'Personas que quedaron en la ficha del CRM con la etiqueta lead_formulario (formularios que copian al CRM).'], [fmtInt(r.conProblema), 'Con problema al copiar', null, 'Respuestas guardadas pero que no se pudieron copiar a la ficha del CRM (por ejemplo, teléfono no válido).']])}
+  <div class="card"><h3>Respuestas de los formularios de la landing</h3>
+    <div class="sub">Lo que completó cada persona en los formularios publicados desde Brújula, de lo más nuevo a lo más viejo. Incluye el origen (UTMs y dispositivo) y si la alta se copió a la ficha del CRM. Son datos personales: usalos solo para lo que la persona aceptó (cada formulario guarda el texto de la aceptación como una pregunta más). No se editan ni se borran desde el CRM; el borrado se hace en Brújula.</div>
+    ${chips}
+    <div style="display:flex; gap:14px; align-items:center; margin:0 0 12px; flex-wrap:wrap">
+      <button class="btn" id="formRefresh" type="button">Actualizar</button>
+      <button class="btn" id="formExport" type="button">Descargar CSV${f.desde || f.hasta ? ' (según el período)' : ''}</button>
+      <span class="sub" id="formExportEstado" style="margin:0">cargado ${fmtFecha(new Date())}</span>
+    </div>
+    ${recorte}
+    <div class="tbl-wrap"><table><thead><tr><th>Recibida</th><th>Formulario</th><th>Respuestas</th><th>Origen</th><th>En el CRM</th></tr></thead><tbody>${rows}</tbody></table></div>
+  </div>`;
+}
+/* FORMULARIOS:FIN */
+const LIMITE_FORMULARIOS = 1000;
+async function loadRespuestasFormularios(f, limite = LIMITE_FORMULARIOS){
+  const { data, error } = await supabase.rpc('respuestas_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: limite });
+  if (error) {
+    if (error.code === 'PGRST202' || /Could not find the function/i.test(error.message || '')) return { falta: true };
+    throw error;
+  }
+  return { filas: data || [] };
+}
+function wireFormularios(){
+  const estado = (t) => { const el = document.getElementById('formExportEstado'); if (el) el.textContent = t; };
+  document.querySelectorAll('[data-form-filtro]').forEach(b => { b.onclick = () => { state.formFiltro = b.dataset.formFiltro || ''; renderAll(); }; });
+  document.getElementById('formRefresh').onclick = () => renderAll();
+  document.getElementById('formExport').onclick = async () => {
+    const btn = document.getElementById('formExport');
+    btn.disabled = true; estado('Exportando…');
+    try {
+      const r = await loadRespuestasFormularios(filtroDatos(), 20000);
+      const filas = filtrarFormularios(r.filas || [], state.formFiltro || '');
+      const cliente = state.clientes.find(c => c.id === state.clienteId);
+      const nombre = `respuestas_formularios_${cliente ? cliente.slug : 'cliente'}_${fechaAr(new Date()).slice(0, 10)}.csv`;
+      const url = URL.createObjectURL(new Blob(['﻿' + csvFormularios(filas)], { type:'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = nombre;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      estado(`Listo: ${filas.length} filas → ${nombre}`);
+    } catch (err) {
+      estado('Error al exportar: ' + err.message);
+    } finally { btn.disabled = false; }
+  };
+}
+
 /* ---------- render principal ---------- */
 /* ---------- usuarios (solo administradores; reglas en db/030) ---------- */
 const VERBO_AUDITORIA = { alta:'dio de alta a', cambio:'cambió el acceso de', baja:'quitó a' };
@@ -3546,6 +3669,17 @@ async function renderAll(){
       wireFiltrosDatos();
       wireRepetidos(repetidos);
       wireCrudo();
+
+    } else if (state.tab === 'formularios') {
+      const fd = filtroDatos();
+      const r = await loadRespuestasFormularios(fd);
+      if (r.falta) {
+        content.innerHTML = '<div class="card"><h3>Falta aplicar la migración db/052</h3><div class="sub">La base todavía no tiene la función respuestas_formularios. Ver db/052_respuestas_de_formularios_de_landing.sql.</div></div>';
+      } else {
+        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS);
+        wireFiltrosDatos();
+        wireFormularios();
+      }
     }
   } catch (err) {
     content.innerHTML = `<div class="card"><h3>Error consultando Supabase</h3><div class="sub" style="color:var(--danger)">${esc(err.message)}</div></div>`;
