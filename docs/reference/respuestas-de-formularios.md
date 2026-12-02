@@ -1,0 +1,45 @@
+# Referencia: Respuestas_Formularios (formularios de las landings)
+
+Pestaña del panel que muestra lo que la gente completó en los **formularios de la landing del cliente**. Es la misma información que la pantalla “Respuestas de formularios” de Brújula (repositorio `taquionrs/Landing-taquion`). Migración: `db/052_respuestas_de_formularios_de_landing.sql` (PR #102).
+
+## De dónde salen los datos
+Los formularios se arman y publican en **Brújula → Editor de landings**. Cada envío lo guarda la landing en `landings.form_submissions` (el mismo proyecto de Supabase). El CRM no copia esos datos: **los lee** con la función `respuestas_formularios`, así Brújula y el CRM muestran siempre lo mismo.
+
+| Qué | Cómo |
+|---|---|
+| Qué respuestas ve cada cliente | Las de la landing cuyo nombre interno (`landings.form_submissions.landing`) es **igual al `slug` del cliente** (`crm_comunidades_v2.cliente.slug`). Hoy: `cortado-en-jarrito` |
+| Quién las ve | Solo el rol **Marketing** (llevan nombres, teléfonos y emails, como Base_Limpia y Data_Cruda). El rol General no ve la pestaña y, si llamara a la función, recibe un error de permiso |
+| Si falta el esquema `landings` | La función devuelve una lista vacía (otro ambiente) |
+
+## Función `respuestas_formularios(p_cliente, p_desde, p_hasta, p_limite)`
+| Parámetro | Para qué |
+|---|---|
+| `p_cliente` | Cliente elegido |
+| `p_desde`, `p_hasta` | Período en **fechas de Argentina**, día “hasta” incluido. Nulos = todo el histórico |
+| `p_limite` | Máximo de filas (por omisión 1000; tope 20.000) |
+
+Devuelve `id`, `creado_en`, `landing`, `form_id`, `form_name`, `answers` (`[{ id, label, value }]`), `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `referrer`, `device`, `country` y `crm`, de la más nueva a la más vieja. Solo lee: no modifica nada.
+
+## Qué se ve en la pestaña
+| Elemento | Qué muestra |
+|---|---|
+| Filtros | Período (Desde / Hasta / Todo el histórico). Si hay más de un formulario, botones para filtrar por formulario |
+| Resumen | Respuestas, últimos 7 días, copiadas a la ficha del CRM y con problema al copiar |
+| Tabla | Fecha, formulario, respuestas (pregunta y respuesta), origen (UTMs, dispositivo y país) y **En el CRM** |
+| Descargar CSV | Una columna por pregunta, más fechas (Argentina y UTC), UTMs, dispositivo, país y “En el CRM”. Separador `;` y tildes para Excel en español. Hasta 20.000 filas, con el período y el formulario elegidos. Las celdas que empiezan con `=`, `+`, `-` o `@` llevan una comilla delante para que Excel no las ejecute |
+
+## Columna “En el CRM”
+Dice qué pasó al copiar la alta a la ficha de personas del CRM (`usuario_curado`). La copia la hace la base de las landings cuando el formulario tiene activada la opción “Copiar cada alta al CRM” (hoy, Cortado en Jarrito).
+
+| Valor | Significa |
+|---|---|
+| `copiada` | La persona quedó en la ficha del cliente con la etiqueta `lead_formulario` |
+| `ya estaba (completada)` | Ya existía en el CRM: solo se completaron nombre y email si estaban vacíos |
+| `sin teléfono válido` | El teléfono no se pudo convertir al formato del CRM; la respuesta se guardó igual |
+| `sin cliente en el CRM` / `error: …` | No se pudo copiar; la respuesta se guardó igual |
+| — | Ese formulario no copia al CRM |
+
+## Límites
+- **Solo lectura.** No se edita ni se borra nada desde el CRM; el borrado de una respuesta se hace en Brújula.
+- **Aparecer acá no hace que la persona cuente en el panel del CRM.** Overview, Control_Comunidades y las métricas se arman con los eventos de ManyChat; una persona que solo llenó el formulario queda en su ficha, pero entra a esas métricas recién cuando también interactúe por WhatsApp. Para contarlas hace falta definir un tipo de evento “alta por formulario” (decisión de métricas, no de esta pestaña).
+- **Son datos personales.** Cada formulario guarda, como una pregunta más, el texto exacto de la aceptación que la persona tildó.
