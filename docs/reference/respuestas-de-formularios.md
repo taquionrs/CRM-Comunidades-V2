@@ -39,6 +39,16 @@ Dice qué pasó al copiar la alta a la ficha de personas del CRM (`usuario_curad
 | `sin cliente en el CRM` / `error: …` | No se pudo copiar; la respuesta se guardó igual |
 | — | Ese formulario no copia al CRM |
 
+## Sección “Envíos rechazados” (db/053, PR #103)
+Debajo de las respuestas, la pestaña lista los intentos de enviar el formulario que **no se guardaron**. Sirve para encontrar por qué una persona real no quedó registrada, igual que el filtro “Rechazados” de Data_Cruda. Los escribe la landing en `landings.events` y la función `envios_rechazados_formularios(p_cliente, p_desde, p_hasta, p_limite)` los trae (solo Marketing, solo lectura, mismo cliente por `slug`).
+
+| Tipo | Significa | Motivos que se ven |
+|---|---|---|
+| **Descartado** (`form_descartado`) | El sistema creyó que era un robot. **La persona igual vio “gracias”**, pero no se guardó | `sin_interaccion`: se envió sin ningún clic, toque ni tecla en la página · `demasiado_rapido_Nms`: se envió menos de 0,8 s después de mostrarse el formulario · `campo_trampa_completo`: del primer sistema (un campo oculto que algunos navegadores llenaban) |
+| **Con error** (`form_error`) | Falló una validación y la persona **vio el aviso** | No tildó la aceptación, teléfono o email inválido, muchos envíos seguidos, formulario ya no disponible… (con el código) |
+
+Si una persona dice que se registró y no está en las respuestas, buscá en esta sección a esa hora: un **Descartado** de un celular o computadora real es un falso positivo y hay que avisar al equipo de desarrollo.
+
 ## Límites
 - **Solo lectura.** No se edita ni se borra nada desde el CRM; el borrado de una respuesta se hace en Brújula.
 - **Aparecer acá no hace que la persona cuente en el panel del CRM.** Overview, Control_Comunidades y las métricas se arman con los eventos de ManyChat; una persona que solo llenó el formulario queda en su ficha, pero entra a esas métricas recién cuando también interactúe por WhatsApp. Para contarlas hace falta definir un tipo de evento “alta por formulario” (decisión de métricas, no de esta pestaña).

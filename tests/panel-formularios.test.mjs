@@ -15,7 +15,7 @@ const ayudas = [
   linea("const esc = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "),
   funcion("function celdaCsv(v){"), funcion("function haceCuanto(v){"), funcion("function kpiGrid(items){"),
 ].join("\n");
-const api = new Function(ayudas + "\n" + html.slice(ini, fin) + "\nreturn { pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios };")();
+const api = new Function(ayudas + "\n" + html.slice(ini, fin) + "\nreturn { pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios };")();
 
 const R = (id, form, nombre, creado, answers, extra = {}) => ({ id, form_id: form, form_name: nombre, creado_en: creado, answers, ...extra });
 const ahora = Date.parse("2026-12-03T12:00:00Z");
@@ -88,4 +88,38 @@ test("la pestaña es solo de Marketing y está en el menú, el subtítulo y las 
   assert.match(html, /\{ key:'formularios', label:'Respuestas_Formularios' \}/);
   assert.match(html, /formularios:'Lo que la gente completó/);
   assert.match(html, /id: '2026-12-02-respuestas-de-formularios'[\s\S]{0,200}marketing: true, ruta: 'formularios'/);
+});
+
+const RECH = [
+  { id: "a", tipo: "form_descartado", motivo: "campo_trampa_completo", creado_en: "2026-12-02T18:50:00Z", device: "desktop", country: "AR" },
+  { id: "b", tipo: "form_descartado", motivo: "demasiado_rapido_300ms", creado_en: "2026-12-02T18:40:00Z", device: "mobile" },
+  { id: "c", tipo: "form_error", motivo: "400: Tenés que aceptar la casilla de autorización para enviar el formulario.", creado_en: "2026-12-02T18:30:00Z" },
+];
+
+test("motivos de los envíos rechazados en lenguaje simple", () => {
+  assert.match(api.motivoRechazoForm("form_descartado", "campo_trampa_completo"), /campo oculto anti-robots.*autocompletado/);
+  assert.match(api.motivoRechazoForm("form_descartado", "sin_interaccion"), /ningún clic, toque ni tecla/);
+  assert.match(api.motivoRechazoForm("form_descartado", "demasiado_rapido_300ms"), /300 ms.*menos de 0,8 s/);
+  assert.equal(api.motivoRechazoForm("form_error", "400: Revisá el teléfono en “Teléfono”."), "Revisá el teléfono en “Teléfono”. (código 400)");
+  assert.equal(api.motivoRechazoForm("form_error", "algo raro"), "algo raro");
+  assert.equal(api.motivoRechazoForm("form_error", null), "Sin detalle");
+});
+
+test("la sección de envíos rechazados cuenta descartados y con error, y escapa el HTML", () => {
+  const h = api.renderRechazadosFormularios(RECH);
+  assert.match(h, /Envíos rechazados \(3\)/);
+  assert.match(h, /Descartado<\/b> \(2\)/);
+  assert.match(h, /Con error<\/b> \(1\)/);
+  assert.ok(h.includes("Tenés que aceptar la casilla"));
+  const raro = api.renderRechazadosFormularios([{ tipo: "form_error", motivo: "400: <img src=x onerror=alert(1)>", creado_en: "2026-12-02T18:30:00Z" }]);
+  assert.ok(!raro.includes("<img src=x"));
+});
+
+test("sin rechazados lo dice; si no se pudo cargar avisa sin romper las respuestas; la pantalla la incluye solo si se pide", () => {
+  assert.match(api.renderRechazadosFormularios([]), /es lo esperado si todo funciona/);
+  assert.match(api.renderRechazadosFormularios(null), /No se pudieron cargar/);
+  const f = { desde: "", hasta: "" };
+  assert.ok(!api.renderFormularios(FILAS, "", f, 1000).includes("Envíos rechazados"));
+  assert.ok(api.renderFormularios(FILAS, "", f, 1000, RECH).includes("Envíos rechazados (3)"));
+  assert.ok(api.renderFormularios(FILAS, "", f, 1000, null).includes("No se pudieron cargar"));
 });

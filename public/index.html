@@ -285,6 +285,9 @@ const TAB_SUB = {
 const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 const NOVEDADES = [
+  { id: '2026-12-02-envios-rechazados-de-formularios', fecha: '2026-12-02', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'formularios',
+    titulo: 'Respuestas_Formularios ahora muestra los envíos rechazados',
+    detalle: 'Debajo de las respuestas aparece la lista de intentos de enviar el formulario que no se guardaron: los descartados porque parecían un robot (la persona igual vio «gracias») y los que fallaron una validación (por ejemplo, sin tildar la aceptación). Sirve para encontrar por qué una persona real no quedó registrada.' },
   { id: '2026-12-02-respuestas-de-formularios', fecha: '2026-12-02', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'formularios',
     titulo: 'Nueva pestaña: Respuestas_Formularios',
     detalle: 'Muestra lo que la gente completó en los formularios de la landing del cliente (nombre, teléfono, email y lo que pida cada formulario), con el origen, si se copió al CRM, filtros por formulario y período y descarga en CSV. Es la misma información que la pantalla Respuestas de formularios de Brújula. Solo la ve el rol Marketing.' },
@@ -3435,7 +3438,34 @@ function csvFormularios(filas){
   }
   return lineas.join('\r\n') + '\r\n';
 }
-function renderFormularios(filas, formId, f, limite){
+// Envíos que NO se guardaron (db/053): "descartado" = parecía un robot; "error" = falló una validación.
+function motivoRechazoForm(tipo, motivo){
+  const m = String(motivo || '');
+  if (tipo === 'form_descartado') {
+    if (m === 'sin_interaccion') return 'Se envió sin ningún clic, toque ni tecla en la página: parece un robot que mandó el envío directo';
+    if (m === 'campo_trampa_completo') return 'Se llenó el campo oculto anti-robots (un robot, o el autocompletado del navegador)';
+    const r = m.match(/^demasiado_rapido_(\d+)ms$/);
+    if (r) return 'Enviado ' + r[1] + ' ms después de mostrarse el formulario (menos de 0,8 s: parece un robot, o un autocompletado muy rápido)';
+    return m || 'Sin detalle';
+  }
+  const e = m.match(/^(\d{3}): ([\s\S]*)$/);
+  return e ? e[2] + ' (código ' + e[1] + ')' : (m || 'Sin detalle');
+}
+function renderRechazadosFormularios(filas){
+  if (!filas) return '<div class="card"><h3>Envíos rechazados</h3><div class="sub">No se pudieron cargar. Las respuestas de arriba no cambian.</div></div>';
+  const desc = filas.filter(x => x.tipo === 'form_descartado').length;
+  const rows = filas.length ? filas.map(x => `<tr>
+    <td class="mono" style="white-space:nowrap">${fmtFecha(x.creado_en)}<div class="sub" style="margin:0">${haceCuanto(x.creado_en)}</div></td>
+    <td>${x.tipo === 'form_descartado' ? '<span class="pill" title="Parecía un robot: respondió gracias pero no se guardó">Descartado</span>' : '<span class="pill pill-bad" title="Falló una validación: la persona vio el aviso y no se guardó">Con error</span>'}</td>
+    <td>${esc(motivoRechazoForm(x.tipo, x.motivo))}</td>
+    <td class="sub">${x.device ? (x.device === 'mobile' ? 'Celular' : 'Computadora') : '—'}${x.country ? ' · ' + esc(x.country) : ''}</td>
+  </tr>`).join('') : '<tr class="empty-row"><td colspan="4">Sin envíos rechazados en este período — es lo esperado si todo funciona.</td></tr>';
+  return `<div class="card"><h3>Envíos rechazados (${fmtInt(filas.length)})</h3>
+    <div class="sub">Intentos de enviar el formulario que <b>no se guardaron</b>. <b>Descartado</b> (${fmtInt(desc)}): el sistema creyó que era un robot; la persona vio “gracias” igual. <b>Con error</b> (${fmtInt(filas.length - desc)}): falló una validación (por ejemplo, no tildó la aceptación o el teléfono no es válido) y la persona vio el aviso. Si una persona real dice que se registró y no está en las respuestas, buscá acá a esa hora. Se ven hasta 500, con el mismo período de arriba.</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Cuándo</th><th>Qué pasó</th><th>Motivo</th><th>Dispositivo</th></tr></thead><tbody>${rows}</tbody></table></div>
+  </div>`;
+}
+function renderFormularios(filas, formId, f, limite, rechazados = undefined){
   const forms = formulariosDeFilas(filas);
   const vis = filtrarFormularios(filas, formId);
   const r = resumenFormularios(vis);
@@ -3469,7 +3499,8 @@ function renderFormularios(filas, formId, f, limite){
     </div>
     ${recorte}
     <div class="tbl-wrap"><table><thead><tr><th>Recibida</th><th>Formulario</th><th>Respuestas</th><th>Origen</th><th>En el CRM</th></tr></thead><tbody>${rows}</tbody></table></div>
-  </div>`;
+  </div>
+  ${rechazados === undefined ? '' : renderRechazadosFormularios(rechazados)}`;
 }
 /* FORMULARIOS:FIN */
 const LIMITE_FORMULARIOS = 1000;
@@ -3480,6 +3511,11 @@ async function loadRespuestasFormularios(f, limite = LIMITE_FORMULARIOS){
     throw error;
   }
   return { filas: data || [] };
+}
+async function loadRechazadosFormularios(f){
+  const { data, error } = await supabase.rpc('envios_rechazados_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: 500 });
+  if (error) { console.warn('envios_rechazados_formularios:', error.message); return null; } // si todavía no existe (db/053), las respuestas siguen igual
+  return data || [];
 }
 function wireFormularios(){
   const estado = (t) => { const el = document.getElementById('formExportEstado'); if (el) el.textContent = t; };
@@ -3672,11 +3708,11 @@ async function renderAll(){
 
     } else if (state.tab === 'formularios') {
       const fd = filtroDatos();
-      const r = await loadRespuestasFormularios(fd);
+      const [r, rechazados] = await Promise.all([loadRespuestasFormularios(fd), loadRechazadosFormularios(fd)]);
       if (r.falta) {
         content.innerHTML = '<div class="card"><h3>Falta aplicar la migración db/052</h3><div class="sub">La base todavía no tiene la función respuestas_formularios. Ver db/052_respuestas_de_formularios_de_landing.sql.</div></div>';
       } else {
-        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS);
+        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS, rechazados);
         wireFiltrosDatos();
         wireFormularios();
       }
