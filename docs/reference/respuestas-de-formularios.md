@@ -1,6 +1,6 @@
 # Referencia: Respuestas_Formularios (formularios de las landings)
 
-Pestaña del panel que muestra lo que la gente completó en los **formularios de la landing del cliente**. Es la misma información que la pantalla “Respuestas de formularios” de Brújula (repositorio `taquionrs/Landing-taquion`). Migración: `db/052_respuestas_de_formularios_de_landing.sql` (PR #101).
+Pestaña del panel que muestra lo que la gente completó en los **formularios de la landing del cliente**. Es la misma información que la pantalla “Respuestas de formularios” de Brújula (repositorio `taquionrs/Landing-taquion`). Migración: `db/052_respuestas_de_formularios_de_landing.sql` (PR #102).
 
 ## De dónde salen los datos
 Los formularios se arman y publican en **Brújula → Editor de landings**. Cada envío lo guarda la landing en `landings.form_submissions` (el mismo proyecto de Supabase). El CRM no copia esos datos: **los lee** con la función `respuestas_formularios`, así Brújula y el CRM muestran siempre lo mismo.

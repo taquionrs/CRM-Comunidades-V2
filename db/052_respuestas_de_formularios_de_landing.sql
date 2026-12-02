@@ -1,5 +1,5 @@
 -- ============================================================================
--- PR #101 — Respuestas de formularios de las landings, dentro del CRM
+-- PR #102 — Respuestas de formularios de las landings, dentro del CRM
 -- ============================================================================
 -- Las landings de los clientes (por ahora Cortado en Jarrito) tienen formularios que se arman en Brújula. Cada envío se guarda en
 -- landings.form_submissions (proyecto de las landings, mismo Supabase). Esta función los expone al CRM para la pestaña
