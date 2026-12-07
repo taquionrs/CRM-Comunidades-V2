@@ -15,7 +15,7 @@ const ayudas = [
   linea("const esc = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "),
   funcion("function celdaCsv(v){"), funcion("function haceCuanto(v){"), funcion("function kpiGrid(items){"),
 ].join("\n");
-const api = new Function(ayudas + "\n" + html.slice(ini, fin) + "\nreturn { pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios };")();
+const api = new Function(ayudas + "\n" + html.slice(ini, fin) + "\nreturn { pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios, personasDeFilas, resumenPersonas, filtrarPersonas, csvPersonas, renderPersonas, ocultarMail, ocultarTel, nombreDePersona };")();
 
 const R = (id, form, nombre, creado, answers, extra = {}) => ({ id, form_id: form, form_name: nombre, creado_en: creado, answers, ...extra });
 const ahora = Date.parse("2026-12-03T12:00:00Z");
@@ -122,4 +122,56 @@ test("sin rechazados lo dice; si no se pudo cargar avisa sin romper las respuest
   assert.ok(!api.renderFormularios(FILAS, "", f, 1000).includes("Envíos rechazados"));
   assert.ok(api.renderFormularios(FILAS, "", f, 1000, RECH).includes("Envíos rechazados (3)"));
   assert.ok(api.renderFormularios(FILAS, "", f, 1000, null).includes("No se pudieron cargar"));
+});
+
+// ---- Personas (una fila por persona, agrupando los envíos de los formularios) ----
+const PF = [
+  R("p1", "f_alta", "Sumate a tu barrio", "2026-12-01T10:00:00Z", [{ label: "Barrio", value: "Belgrano" }, { label: "Nombre", value: "Julián Romero" }, { label: "Teléfono", value: "+54 9 11 5555 9054" }, { label: "Email", value: "julian.romero@mail.com" }]),
+  R("p2", "f_news", "Pop-up de newsletter", "2026-12-02T10:00:00Z", [{ label: "Email", value: "Julian.Romero@mail.com" }, { label: "Teléfono", value: "11 5555 9054" }]),
+  R("p3", "f_news", "Pop-up de newsletter", "2026-11-10T10:00:00Z", [{ label: "Email", value: "sofia@mail.com" }]),
+  R("p4", "f_alta", "Sumate a tu barrio", "2026-12-02T12:00:00Z", [{ label: "Barrio", value: "Palermo" }, { label: "Nombre", value: "Martín" }, { label: "Teléfono", value: "abc" }]),
+];
+
+test("personas: agrupa por teléfono (aunque cambie el formato) y por email; el resto queda suelto", () => {
+  const p = api.personasDeFilas(PF);
+  assert.equal(p.length, 3);
+  const j = p.find((x) => x.nombre === "Julián Romero");
+  assert.equal(j.envios.length, 2);
+  assert.equal(j.barrio, "Belgrano");
+  assert.equal(j.newsletter, true);
+  assert.equal(j.whatsapp, true);
+  assert.equal(p.find((x) => x.nombre === "Martín").whatsapp, false);
+  assert.equal(p.find((x) => x.email === "sofia@mail.com").newsletter, true);
+  assert.deepEqual(api.personasDeFilas(null), []);
+});
+
+test("personas: orden por última actividad, resumen y filtros", () => {
+  const p = api.personasDeFilas(PF);
+  assert.equal(p[0].nombre, "Martín");
+  assert.deepEqual(api.resumenPersonas(p, ahora), { total: 3, newsletter: 2, whatsapp: 1, nuevas7: 2 });
+  assert.equal(api.filtrarPersonas(p, { barrio: "Palermo" }).length, 1);
+  assert.equal(api.filtrarPersonas(p, { q: "SOFIA" }).length, 1);
+  assert.equal(api.filtrarPersonas(p, {}).length, 3);
+});
+
+test("personas: datos ocultos en la ficha, nombre de reemplazo y CSV seguro", () => {
+  assert.equal(api.ocultarMail("julian.romero@mail.com"), "julian.…@…");
+  assert.equal(api.ocultarTel("+54 9 11 5555 9054"), "+5491••••9054");
+  assert.equal(api.nombreDePersona({ nombre: "", email: "sofia@mail.com" }), "sofia");
+  const csv = api.csvPersonas(api.personasDeFilas([R("x", "f", "Alta", "2026-12-02T10:00:00Z", [{ label: "Nombre", value: "=HYPERLINK(1)" }, { label: "Email", value: "a@b.com" }])]));
+  assert.ok(csv.includes("'=HYPERLINK(1)"));
+});
+
+test("personas: el HTML escapa lo que escribe la gente y muestra la ficha elegida", () => {
+  const filas = [R("e1", "f", "Alta", "2026-12-02T10:00:00Z", [{ label: "Nombre", value: "<img src=x onerror=alert(1)>" }, { label: "Email", value: "x@y.com" }])];
+  const per = api.personasDeFilas(filas);
+  const h = api.renderPersonas(per, { sel: per[0].key });
+  assert.ok(!h.includes("<img src=x"));
+  assert.ok(h.includes("Línea de tiempo"));
+  assert.ok(api.renderPersonas([], {}).includes("Todavía no hay personas"));
+});
+
+test("renderFormularios conserva todo lo anterior y suma la sección Personas", () => {
+  const h = api.renderFormularios(FILAS, "", { desde: "", hasta: "" }, 1000, []);
+  for (const t of ["Respuestas de los formularios de la landing", "Envíos rechazados", "Descargar CSV", "personasBox"]) assert.ok(h.includes(t), t);
 });

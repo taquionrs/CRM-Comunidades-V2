@@ -28,6 +28,24 @@ Devuelve `id`, `creado_en`, `landing`, `form_id`, `form_name`, `answers` (`[{ id
 | Tabla | Fecha, formulario, respuestas (pregunta y respuesta), origen (UTMs, dispositivo y país) y **En el CRM** |
 | Descargar CSV | Una columna por pregunta, más fechas (Argentina y UTC), UTMs, dispositivo, país y “En el CRM”. Separador `;` y tildes para Excel en español. Hasta 20.000 filas, con el período y el formulario elegidos. Las celdas que empiezan con `=`, `+`, `-` o `@` llevan una comilla delante para que Excel no las ejecute |
 
+## Vista Personas (arriba de las respuestas)
+Con el modelo de registro por formularios de la landing, la pestaña suma una **vista por persona**: una fila por persona (no por envío). Se arma en el navegador con las mismas respuestas de arriba (no necesita nada nuevo en la base) y respeta el filtro de período y de formulario.
+
+| Elemento | Qué muestra |
+|---|---|
+| Agrupación | Por teléfono (aunque lo escriban con otro formato) o, si no hay, por email. Un envío sin ninguno de los dos queda como una persona suelta |
+| Columnas | Nombre, Barrio, Entró por (hoy siempre **Web**), Newsletter, WhatsApp y Última actividad |
+| Newsletter | “Suscripta/o” si algún envío viene de un formulario de newsletter/suscripción, o tiene una pregunta de ese tipo respondida |
+| WhatsApp | “Sí” si dejó un teléfono válido en algún formulario |
+| Resumen | Personas, suscriptas a la newsletter, dejaron su WhatsApp, nuevas esta semana |
+| Ficha | Al tocar una persona: nombre, barrio, mail y teléfono **parcialmente ocultos**, etiquetas y línea de tiempo con cada envío |
+| Filtros | Por barrio y buscador por nombre o mail |
+| Descargar CSV de personas | Una fila por persona con los datos completos (solo rol Marketing, que ya ve los datos personales en esta pestaña) |
+
+**Qué detecta por el texto de la pregunta:** “nombre”, “barrio”, “teléfono / whatsapp / celu”, “mail / correo”. Si un formulario usa otras palabras, esa columna queda vacía: conviene nombrar así las preguntas.
+
+**Lo que todavía no hay:** “Entró por” el bot, un evento, una encuesta o una base anterior. Esas fuentes no existen todavía como datos en el CRM; cuando existan se suman como filtros.
+
 ## Columna “En el CRM”
 Dice qué pasó al copiar la alta a la ficha de personas del CRM (`usuario_curado`). La copia la hace la base de las landings cuando el formulario tiene activada la opción “Copiar cada alta al CRM” (hoy, Cortado en Jarrito).
 

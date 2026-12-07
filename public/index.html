@@ -285,6 +285,9 @@ const TAB_SUB = {
 const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 const NOVEDADES = [
+  { id: '2026-12-08-personas-en-formularios', fecha: '2026-12-08', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'formularios',
+    titulo: 'Respuestas_Formularios ahora tiene la vista Personas',
+    detalle: 'Arriba de las respuestas aparece una fila por persona (no por envío): nombre, barrio, por dónde entró, si está suscripta a la newsletter, si dejó su WhatsApp y su última actividad. Tocá una persona para ver su ficha con la línea de tiempo; se puede buscar, filtrar por barrio y descargar en CSV. Todo lo que ya estaba (respuestas, envíos rechazados, CSV) sigue igual.' },
   { id: '2026-12-02-envios-rechazados-de-formularios', fecha: '2026-12-02', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'formularios',
     titulo: 'Respuestas_Formularios ahora muestra los envíos rechazados',
     detalle: 'Debajo de las respuestas aparece la lista de intentos de enviar el formulario que no se guardaron: los descartados porque parecían un robot (la persona igual vio «gracias») y los que fallaron una validación (por ejemplo, sin tildar la aceptación). Sirve para encontrar por qué una persona real no quedó registrada.' },
@@ -3465,7 +3468,79 @@ function renderRechazadosFormularios(filas){
     <div class="tbl-wrap"><table><thead><tr><th>Cuándo</th><th>Qué pasó</th><th>Motivo</th><th>Dispositivo</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>`;
 }
-function renderFormularios(filas, formId, f, limite, rechazados = undefined){
+// ---- Personas: la vista por persona de los formularios (una fila por persona, no por envío) ----
+// Con el modelo de registro por landings, cada alta es un envío de formulario. Acá se agrupan por persona (teléfono, o email, o el envío suelto).
+const PERSONA_NOMBRE = /nombre/i, PERSONA_BARRIO = /barrio/i, PERSONA_TEL = /tel[eé]fono|whats|celu/i, PERSONA_MAIL = /e-?mail|correo|mail/i, PERSONA_NEWS = /news|suscri|bolet[ií]n/i;
+const respuestaDe = (f, re) => { const a = (f.answers || []).find(x => re.test(x.label || '') && x.value); return a ? String(a.value).trim() : ''; };
+const soloDigitos = (v) => String(v || '').replace(/\D/g, '');
+function personasDeFilas(filas){
+  const m = new Map();
+  for (const f of [...(filas || [])].sort((a, b) => new Date(a.creado_en) - new Date(b.creado_en))) {
+    const tel = respuestaDe(f, PERSONA_TEL), mail = respuestaDe(f, PERSONA_MAIL);
+    const dig = soloDigitos(tel);
+    const key = dig.length >= 8 ? 'tel:' + dig.slice(-10) : mail ? 'mail:' + mail.toLowerCase() : 'envio:' + f.id;
+    const p = m.get(key) || { key, nombre: '', barrio: '', email: '', tel: '', newsletter: false, whatsapp: false, primera: f.creado_en, ultima: f.creado_en, envios: [] };
+    p.nombre = respuestaDe(f, PERSONA_NOMBRE) || p.nombre;
+    p.barrio = respuestaDe(f, PERSONA_BARRIO) || p.barrio;
+    p.email = mail || p.email; p.tel = tel || p.tel;
+    if (PERSONA_NEWS.test(f.form_name || '') || (f.answers || []).some(a => PERSONA_NEWS.test(a.label || '') && a.value && !/^(no|false)$/i.test(String(a.value).trim()))) p.newsletter = true;
+    if (dig.length >= 8) p.whatsapp = true;
+    p.ultima = f.creado_en; p.envios.push(f); m.set(key, p);
+  }
+  return [...m.values()].sort((a, b) => new Date(b.ultima) - new Date(a.ultima));
+}
+const nombreDePersona = (p) => p.nombre || (p.email ? p.email.split('@')[0] : '') || 'Sin nombre';
+const inicialesDe = (p) => nombreDePersona(p).split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
+function ocultarMail(v){ const [l, d] = String(v || '').split('@'); return d ? l.slice(0, 7) + (l.length > 7 ? '…' : '') + '@…' : ''; }
+function ocultarTel(v){ const d = soloDigitos(v); return d.length >= 8 ? '+' + d.slice(0, 4) + '••••' + d.slice(-4) : ''; }
+function actividadDePersona(p){
+  const u = p.envios[p.envios.length - 1];
+  const que = p.envios.length === 1 ? 'Se sumó por la web' : 'Completó “' + (u.form_name || 'un formulario') + '”';
+  return que + ' · ' + fmtFecha(u.creado_en);
+}
+function resumenPersonas(personas, ahora = Date.now()){
+  const l = personas || [];
+  return { total: l.length, newsletter: l.filter(p => p.newsletter).length, whatsapp: l.filter(p => p.whatsapp).length, nuevas7: l.filter(p => ahora - new Date(p.primera).getTime() < 7 * 86400000).length };
+}
+function filtrarPersonas(personas, { q = '', barrio = '' } = {}){
+  const t = String(q || '').trim().toLowerCase();
+  return (personas || []).filter(p => (!barrio || p.barrio === barrio) && (!t || (nombreDePersona(p) + ' ' + p.email).toLowerCase().includes(t)));
+}
+function csvPersonas(personas){
+  const lineas = [['Nombre', 'Barrio', 'Email', 'Teléfono', 'Entró por', 'Newsletter', 'WhatsApp', 'Primer envío (AR)', 'Última actividad (AR)', 'Envíos'].map(celdaCsv).join(';')];
+  for (const p of personas || []) lineas.push([nombreDePersona(p), p.barrio, p.email, p.tel, 'Web', p.newsletter ? 'Sí' : 'No', p.whatsapp ? 'Sí' : 'No', fechaAr(p.primera), fechaAr(p.ultima), p.envios.length].map(celdaCsv).join(';'));
+  return lineas.join('\r\n') + '\r\n';
+}
+function renderFichaPersona(p){
+  if (!p) return '<div class="card" style="margin:0"><div class="sub" style="margin:0">Tocá una persona para ver su ficha y su línea de tiempo.</div></div>';
+  const linea = [...p.envios].reverse().map(f => '<div style="margin:0 0 10px"><div class="mono" style="font-size:12px">' + esc(fmtFecha(f.creado_en)) + '</div><div>' + esc(f.form_name || 'Formulario') + '</div></div>').join('');
+  return '<div class="card" style="margin:0"><h3 style="margin:0">' + esc(nombreDePersona(p)) + '</h3>'
+    + '<div class="sub" style="margin:2px 0 10px">' + esc([p.barrio, ocultarMail(p.email), ocultarTel(p.tel)].filter(Boolean).join(' · ') || 'Sin más datos') + '</div>'
+    + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px"><span class="pill">Entró por: Web</span>' + (p.newsletter ? '<span class="pill pill-ok">Newsletter</span>' : '') + (p.whatsapp ? '<span class="pill pill-ok">Dejó WhatsApp</span>' : '') + '</div>'
+    + '<div class="sub" style="margin:0 0 6px"><b>Línea de tiempo</b></div>' + linea + '</div>';
+}
+function renderPersonas(personas, ui = {}){
+  const barrios = [...new Set((personas || []).map(p => p.barrio).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  const vis = filtrarPersonas(personas, ui);
+  const sel = vis.find(p => p.key === ui.sel) || null;
+  const r = resumenPersonas(personas);
+  const filas = vis.length ? vis.map(p => '<tr data-persona="' + esc(p.key) + '" style="cursor:pointer' + (sel && sel.key === p.key ? '; background:var(--panel-raised)' : '') + '">'
+    + '<td><b>' + esc(nombreDePersona(p)) + '</b></td><td>' + (p.barrio ? esc(p.barrio) : '<span class="na">—</span>') + '</td>'
+    + '<td><span class="pill">Web</span></td><td>' + (p.newsletter ? '<span class="pill pill-ok">Suscripta/o</span>' : '<span class="na">—</span>') + '</td>'
+    + '<td>' + (p.whatsapp ? 'Sí' : '<span class="na">No</span>') + '</td><td class="sub">' + esc(actividadDePersona(p)) + '</td></tr>').join('')
+    : '<tr class="empty-row"><td colspan="6">Todavía no hay personas con estos filtros.</td></tr>';
+  return '<div class="card"><h3>Personas</h3>'
+    + '<div class="sub">Una fila por persona (no por envío): quienes entraron por los formularios de la landing, agrupadas por teléfono o email. Entran más puertas (el bot de WhatsApp, eventos, encuestas) cuando existan esas fuentes en el CRM.</div>'
+    + kpiGrid([[fmtInt(r.total), 'Personas'], [fmtInt(r.newsletter), 'Suscriptas a la newsletter'], [fmtInt(r.whatsapp), 'Dejaron su WhatsApp'], [fmtInt(r.nuevas7), 'Nuevas esta semana']])
+    + '<div class="filters" style="display:flex; gap:10px; align-items:center; margin:0 0 12px; flex-wrap:wrap"><span class="pill pill-ok">Entró por la web (' + fmtInt(r.total) + ')</span>'
+    + '<select id="perBarrio" aria-label="Barrio"><option value="">Todos los barrios</option>' + barrios.map(b => '<option value="' + esc(b) + '"' + (ui.barrio === b ? ' selected' : '') + '>' + esc(b) + '</option>').join('') + '</select>'
+    + '<input type="search" id="perBuscar" placeholder="Buscar por nombre o mail" value="' + esc(ui.q || '') + '" aria-label="Buscar por nombre o mail">'
+    + '<button class="btn" id="perExport" type="button">Descargar CSV de personas</button></div>'
+    + '<div style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start"><div style="flex:2 1 520px; min-width:0">'
+    + '<div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Barrio</th><th>Entró por</th><th>Newsletter</th><th>WhatsApp</th><th>Última actividad</th></tr></thead><tbody>' + filas + '</tbody></table></div>'
+    + '</div><div style="flex:1 1 260px; min-width:0">' + renderFichaPersona(sel) + '</div></div></div>';
+}
+function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiPersonas = {}){
   const forms = formulariosDeFilas(filas);
   const vis = filtrarFormularios(filas, formId);
   const r = resumenFormularios(vis);
@@ -3489,6 +3564,7 @@ function renderFormularios(filas, formId, f, limite, rechazados = undefined){
     <div class="sub" style="margin:0">Las fechas son de Argentina y el día "hasta" está incluido.</div>
   </div>
   ${kpiGrid([[fmtInt(r.total), 'Respuestas'], [fmtInt(r.ultimos7), 'Últimos 7 días'], [fmtInt(r.copiadas), 'Copiadas a la ficha del CRM', null, 'Personas que quedaron en la ficha del CRM con la etiqueta lead_formulario (formularios que copian al CRM).'], [fmtInt(r.conProblema), 'Con problema al copiar', null, 'Respuestas guardadas pero que no se pudieron copiar a la ficha del CRM (por ejemplo, teléfono no válido).']])}
+  <div id="personasBox">${renderPersonas(personasDeFilas(vis), uiPersonas)}</div>
   <div class="card"><h3>Respuestas de los formularios de la landing</h3>
     <div class="sub">Lo que completó cada persona en los formularios publicados desde Brújula, de lo más nuevo a lo más viejo. Incluye el origen (UTMs y dispositivo) y si la alta se copió a la ficha del CRM. Son datos personales: usalos solo para lo que la persona aceptó (cada formulario guarda el texto de la aceptación como una pregunta más). No se editan ni se borran desde el CRM; el borrado se hace en Brújula.</div>
     ${chips}
@@ -3516,6 +3592,30 @@ async function loadRechazadosFormularios(f){
   const { data, error } = await supabase.rpc('envios_rechazados_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: 500 });
   if (error) { console.warn('envios_rechazados_formularios:', error.message); return null; } // si todavía no existe (db/053), las respuestas siguen igual
   return data || [];
+}
+let PERSONAS_ACTUALES = [];
+function wirePersonas(filas){
+  PERSONAS_ACTUALES = personasDeFilas(filtrarFormularios(filas || [], state.formFiltro || ''));
+  const box = document.getElementById('personasBox');
+  if (!box) return;
+  const dibujar = () => { box.innerHTML = renderPersonas(PERSONAS_ACTUALES, state.personas || {}); conectar(); };
+  const conectar = () => {
+    const ui = () => (state.personas = state.personas || {});
+    const b = document.getElementById('perBarrio'); if (b) b.onchange = () => { ui().barrio = b.value; ui().sel = null; dibujar(); };
+    const q = document.getElementById('perBuscar'); if (q) q.oninput = () => { ui().q = q.value; ui().sel = null; dibujar(); const n = document.getElementById('perBuscar'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+    box.querySelectorAll('[data-persona]').forEach(tr => { tr.onclick = () => { ui().sel = tr.dataset.persona; dibujar(); }; });
+    const x = document.getElementById('perExport');
+    if (x) x.onclick = () => {
+      const lista = filtrarPersonas(PERSONAS_ACTUALES, state.personas || {});
+      const cliente = state.clientes.find(c => c.id === state.clienteId);
+      const url = URL.createObjectURL(new Blob(['\ufeff' + csvPersonas(lista)], { type:'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'personas_' + (cliente ? cliente.slug : 'cliente') + '_' + fechaAr(new Date()).slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    };
+  };
+  conectar();
 }
 function wireFormularios(){
   const estado = (t) => { const el = document.getElementById('formExportEstado'); if (el) el.textContent = t; };
@@ -3712,9 +3812,10 @@ async function renderAll(){
       if (r.falta) {
         content.innerHTML = '<div class="card"><h3>Falta aplicar la migración db/052</h3><div class="sub">La base todavía no tiene la función respuestas_formularios. Ver db/052_respuestas_de_formularios_de_landing.sql.</div></div>';
       } else {
-        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS, rechazados);
+        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS, rechazados, state.personas || {});
         wireFiltrosDatos();
         wireFormularios();
+        wirePersonas(r.filas);
       }
     }
   } catch (err) {
