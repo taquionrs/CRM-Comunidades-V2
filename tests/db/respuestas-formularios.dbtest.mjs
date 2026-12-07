@@ -89,3 +89,20 @@ test("el límite acota la cantidad de filas", async () => {
   const r = await como(db, MKT, (tx) => tx.query(`select * from ${S}.respuestas_formularios($1::uuid, null, null, 2)`, [CLI]));
   assert.deepEqual(r.rows.map((x) => x.answers[0].value), ["Cata", "Beto"]);
 });
+
+test("db/054: con landings.config, el cliente ve también las landings asignadas a su slug (la home) y los demás clientes no", async () => {
+  await db.exec(`
+    create table landings.config (clave text primary key, valor text not null);
+    insert into landings.config (clave, valor) values ('crm_cliente:cortado-home', 'cortado-en-jarrito'), ('secreto_landings', 'no-se-muestra');
+    insert into landings.form_submissions (created_at, landing, form_id, form_name, answers, crm) values
+      (timestamptz '2026-12-04 10:00:00-03', 'cortado-home', 'enc-abc123', 'Encuentro: Café de vecinos', '[{"id":"nombre","label":"Nombre","value":"Dani"}]', 'copiada'),
+      (timestamptz '2026-12-04 11:00:00-03', 'cortado-home', 'f_news', 'Newsletter', '[{"id":"nombre","label":"Nombre","value":"Eli"}]', null);
+  `);
+  const mia = await como(db, MKT, (tx) => tx.query(`select * from ${S}.respuestas_formularios('${CLI}'::uuid)`));
+  assert.deepEqual(mia.rows.map((x) => x.answers[0].value), ["Eli", "Dani", "Cata", "Beto", "Ana"]);
+  assert.ok(mia.rows.some((x) => x.landing === "cortado-home" && x.form_id === "enc-abc123"));
+  const otro = await como(db, MKT, (tx) => tx.query(`select * from ${S}.respuestas_formularios('${CLI2}'::uuid)`));
+  assert.deepEqual(otro.rows.map((x) => x.answers[0].value), ["z@y.com"]);
+  // El secreto de las landings nunca sale por esta función: no devuelve filas de landings.config.
+  assert.ok(!JSON.stringify(mia.rows).includes("no-se-muestra"));
+});
