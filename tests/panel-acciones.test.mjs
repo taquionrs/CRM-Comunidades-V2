@@ -108,7 +108,7 @@ test("la franja está arriba de Overview y de Control_Comunidades, y se pide sol
 
 test("cada destino de las acciones lleva a algo que existe en el panel", () => {
   for (const f of ["abrirCargaMiembros", "abrirConsultasWindsor", "abrirCampanas", "traerMetaEnVivo"]) assert.match(html, new RegExp(`async function ${f}\\(`), f);
-  const m = html.match(/async function ejecutarAccion\(destino, ids\)\{[\s\S]*?\n\}/)[0];
+  const m = html.match(/async function ejecutarAccion\(destino, ids, recargar, traerMetaEnVivo\)\{[\s\S]*?\n\}/)[0];
   for (const d of ["cargar_miembros", "consultas", "campanas", "data_cruda", "traer_meta"]) assert.ok(m.includes(`'${d}'`), d);
   assert.match(m, /state\.tab = 'crudo'/);
   assert.match(html, /key:'crudo'/);
@@ -121,6 +121,6 @@ test("la carga de miembros se abre con la comunidad elegida cuando viene del cen
 });
 
 test("Overview y Control_Comunidades conectan los botones de la franja", () => {
-  assert.equal((html.match(/wireAcciones\(\);/g) || []).length, 2);
+  assert.equal((html.match(/wireAcciones\(\(\) => renderAll\(\), traerMetaEnVivo\);/g) || []).length, 2);
   assert.ok(!/key:'acciones'/.test(html), "no tiene que haber una pestaña aparte");
 });

@@ -14,6 +14,8 @@ import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/for
 import { abrirCampanas } from './pantallas/campanas.js';
 import { abrirConsultasWindsor } from './pantallas/consultas-windsor.js';
 import { abrirCargaMiembros } from './pantallas/carga-miembros.js';
+import { hoyAR, selAtajoHtml, wireFiltrosPeriodo, renderFiltrosPeriodo } from './nucleo/periodo.js';
+import { renderAcciones, wireAcciones } from './pestanas/acciones.js';
 import { renderAtribucion } from './pestanas/atribucion.js';
 import { renderUsuarios, wireUsuarios } from './pestanas/usuarios.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
@@ -194,46 +196,6 @@ function kpisDesdeComunidades(cs){
 /* FILTROS-DATOS:FIN */
 
 /* ---------- barras de filtros ---------- */
-// Período rápido (Ayer, últimos 7 días…) usado por Overview y Control_Comunidades.
-function selAtajoHtml(desde, hasta){
-  const hoy = hoyAR();
-  const activo = ATAJOS_FECHAS.find(a => { const r = a.rango(hoy); return desde === r.desde && hasta === r.hasta; });
-  const vacio = (desde || hasta) && !activo ? 'Personalizado' : 'Elegir…';
-  return `<label>Período rápido<select id="selAtajo" aria-label="Período rápido"><option value="" ${activo ? '' : 'selected'}>${vacio}</option>` +
-    ATAJOS_FECHAS.map(a => `<option value="${a.id}" ${activo && activo.id === a.id ? 'selected' : ''}>${a.etiqueta}</option>`).join('') + '</select></label>';
-}
-// Los controles de comunidad y período que comparten Overview y Control_Comunidades (mismos ids, nunca están los dos en pantalla).
-function wireFiltrosPeriodo(){
-  const sel = document.getElementById('selFiltroComunidad');
-  if (sel) sel.onchange = () => { state.filtroComunidad = sel.value || null; renderAll({ soloFiltro: true }); };
-  const desde = document.getElementById('inpFechaDesde');
-  const hasta = document.getElementById('inpFechaHasta');
-  if (desde) desde.onchange = () => { state.fechaDesde = desde.value || null; renderAll({ soloFiltro: true }); };
-  if (hasta) hasta.onchange = () => { state.fechaHasta = hasta.value || null; renderAll({ soloFiltro: true }); };
-  const selAtajo = document.getElementById('selAtajo');
-  if (selAtajo) selAtajo.onchange = () => {
-    const a = ATAJOS_FECHAS.find(x => x.id === selAtajo.value);
-    if (!a) { renderAll({ soloFiltro: true }); return; }   // volvió a "Elegir…": se vuelve a mostrar el período que sigue vigente
-    const r = a.rango(hoyAR());
-    state.fechaDesde = r.desde; state.fechaHasta = r.hasta;
-    renderAll({ soloFiltro: true });
-  };
-  const limpiar = document.getElementById('btnFechasLimpiar');
-  if (limpiar) limpiar.onclick = () => { state.fechaDesde = null; state.fechaHasta = null; renderAll({ soloFiltro: true }); };
-}
-function renderFiltrosPeriodo(comunidades, filtroComunidad, desde, hasta){
-  const opc = '<option value="">Todas las comunidades</option>' + comunidades.map(c => `<option value="${c.id}" ${filtroComunidad === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
-  const sinFiltro = !desde && !hasta;
-  return `<div class="filters">
-      <label>Comunidad<select id="selFiltroComunidad">${opc}</select></label>
-      <label>Desde<input type="date" id="inpFechaDesde" value="${esc(desde)}"></label>
-      <label>Hasta<input type="date" id="inpFechaHasta" value="${esc(hasta)}"></label>
-      ${selAtajoHtml(desde, hasta)}
-      <button class="btn ${sinFiltro ? 'on' : ''}" id="btnFechasLimpiar" type="button" aria-pressed="${sinFiltro ? 'true' : 'false'}">Todo el histórico</button>
-    </div>
-    <div class="sub" style="margin:0 0 10px">El período y la comunidad valen también para Control_Comunidades. Las fechas son de Argentina.${(desde || hasta) && (!hasta || hasta >= hoyAR()) ? ' <span style="color:var(--warn)">El período incluye hoy: las entradas del CRM están al día, pero la inversión y las conversaciones de Meta llegan a la mañana siguiente.</span>' : ''}</div>`;
-}
-
 /* ================= TAB 1: Overview ================= */
 /* AYUDAS-OVERVIEW:INICIO */
 // Qué significa cada sigla y cada métrica de Overview. Se muestran con el botón "i". Pensado para personas que no vienen de marketing.
@@ -698,23 +660,6 @@ function moverColumnaControl(orden, id, antesDe){
   return sin;
 }
 
-/* ATAJOS-FECHAS:INICIO */
-// Atajos de período de Control_Comunidades. Siempre en hora de Buenos Aires (la misma zona con que el CRM fecha las entradas).
-// "Últimos N días" incluye HOY y los N-1 anteriores. "Ayer" es un solo día.
-const ZONA_AR = 'America/Argentina/Buenos_Aires';
-function hoyAR(ahora = new Date()){ return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_AR }).format(ahora); }
-function sumarDias(fecha, n){
-  const [a, m, d] = fecha.split('-').map(Number);
-  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
-}
-const ATAJOS_FECHAS = [
-  { id: 'ayer', etiqueta: 'Ayer',           rango: (hoy) => ({ desde: sumarDias(hoy, -1),  hasta: sumarDias(hoy, -1) }) },
-  { id: '7',    etiqueta: 'Últimos 7 días',  rango: (hoy) => ({ desde: sumarDias(hoy, -6),  hasta: hoy }) },
-  { id: '10',   etiqueta: 'Últimos 10 días', rango: (hoy) => ({ desde: sumarDias(hoy, -9),  hasta: hoy }) },
-  { id: '15',   etiqueta: 'Últimos 15 días', rango: (hoy) => ({ desde: sumarDias(hoy, -14), hasta: hoy }) },
-  { id: '30',   etiqueta: 'Últimos 30 días', rango: (hoy) => ({ desde: sumarDias(hoy, -29), hasta: hoy }) },
-];
-/* ATAJOS-FECHAS:FIN */
 
 /* META-VIVO:INICIO */
 // "Traer de Meta ahora" (db/027, función meta-en-vivo): valida el rango elegido antes de pedirlo. Sin fechas, se piden los últimos 7 días hasta ayer.
@@ -1170,18 +1115,6 @@ function nombreArchivoFlyer(cliente, desde, hasta){
 }
 /* CRR:FIN */
 
-/* ACCIONES:INICIO */
-// Centro de acciones "Para completar" (PR #77, db/045): el CRM te pide lo que le falta, directo y con el botón que lo resuelve.
-// El CRM calcula las acciones y escribe el mensaje; el panel las muestra. Funciones puras (se prueban en tests/panel-acciones.test.mjs).
-const MAX_ACCIONES = 5;
-const MOTIVOS_POSPONER = ['Ya lo estoy haciendo', 'Campañas apagadas a propósito', 'No aplica por ahora'];
-function acotarAcciones(filas, max = MAX_ACCIONES){
-  const lista = (filas || []).slice().sort((a, b) => (Number(a.prioridad) || 9) - (Number(b.prioridad) || 9));
-  return { visibles: lista.slice(0, max), ocultas: Math.max(0, lista.length - max) };
-}
-// A la carga de miembros se va con la comunidad ya elegida; si son varias, con "Todas las comunidades" ('' = todas).
-function comunidadParaCarga(ids){ return Array.isArray(ids) && ids.length === 1 ? ids[0] : ''; }
-/* ACCIONES:FIN */
 
 // Sección chica al final de Control_Comunidades: una fila por comunidad (sin las campañas globales, que no tienen entradas propias) y el total.
 function renderSemaforoCobertura(comunidades, totalConv, totalEnt, canalActivo){
@@ -1199,50 +1132,6 @@ function renderSemaforoCobertura(comunidades, totalConv, totalEnt, canalActivo){
     <div class="sub sem-leyenda"><span><i class="sem-dot sem-verde"></i>más de ${u.verdeMas} %</span> <span><i class="sem-dot sem-amarillo"></i>${u.amarilloDesde} a ${u.verdeMas} %</span> <span><i class="sem-dot sem-rojo"></i>menos de ${u.amarilloDesde} %</span> <span><i class="sem-dot sem-revisar"></i>más de 100 %: revisar</span> <span><i class="sem-dot sem-pocos"></i>menos de ${u.minChats} chats: pocos datos</span></div>
     <div class="sub">Cobertura = entradas al flow ÷ conversaciones de Meta del período. Umbrales de arranque, en revisión con la PO. Meta atribuye con ventana de 7 días y el CRM cuenta el primer contacto: es un indicador, no una igualdad.</div>
   </div>`;
-}
-
-// Franja "Para completar" (PR #77): arriba de Overview y de Control_Comunidades. Sin acciones dice que está todo al día; sin respuesta de la base, no muestra nada.
-function renderAcciones(filas){
-  if (filas == null) return '';
-  if (!filas.length) return `<div class="card acciones acciones-ok" role="status"><b>Todo al día.</b> <span style="color:var(--text-muted)">El CRM no necesita que completes nada ahora.</span></div>`;
-  const { visibles, ocultas } = acotarAcciones(filas);
-  const item = (a) => {
-    const ids = (a.comunidad_ids || []).join(',');
-    return `<li class="acc-p${esc(String(a.prioridad || 3))}">
-      <div class="accion-texto">${esc(a.mensaje)}</div>
-      <div class="accion-botones">
-        <button type="button" class="btn" data-accion-destino="${esc(a.destino)}" data-accion-ids="${esc(ids)}">${esc(a.boton)}</button>
-        <details class="accion-posponer"><summary>Posponer</summary>
-          <select class="sel-motivo" aria-label="Motivo">${MOTIVOS_POSPONER.map(m => `<option>${esc(m)}</option>`).join('')}</select>
-          <button type="button" class="btn btn-mini" data-posponer="${esc(a.codigo)}">Posponer 7 días</button>
-        </details>
-      </div></li>`;
-  };
-  return `<div class="card acciones" role="region" aria-label="Para completar"><h3 style="margin:0">Para completar <span style="color:var(--text-muted); font-weight:400">(${fmtInt(filas.length)})</span></h3>
-    <ul>${visibles.map(item).join('')}</ul>
-    ${ocultas ? `<div class="sub" style="margin-top:6px">Hay ${fmtInt(ocultas)} más: aparecen cuando resuelvas estas.</div>` : ''}
-  </div>`;
-}
-async function ejecutarAccion(destino, ids){
-  if (destino === 'cargar_miembros') return abrirCargaMiembros({ comunidadId: comunidadParaCarga(ids) });
-  if (destino === 'consultas') return abrirConsultasWindsor();
-  if (destino === 'campanas') return abrirCampanas();
-  if (destino === 'data_cruda') { state.tab = 'crudo'; return renderAll(); }
-  if (destino === 'traer_meta') { state.tab = 'control'; await renderAll(); return traerMetaEnVivo(); }
-}
-function wireAcciones(){
-  document.querySelectorAll('[data-accion-destino]').forEach((b) => {
-    b.onclick = () => ejecutarAccion(b.dataset.accionDestino, (b.dataset.accionIds || '').split(',').filter(Boolean));
-  });
-  document.querySelectorAll('[data-posponer]').forEach((b) => {
-    b.onclick = async () => {
-      const motivo = (b.closest('details').querySelector('.sel-motivo') || {}).value || null;
-      b.disabled = true;
-      const { error } = await supabase.rpc('posponer_accion', { p_cliente: state.clienteId, p_codigo: b.dataset.posponer, p_dias: 7, p_motivo: motivo });
-      if (error) { alert('No se pudo posponer: ' + error.message); b.disabled = false; return; }
-      renderAll();
-    };
-  });
 }
 
 // Bloque "Rendimiento por anuncio" (PR #72, db/041): al final de Control_Comunidades, solo Marketing (lleva gasto). Una fila por anuncio de Meta;
@@ -1497,7 +1386,7 @@ function wireControl(){
     document.addEventListener('click', cerrar);
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
   }
-  wireFiltrosPeriodo();
+  wireFiltrosPeriodo((o) => renderAll(o));
   const selCanal = document.getElementById('selCanal');
   if (selCanal) selCanal.onchange = () => { state.canalControl = selCanal.value || 'todos'; renderAll({ soloFiltro: true }); };
   const consultas = document.getElementById('btnConsultas');
@@ -1516,7 +1405,7 @@ function wireControl(){
   if (tablaXlsx) tablaXlsx.onclick = descargarTablaXlsx;
   const tablaCsv = document.getElementById('btnTablaCsv');
   if (tablaCsv) tablaCsv.onclick = descargarTablaCsv;
-  wireAcciones();
+  wireAcciones(() => renderAll(), traerMetaEnVivo);
 }
 
 // Logo de Taquión (PNG blanco, 640 x 168) para los exportes. Si no se puede leer, el archivo sale igual, sin logo.
@@ -1806,9 +1695,9 @@ async function renderAll(opts = {}){
       const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
       content.innerHTML = renderOverview({ ...kpisDesdeComunidades(paraKpis), entradas_flow: entradasFlow }, visibles, { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '' }, acciones,
         semanales && state.filtroComunidad ? semanales.filter(f => f.comunidad_id === state.filtroComunidad) : semanales);
-      wireFiltrosPeriodo();
+      wireFiltrosPeriodo((o) => renderAll(o));
       wireComunidadesForm();
-      wireAcciones();
+      wireAcciones(() => renderAll(), traerMetaEnVivo);
 
     } else if (state.tab === 'control') {
       const fijos = fijosVigentes(state.fijosControl, state.clienteId, soloFiltro, Date.now());
