@@ -18,4 +18,6 @@ function listarJs(dir) {
 
 export const indexHtml = sinCR(fs.readFileSync(new URL("index.html", raiz), "utf8"));
 export const modulos = listarJs(new URL("app/", raiz)).map((u) => ({ ruta: u.pathname.split("/public/")[1], texto: sinCR(fs.readFileSync(u, "utf8")) }));
-export const html = [indexHtml, ...modulos.map((m) => m.texto)].join("\n");
+// Los `export` se quitan: así un bloque recortado se puede evaluar con new Function sin ser módulo.
+const sinExport = (t) => t.replace(/^export (async function|function|const|let) /gm, "$1 ");
+export const html = [indexHtml, ...modulos.map((m) => sinExport(m.texto))].join("\n");
