@@ -879,21 +879,21 @@ function selAtajoHtml(desde, hasta){
 // Los controles de comunidad y período que comparten Overview y Control_Comunidades (mismos ids, nunca están los dos en pantalla).
 function wireFiltrosPeriodo(){
   const sel = document.getElementById('selFiltroComunidad');
-  if (sel) sel.onchange = () => { state.filtroComunidad = sel.value || null; renderAll(); };
+  if (sel) sel.onchange = () => { state.filtroComunidad = sel.value || null; renderAll({ soloFiltro: true }); };
   const desde = document.getElementById('inpFechaDesde');
   const hasta = document.getElementById('inpFechaHasta');
-  if (desde) desde.onchange = () => { state.fechaDesde = desde.value || null; renderAll(); };
-  if (hasta) hasta.onchange = () => { state.fechaHasta = hasta.value || null; renderAll(); };
+  if (desde) desde.onchange = () => { state.fechaDesde = desde.value || null; renderAll({ soloFiltro: true }); };
+  if (hasta) hasta.onchange = () => { state.fechaHasta = hasta.value || null; renderAll({ soloFiltro: true }); };
   const selAtajo = document.getElementById('selAtajo');
   if (selAtajo) selAtajo.onchange = () => {
     const a = ATAJOS_FECHAS.find(x => x.id === selAtajo.value);
-    if (!a) { renderAll(); return; }   // volvió a "Elegir…": se vuelve a mostrar el período que sigue vigente
+    if (!a) { renderAll({ soloFiltro: true }); return; }   // volvió a "Elegir…": se vuelve a mostrar el período que sigue vigente
     const r = a.rango(hoyAR());
     state.fechaDesde = r.desde; state.fechaHasta = r.hasta;
-    renderAll();
+    renderAll({ soloFiltro: true });
   };
   const limpiar = document.getElementById('btnFechasLimpiar');
-  if (limpiar) limpiar.onclick = () => { state.fechaDesde = null; state.fechaHasta = null; renderAll(); };
+  if (limpiar) limpiar.onclick = () => { state.fechaDesde = null; state.fechaHasta = null; renderAll({ soloFiltro: true }); };
 }
 function renderFiltrosPeriodo(comunidades, filtroComunidad, desde, hasta){
   const opc = '<option value="">Todas las comunidades</option>' + comunidades.map(c => `<option value="${c.id}" ${filtroComunidad === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
@@ -2176,7 +2176,7 @@ function wireControl(){
   }
   wireFiltrosPeriodo();
   const selCanal = document.getElementById('selCanal');
-  if (selCanal) selCanal.onchange = () => { state.canalControl = selCanal.value || 'todos'; renderAll(); };
+  if (selCanal) selCanal.onchange = () => { state.canalControl = selCanal.value || 'todos'; renderAll({ soloFiltro: true }); };
   const consultas = document.getElementById('btnConsultas');
   if (consultas) consultas.onclick = abrirConsultasWindsor;
   const campanasBtn = document.getElementById('btnCampanas');
@@ -4133,7 +4133,17 @@ function wireUsuarios(){
   });
 }
 
-async function renderAll(){
+/* CONTROL-CACHE:INICIO */
+// Control_Comunidades pide 8 cosas a la base. Tres no dependen del período, la comunidad ni el canal (CRR de todos los períodos, acciones pendientes,
+// frescura de las listas): al CAMBIAR UN FILTRO se reutilizan lo que ya se trajo hace menos de 5 minutos. Cualquier otro motivo para redibujar
+// (entrar a la pestaña, guardar algo, cambiar de cliente, actualizar) vuelve a pedir todo, así que lo que se guarda se ve al instante.
+const VIDA_FIJOS_CONTROL_MS = 5 * 60 * 1000;
+function fijosVigentes(cache, clienteId, reusar, ahora){
+  return reusar && cache && cache.cliente === clienteId && ahora - cache.t < VIDA_FIJOS_CONTROL_MS ? cache : null;
+}
+/* CONTROL-CACHE:FIN */
+async function renderAll(opts = {}){
+  const soloFiltro = !!(opts && opts.soloFiltro === true);
   clearInterval(crudoTimer);
   if (!(await accesoVigente())) return;
   if (state.tab !== 'configuracion' && !tabsVisibles().some(t => t.key === state.tab)) state.tab = 'overview';
@@ -4185,16 +4195,18 @@ async function renderAll(){
       wireAcciones();
 
     } else if (state.tab === 'control') {
+      const fijos = fijosVigentes(state.fijosControl, state.clienteId, soloFiltro, Date.now());
       const [comunidadesRango, desglose, global, entradasFlowControl, rendimiento, crr, acciones, frescura] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, state.canalControl),
         esMarketing() ? loadDesgloseCampanas(state.fechaDesde || null, state.fechaHasta || null, state.filtroComunidad || null) : Promise.resolve(null),
         loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
         loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, state.canalControl),
         esMarketing() ? loadRendimientoAnuncios(state.fechaDesde || null, state.fechaHasta || null, state.filtroComunidad || null) : Promise.resolve(null),
-        loadCrr(null, null),   // todos los períodos: el último cerrado hasta el "Hasta" se elige en pantalla (crrVigente)
-        loadAcciones(),
-        loadFrescura(),
+        fijos ? fijos.crr : loadCrr(null, null),   // todos los períodos: el último cerrado hasta el "Hasta" se elige en pantalla (crrVigente)
+        fijos ? fijos.acciones : loadAcciones(),
+        fijos ? fijos.frescura : loadFrescura(),
       ]);
+      if (!fijos) state.fijosControl = { cliente: state.clienteId, t: Date.now(), crr, acciones, frescura };
       // La fila de campañas globales va al final y suma en el total del cliente; con una comunidad elegida no aparece (no es de esa comunidad).
       const comunidades = global && state.canalControl === 'todos' ? [...comunidadesRango, global] : comunidadesRango;
       content.innerHTML = renderControl(comunidades, state.filtroComunidad || null, state.fechaDesde || '', state.fechaHasta || '', state.canalControl, desglose, entradasFlowControl, rendimiento, crr, acciones, frescura);
