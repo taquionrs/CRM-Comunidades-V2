@@ -4,15 +4,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
-const bloque = (nombre) => {
-  const ini = html.indexOf(`/* ${nombre}:INICIO */`), fin = html.indexOf(`/* ${nombre}:FIN */`);
-  assert.ok(ini >= 0 && fin > ini, `no se encontró el bloque ${nombre}`);
-  return html.slice(ini, fin);
-};
-const linea = (prefijo) => { const i = html.indexOf(prefijo); assert.ok(i >= 0, "falta en index.html: " + prefijo); return html.slice(i, html.indexOf("\n", i)); };
-const nuevo = (storage) => new Function("localStorage", linea("const esc = ") + "\n" + bloque("MENU-CONFIG") +
-  "\nreturn { ordenarClaves, moverClave, menuNormalizado, tabsDelMenu, menuIgual, renderMenuConfig, leerMenuGuardado, guardarMenuGuardado };")(storage);
-const api = nuevo(undefined);
+import * as menu from "../public/app/nucleo/menu.js";
+// El almacenamiento del navegador se simula en globalThis.localStorage (los módulos lo leen al llamar).
+const conStorage = (storage, fn) => { const antes = globalThis.localStorage; if (storage === undefined) delete globalThis.localStorage; else globalThis.localStorage = storage; menu.olvidarMenuEnMemoria(); try { return fn(menu); } finally { if (antes === undefined) delete globalThis.localStorage; else globalThis.localStorage = antes; } };
+const api = menu;
 
 const TABS = [{ key: "overview", label: "Overview" }, { key: "control", label: "Control" }, { key: "crudo", label: "Data <Cruda>" }];
 const SUB = { overview: "Panel macro", control: "Métricas", crudo: "Eventos" };
@@ -70,16 +65,19 @@ test("pantalla: interruptores, ↑↓ deshabilitados en los bordes, Guardar/Desc
 
 test("guardar y leer: usa el navegador y, si no deja, la memoria de la sesión", () => {
   const datos = {};
-  const conStorage = nuevo({ getItem: (k) => (k in datos ? datos[k] : null), setItem: (k, v) => { datos[k] = v; } });
-  assert.deepEqual(conStorage.leerMenuGuardado(), { orden: [], ocultas: [] });
-  assert.equal(conStorage.guardarMenuGuardado({ orden: ["b", "a"], ocultas: ["a"] }), true);
-  assert.deepEqual(conStorage.leerMenuGuardado(), { orden: ["b", "a"], ocultas: ["a"] });
-  datos["crm_v2_menu_orden"] = "{no es json";
-  assert.deepEqual(conStorage.leerMenuGuardado(), { orden: ["b", "a"], ocultas: ["a"] }, "con datos rotos usa lo último guardado en esta sesión");
-  const sinStorage = nuevo(undefined);
-  assert.deepEqual(sinStorage.leerMenuGuardado(), { orden: [], ocultas: [] });
-  assert.equal(sinStorage.guardarMenuGuardado({ orden: ["z"], ocultas: [] }), false);
-  assert.deepEqual(sinStorage.leerMenuGuardado(), { orden: ["z"], ocultas: [] });
+  const almacen = { getItem: (k) => (k in datos ? datos[k] : null), setItem: (k, v) => { datos[k] = v; } };
+  conStorage(almacen, (m) => {
+    assert.deepEqual(m.leerMenuGuardado(), { orden: [], ocultas: [] });
+    assert.equal(m.guardarMenuGuardado({ orden: ["b", "a"], ocultas: ["a"] }), true);
+    assert.deepEqual(m.leerMenuGuardado(), { orden: ["b", "a"], ocultas: ["a"] });
+    datos["crm_v2_menu_orden"] = "{no es json";
+    assert.deepEqual(m.leerMenuGuardado(), { orden: ["b", "a"], ocultas: ["a"] }, "con datos rotos usa lo último guardado en esta sesión");
+  });
+  conStorage(undefined, (m) => {
+    assert.deepEqual(m.leerMenuGuardado(), { orden: [], ocultas: [] });
+    assert.equal(m.guardarMenuGuardado({ orden: ["z"], ocultas: [] }), false);
+    assert.deepEqual(m.leerMenuGuardado(), { orden: ["z"], ocultas: [] });
+  });
 });
 
 test("la barra lateral tiene scroll propio, Configuración queda fija y la pantalla está conectada", () => {

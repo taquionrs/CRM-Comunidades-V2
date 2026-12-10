@@ -83,8 +83,7 @@ test("con tantas filas como el límite avisa que la lista está recortada", () =
 });
 
 test("la pestaña es solo de Marketing y está en el menú, el subtítulo y las novedades", () => {
-  const roles = html.slice(html.indexOf("/* ROLES:INICIO */"), html.indexOf("/* ROLES:FIN */"));
-  assert.match(roles, /TABS_SOLO_MARKETING = \[[^\]]*'formularios'/);
+  assert.match(html, /TABS_SOLO_MARKETING = \[[^\]]*'formularios'/);
   assert.match(html, /\{ key:'formularios', label:'Respuestas_Formularios' \}/);
   assert.match(html, /formularios:'Lo que la gente completó/);
   assert.match(html, /id: '2026-12-02-respuestas-de-formularios'[\s\S]{0,200}marketing: true, ruta: 'formularios'/);

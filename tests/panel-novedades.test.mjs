@@ -4,9 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
-const i = html.indexOf("/* NOVEDADES:INICIO */"), f = html.indexOf("/* NOVEDADES:FIN */");
-assert.ok(i >= 0 && f > i, "no se encontró el bloque NOVEDADES en public/index.html");
-const api = new Function(html.slice(i, f) + "\nreturn { NOVEDADES, NOVEDAD_TIPO, NOVEDAD_AREA, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad };")();
+import * as api from "../public/app/nucleo/novedades.js";
 const { NOVEDADES } = api;
 
 test("cada novedad tiene id único, fecha válida, tipo y área conocidos, título y detalle", () => {

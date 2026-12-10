@@ -6,13 +6,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
-const ini = html.indexOf("/* ROLES:INICIO */");
-const fin = html.indexOf("/* ROLES:FIN */");
-assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque ROLES en public/index.html");
+import { esMarketingDe, esAdminDe, tabsVisiblesDe } from "../public/app/nucleo/roles.js";
 const TABS = [
   { key: "overview" }, { key: "control" }, { key: "atribucion" }, { key: "base_limpia" }, { key: "dedup" }, { key: "crudo" },
 ];
-const api = (acceso) => new Function("TABS", "state", html.slice(ini, fin) + "\nreturn { tabsVisibles, esMarketing, esAdmin };")(TABS, { acceso });
+const api = (acceso) => ({ tabsVisibles: () => tabsVisiblesDe(TABS, acceso), esMarketing: () => esMarketingDe(acceso), esAdmin: () => esAdminDe(acceso) });
 const claves = (a) => api(a).tabsVisibles().map((t) => t.key);
 
 test("General ve Overview, Control_Comunidades y Atribución; nada con datos personales", () => {
