@@ -51,3 +51,9 @@ test("Usuarios se dibuja: alta, lista (con Fijo y Vos bloqueados) y últimos cam
   assert.ok(renderUsuarios(null).includes("Sin usuarios"));
   state.acceso = null;
 });
+
+test("las pantallas completas (Campañas, Consultas, Cargar miembros) se importan y exponen su función de apertura", async () => {
+  assert.equal(typeof (await import("../public/app/pantallas/campanas.js")).abrirCampanas, "function");
+  assert.equal(typeof (await import("../public/app/pantallas/consultas-windsor.js")).abrirConsultasWindsor, "function");
+  assert.equal(typeof (await import("../public/app/pantallas/carga-miembros.js")).abrirCargaMiembros, "function");
+});
