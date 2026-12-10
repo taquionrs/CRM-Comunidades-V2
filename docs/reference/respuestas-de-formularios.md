@@ -68,6 +68,16 @@ Debajo de las respuestas, la pestaña lista los intentos de enviar el formulario
 Si una persona dice que se registró y no está en las respuestas, buscá en esta sección a esa hora: un **Descartado** de un celular o computadora real es un falso positivo y hay que avisar al equipo de desarrollo.
 
 ## Límites
-- **Solo lectura.** No se edita ni se borra nada desde el CRM; el borrado de una respuesta se hace en Brújula.
+- **Se puede borrar una respuesta** (botón Borrar, con confirmación; solo Marketing; no se puede deshacer y la ficha del CRM no se toca). Editar no se puede. Desde el 10/12/2026 el borrado vive acá y ya no en Norte-KPI.
 - **Aparecer acá no hace que la persona cuente en el panel del CRM.** Overview, Control_Comunidades y las métricas se arman con los eventos de ManyChat; una persona que solo llenó el formulario queda en su ficha, pero entra a esas métricas recién cuando también interactúe por WhatsApp. Para contarlas hace falta definir un tipo de evento “alta por formulario” (decisión de métricas, no de esta pestaña).
 - **Son datos personales.** Cada formulario guarda, como una pregunta más, el texto exacto de la aceptación que la persona tildó.
+
+## Todas las páginas (db/055, 10/12/2026)
+Arriba de las respuestas hay un selector **«Solo este cliente / Todas las páginas»**. «Todas las páginas» suma las de las páginas que no son clientes del CRM (La Escapada, El Enjambre, La Comunidad) y agrega la columna **Página**; el CSV también la incluye. Es lo que reemplaza a las pantallas Respuestas y Personas de Norte-KPI (migración, fase 2).
+
+| Función | Qué hace | Quién |
+|---|---|---|
+| `respuestas_formularios_todas(desde, hasta, limite)` | Lee las respuestas de todas las páginas, de la más nueva a la más vieja, con el período en fechas de Argentina | Solo Marketing o clave de servicio |
+| `borrar_respuesta_formulario(id)` | Borra UNA respuesta de `landings.form_submissions`; devuelve 0 o 1 | Solo Marketing o clave de servicio |
+
+Sin el esquema `landings` (otro ambiente), ambas devuelven vacío / 0. La vista Personas se arma con las filas que se estén viendo.

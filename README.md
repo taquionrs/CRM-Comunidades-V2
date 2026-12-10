@@ -4,6 +4,8 @@ Implementación del documento de Jaz ("DOCUMENTO COMPLETO DE ESPECIFICACIONES T�
 
 Hermano de [`crm-comunidades`](https://github.com/MarketingTaquion/CRM-Comunidades) (V1), pero con un modelo de datos distinto a propósito — ver [`specs/2026-09-25-v2-desde-cero.md`](specs/2026-09-25-v2-desde-cero.md) para el porqué de cada decisión y los 4 conflictos de arquitectura frente a V1. El estado vigente y el backlog están en la sección 3 terdecies de [`specs/2026-09-29-estado-hacia-spec-final.md`](specs/2026-09-29-estado-hacia-spec-final.md).
 
+> **Migración en curso (diciembre de 2026):** el CRM recibe lo de personas y comunidad que antes estaba en Norte-KPI: Respuestas de todas las páginas, vista Personas y borrado (db/055) y la pestaña Encuentros (db/056). Mapa completo: `Landing-taquion/docs/explanation/donde-vive-cada-cosa.md`.
+
 ## Qué es (y qué no es)
 
 - **Multi-cliente**: un solo CRM con selector de cliente. Cada cliente es una cuenta de ManyChat con sus propias comunidades; los datos se separan por cliente.
