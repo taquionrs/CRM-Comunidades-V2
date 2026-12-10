@@ -8,9 +8,11 @@ import { celdaCsv, celdaContacto } from './util/csv.js';
 import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
 import { supabase, cfg } from './datos/cliente.js';
 import { limitesFecha, aplicarFiltrosDatos } from './datos/filtros.js';
-import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
+import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
 import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/encuentros.js';
 import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/formularios.js';
+import { renderAtribucion } from './pestanas/atribucion.js';
+import { renderUsuarios, wireUsuarios } from './pestanas/usuarios.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
 import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
@@ -2434,123 +2436,7 @@ async function abrirCargaMiembros(opciones = {}){
   document.addEventListener('keydown', window.__cargaEsc);
 }
 
-/* ================= Atribucion (sección en construcción) ================= */
-// Esta sección va a mostrar a qué anuncio, campaña o canal se atribuye cada persona. Hoy el CRM NO tiene ese dato: lo único que
-// existe es la regla de "primer contacto" (qué comunidad se queda con una persona que escribió a varias) y la asignación del gasto
-// de Meta a cada comunidad por nombre de campaña. La lista de abajo es lo que hace falta para construir el modelo.
-// Estado de la atribución (revisión del 18/11/2026; la anterior era del 14/10). Cada requisito dice cómo está hoy, no cómo se imaginó.
-const REQUISITOS_ATRIBUCION = [
-  { requisito: 'Anuncio o campaña de origen de cada persona', estado: 'Parcial', detalle: 'Cada anuncio ya tiene su código (ZONA-NN, por ejemplo PAL-01; el CRM los genera solo). La persona queda atribuida a su anuncio cuando el código viaja en el mensaje de WhatsApp. Falta ponerlo en las plantillas de los anuncios: Meta Ads no permite editar ese mensaje por la herramienta que usamos, se hace en Ads Manager. Hoy está pospuesto porque las campañas están apagadas. ManyChat por sí solo no trae el anuncio.' },
-  { requisito: 'Regla de atribución definida', estado: 'Pendiente de decidir', detalle: 'Hoy la regla es "primer contacto" (qué comunidad se queda con quien escribió a varias). Falta decidir la ventana de días y si, entre anuncios, cuenta el primero o el último.' },
-  { requisito: 'Identidad de la persona entre canales', estado: 'No disponible', detalle: 'Una misma persona por WhatsApp (teléfono) y por Instagram (identificador) cuenta como dos personas distintas.' },
-  { requisito: 'Ingreso real al grupo', estado: 'Disponible', detalle: 'Ya existe: las cargas de lista completa dicen quién está en cada grupo, y de ahí salen miembros nuevos, bajas, CRR y churn. Falta unir ese dato con el anuncio de cada persona, y eso depende del punto de datos personales.' },
-  { requisito: 'Uso de datos personales', estado: 'Pendiente', detalle: 'Consentimiento y política de retención, a definir con Legal antes de cruzar datos de personas con anuncios.' },
-];
-function renderAtribucion(){
-  const clase = (e) => e === 'No disponible' || e === 'Sin fuente' ? 'mal' : e === 'Disponible' ? 'ok' : 'medio';
-  return `<div class="card"><h3>Atribución: qué anuncio trajo a cada persona <span class="pill" style="margin-left:8px">Parcial</span></h3>
-      <div class="sub">Qué se atribuye hoy y cómo, para no confundir lo que el CRM mide con lo que todavía no puede medir.</div>
-      <div class="tbl-wrap"><table><thead><tr><th>Qué se atribuye</th><th>Cómo se hace hoy</th><th>Dónde se ve</th></tr></thead><tbody>
-        <tr><td>El gasto de Meta a una comunidad</td><td style="color:var(--text-muted)">Por el nombre de la campaña y del conjunto de anuncios (reglas en Campañas).</td><td style="color:var(--text-muted)">Control_Comunidades (Inversión).</td></tr>
-        <tr><td>Una persona a una comunidad</td><td style="color:var(--text-muted)">Por primer contacto: si escribió a varias comunidades, se queda con la primera.</td><td style="color:var(--text-muted)">Control_Comunidades (Entradas al flow) y Base_Limpia.</td></tr>
-        <tr><td>Una entrada a un anuncio</td><td style="color:var(--text-muted)">Por el código del anuncio (ZONA-NN) que viaja en el mensaje de WhatsApp. Solo los anuncios que llevan el código en su plantilla, y solo si la persona no lo borra ni abre el chat sin enviar nada. Hoy: piloto en Palermo, pospuesto mientras las campañas están apagadas.</td><td style="color:var(--text-muted)">Control_Comunidades, bloque Rendimiento por anuncio (solo Marketing).</td></tr>
-        <tr><td>Un miembro del grupo a su anuncio</td><td style="color:var(--text-muted)">Todavía no se hace: las listas de miembros dicen quién está, pero no cruzan con el anuncio de cada persona.</td><td style="color:var(--text-muted)">—</td></tr>
-      </tbody></table></div>
-    </div>
-    <div class="card"><h3>Estado de los requisitos</h3>
-      <div class="sub">Revisión del 18/11/2026. Lo que falta para una atribución exacta por anuncio y por miembro.</div>
-      <div class="tbl-wrap"><table><thead><tr><th>Requisito</th><th>Estado hoy</th><th>Detalle</th></tr></thead><tbody>
-        ${REQUISITOS_ATRIBUCION.map(r => `<tr><td>${esc(r.requisito)}</td><td><span class="est ${clase(r.estado)}">${esc(r.estado)}</span></td><td style="color:var(--text-muted)">${esc(r.detalle)}</td></tr>`).join('')}
-      </tbody></table></div>
-    </div>
-    <div class="card"><h3>Qué sigue</h3>
-      <div class="sub">El camino elegido es el código en el mensaje de cada anuncio: cuando se vuelva a pautar se agrega a las plantillas y el bloque Rendimiento por anuncio empieza a llenarse. Las alternativas en evaluación (formulario de Meta, enlace con el ID del anuncio) están en las pruebas de campaña del plan global (specs/2026-11-16-plan-global-reportes-y-metricas.md).</div>
-    </div>`;
-}
-
-
-
-
 /* ---------- render principal ---------- */
-/* ---------- usuarios (solo administradores; reglas en db/030) ---------- */
-const VERBO_AUDITORIA = { alta:'dio de alta a', cambio:'cambió el acceso de', baja:'quitó a' };
-function renderUsuarios(d){
-  const usuarios = (d && d.usuarios) || [], auditoria = (d && d.auditoria) || [];
-  const yo = state.acceso.email;
-  const opcionesRol = (rol) => Object.entries(ROL_LABEL).map(([v, l]) => `<option value="${v}" ${rol === v ? 'selected' : ''}>${l}</option>`).join('');
-  const filas = usuarios.map(u => {
-    const bloqueado = u.fijo || u.email === yo;
-    return `<tr data-email="${esc(u.email)}">
-      <td>${esc(u.email)}${u.fijo ? ' <span class="pill" title="Se cambia solo por SQL (db/030)">Fijo</span>' : ''}${u.email === yo ? ' <span class="pill">Vos</span>' : ''}</td>
-      <td><select class="usr-rol" aria-label="Rol de ${esc(u.email)}" ${bloqueado ? 'disabled' : ''}>${opcionesRol(u.rol)}</select></td>
-      <td><input type="checkbox" class="usr-admin" aria-label="Administrador: ${esc(u.email)}" ${u.admin ? 'checked' : ''} ${bloqueado ? 'disabled' : ''}></td>
-      <td class="mono">${fmtFecha(u.actualizado_en)} · ${esc(u.actualizado_por)}</td>
-      <td style="white-space:nowrap">${bloqueado ? '' : '<button class="btn btn-mini usr-guardar" type="button">Guardar</button> <button class="btn btn-mini usr-quitar" type="button">Quitar</button>'}</td>
-    </tr>`;
-  }).join('');
-  const cambios = auditoria.length
-    ? auditoria.slice(0, 50).map(a => `<li>${fmtFecha(a.en)} · <b>${esc(a.por)}</b> ${VERBO_AUDITORIA[a.accion] || esc(a.accion)} <b>${esc(a.email)}</b>${a.accion === 'baja' ? '' : ` — ${esc(ROL_LABEL[a.rol] || a.rol)}${a.admin ? ' + administrador' : ''}`}</li>`).join('')
-    : '<li>Sin cambios todavía.</li>';
-  return `<div class="card"><h3>Dar de alta</h3>
-      <div class="sub">Cuenta @taquion.com.ar. <b>Marketing</b> ve y edita todo; <b>General</b> ve Overview y Control_Comunidades con conteos, sin plata ni datos personales, y solo lee. <b>Administrador</b> además gestiona usuarios. Los cambios rigen en el siguiente pedido, sin volver a entrar.</div>
-      <form id="formUsuario" class="form-row" style="margin-top:10px">
-        <label>Email<input type="email" name="email" required placeholder="nombre@taquion.com.ar" style="width:260px"></label>
-        <label>Rol<select name="rol">${opcionesRol('general')}</select></label>
-        <label class="check"><input type="checkbox" name="admin"> Administrador</label>
-        <button type="submit" class="btn" style="background:var(--accent); border-color:var(--accent); color:#fff">Dar de alta</button>
-      </form>
-      <div id="usuarioResultado" role="status" style="margin-top:10px; font-size:12px"></div>
-    </div>
-    <div class="card"><h3>Usuarios (${usuarios.length})</h3>
-      <div class="sub">Nadie puede cambiar ni quitar su propio acceso. Los administradores fijos solo se cambian por SQL.</div>
-      <div class="tbl-wrap"><table><thead><tr><th>Email</th><th>Rol</th><th>Admin</th><th>Última modificación</th><th></th></tr></thead><tbody>${filas || '<tr class="empty-row"><td colspan="5">Sin usuarios</td></tr>'}</tbody></table></div>
-    </div>
-    <div class="card"><h3>Últimos cambios</h3><div class="sub">Altas, cambios y bajas, con quién los hizo. Nada se borra.</div>
-      <ul style="margin:8px 0 0; padding-left:18px; display:grid; gap:4px; font-size:12px">${cambios}</ul>
-    </div>`;
-}
-function wireUsuarios(){
-  // Se busca el elemento cada vez: después de guardar, la pestaña se vuelve a dibujar.
-  const avisar = (texto, error) => {
-    const r = document.getElementById('usuarioResultado');
-    if (r) { r.textContent = texto; r.style.color = error ? 'var(--danger)' : '#5fd39a'; }
-  };
-  const guardar = async (email, rol, admin) => {
-    const { error } = await supabase.rpc('guardar_usuario_crm', { p_email: email, p_rol: rol, p_admin: admin });
-    if (error) throw error;
-  };
-  const form = document.getElementById('formUsuario');
-  if (form) form.onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const email = String(fd.get('email') || '').trim().toLowerCase();
-    try {
-      await guardar(email, fd.get('rol'), fd.get('admin') === 'on');
-      await renderAll();
-      avisar(`${email} quedó dado de alta.`);
-    } catch (err) { avisar(err.message, true); }
-  };
-  document.querySelectorAll('#content tr[data-email]').forEach(tr => {
-    const email = tr.dataset.email;
-    const g = tr.querySelector('.usr-guardar');
-    if (g) g.onclick = async () => {
-      g.disabled = true;
-      try { await guardar(email, tr.querySelector('.usr-rol').value, tr.querySelector('.usr-admin').checked); await renderAll(); avisar(`Se guardó el acceso de ${email}.`); }
-      catch (err) { g.disabled = false; avisar(err.message, true); }
-    };
-    const q = tr.querySelector('.usr-quitar');
-    if (q) q.onclick = async () => {
-      if (!confirm(`¿Quitar el acceso de ${email} al CRM?`)) return;
-      q.disabled = true;
-      try {
-        const { error } = await supabase.rpc('quitar_usuario_crm', { p_email: email });
-        if (error) throw error;
-        await renderAll(); avisar(`${email} ya no tiene acceso.`);
-      } catch (err) { q.disabled = false; avisar(err.message, true); }
-    };
-  });
-}
-
 /* CONTROL-CACHE:INICIO */
 // Control_Comunidades pide 8 cosas a la base. Tres no dependen del período, la comunidad ni el canal (CRR de todos los períodos, acciones pendientes,
 // frescura de las listas): al CAMBIAR UN FILTRO se reutilizan lo que ya se trajo hace menos de 5 minutos. Cualquier otro motivo para redibujar
@@ -2580,10 +2466,8 @@ async function renderAll(opts = {}){
 
   if (state.tab === 'usuarios') {
     try {
-      const { data, error } = await supabase.rpc('usuarios_crm');
-      if (error) throw error;
-      content.innerHTML = renderUsuarios(data);
-      wireUsuarios();
+      content.innerHTML = renderUsuarios(await loadUsuariosCrm());
+      wireUsuarios(() => renderAll());
     } catch (err) {
       content.innerHTML = `<div class="card"><h3>No se pudieron cargar los usuarios</h3><div class="sub" style="color:var(--danger)">${esc(err.message)}</div></div>`;
     }

@@ -82,6 +82,12 @@ export async function loadContactosRepetidos(f){
   if (error) { console.warn('contactos_repetidos:', error.message); return null; }
   return data || null;
 }
+// Usuarios del CRM y su auditoría (db/030). Solo administradores: la función de la base lo exige. Si falla, lanza el error para que la pantalla lo muestre.
+export async function loadUsuariosCrm(){
+  const { data, error } = await supabase.rpc('usuarios_crm');
+  if (error) throw error;
+  return data;
+}
 /* ENTRADAS-FLOW:INICIO */
 // Entradas al flow con las personas que le escribieron al número y todavía no eligieron comunidad (db/035). La fila de la base trae
 // clasificadas, sin_clasificar, total, tasa_clasificacion_pct y hay_registro. Sin ningún aviso registrado todavía (hay_registro = false) no
