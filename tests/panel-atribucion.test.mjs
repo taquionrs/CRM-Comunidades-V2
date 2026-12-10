@@ -5,7 +5,7 @@ import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const i = html.indexOf("const REQUISITOS_ATRIBUCION = ["), f = html.indexOf("/* ================= TAB 3: Base_Limpia");
+const i = html.indexOf("const REQUISITOS_ATRIBUCION = ["), f = html.indexOf("/* ---------- render principal");
 assert.ok(i >= 0 && f > i);
 const { REQUISITOS_ATRIBUCION, renderAtribucion } = new Function("esc", html.slice(i, f) + "\nreturn { REQUISITOS_ATRIBUCION, renderAtribucion };")(esc);
 const out = renderAtribucion();

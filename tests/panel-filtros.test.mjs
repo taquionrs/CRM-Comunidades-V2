@@ -1,15 +1,16 @@
-// Pruebas de los filtros de fecha y comunidad (bloque FILTROS-DATOS de public/index.html). Correr: npm test
+// Pruebas de los filtros de fecha y comunidad (bloque FILTROS-DATOS de main.js y nucleo/filtros-datos.js). Correr: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
 import { limitesFecha, aplicarFiltrosDatos } from "../public/app/datos/filtros.js";
+import { hayFiltroDatos } from "../public/app/nucleo/filtros-datos.js";
 const ini = html.indexOf("/* FILTROS-DATOS:INICIO */");
 const fin = html.indexOf("/* FILTROS-DATOS:FIN */");
 assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque FILTROS-DATOS en public/index.html");
-const { hayFiltroDatos, kpisDesdeComunidades } =
-  new Function(html.slice(ini, fin) + "\nreturn { hayFiltroDatos, kpisDesdeComunidades };")();
+const { kpisDesdeComunidades } =
+  new Function(html.slice(ini, fin) + "\nreturn { kpisDesdeComunidades };")();
 
 // Una consulta falsa que anota cada llamada, como la de supabase-js.
 const consulta = () => { const llamadas = []; const q = new Proxy({}, { get: (_, m) => (...a) => { llamadas.push([m, ...a]); return q; } }); return { q, llamadas }; };
