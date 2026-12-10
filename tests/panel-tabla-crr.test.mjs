@@ -4,12 +4,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
+import { esc, fmtDia, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla } from "../public/app/util/formato.js";
 const corte = (a, b) => { const i = html.indexOf(a), f = html.indexOf(b); assert.ok(i >= 0 && f > i, `falta ${a}`); return html.slice(i, f); };
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmtDia = (d) => { if (!d) return "—"; const [a, m, x] = String(d).slice(0, 10).split("-"); return `${x}/${m}/${a}`; };
-const api = new Function("esc", "fmtDia",
+const api = new Function("esc", "fmtDia", "fmtMonedaTabla", "fmtPctTabla", "fmtEnteroTabla",
   corte("/* TABLA-METRICAS:INICIO */", "const COLOR_GRUPO") + corte("/* CRR:INICIO */", "/* CRR:FIN */") +
-  "\nreturn { COLUMNAS_CONTROL, crrVigente, crrTotalVigente, textoDeCelda, csvTabla, nombreArchivoTabla, flechaCrr };")(esc, fmtDia);
+  "\nreturn { COLUMNAS_CONTROL, crrVigente, crrTotalVigente, textoDeCelda, csvTabla, nombreArchivoTabla, flechaCrr };")(esc, fmtDia, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla);
 const col = (id) => api.COLUMNAS_CONTROL.find((c) => c.id === id);
 
 const F = (c, id, desde, hasta, dias, ini, nue, baj, fin, crr, churn) => ({ comunidad_id: id, comunidad: c, desde, hasta, dias, miembros_inicio: ini, nuevos: nue, bajas: baj, miembros_fin: fin, crr_pct: crr, churn_pct: churn, cuadra: true });

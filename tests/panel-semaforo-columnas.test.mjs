@@ -4,12 +4,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
+import { esc, fmtDia, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla } from "../public/app/util/formato.js";
 const corte = (a, b) => { const i = html.indexOf(a), f = html.indexOf(b); assert.ok(i >= 0 && f > i, `falta ${a}`); return html.slice(i, f); };
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmtDia = (d) => { if (!d) return "—"; const [a, m, x] = String(d).slice(0, 10).split("-"); return `${x}/${m}/${a}`; };
-const api = new Function("esc", "fmtDia",
+const api = new Function("esc", "fmtDia", "fmtMonedaTabla", "fmtPctTabla", "fmtEnteroTabla",
   corte("/* SEMAFORO:INICIO */", "/* SEMAFORO:FIN */") + corte("/* TABLA-METRICAS:INICIO */", "const COLOR_GRUPO") +
-  "\nreturn { COLUMNAS_CONTROL, semaforoFrescura, peorSemaforo, celdaCobertura, celdaFrescura, celdaEstado, celdaEstadoTotal, GRUPOS_TABLA, tramosDeGrupos };")(esc, fmtDia);
+  "\nreturn { COLUMNAS_CONTROL, semaforoFrescura, peorSemaforo, celdaCobertura, celdaFrescura, celdaEstado, celdaEstadoTotal, GRUPOS_TABLA, tramosDeGrupos };")(esc, fmtDia, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla);
 const col = (id) => api.COLUMNAS_CONTROL.find((c) => c.id === id);
 const estadoDe = (h) => (h.match(/sem-dot sem-([a-z]+)/) || [])[1];
 

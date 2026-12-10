@@ -105,7 +105,7 @@ test("el script completo del CRM (index.html y public/app) no tiene errores de s
   for (const mod of modulos) trozos.push({ nombre: mod.ruta, texto: mod.texto });
   assert.ok(modulos.some((x) => x.ruta === "app/main.js"), "falta public/app/main.js");
   assert.match(indexHtml, /<script type="module" src="app\/main\.js"><\/script>/);
-  for (const t of trozos) assert.doesNotThrow(() => new Function(t.texto.replace(/^\s*import[^\n]*\n/gm, "").replace(/\bawait\b/g, "(0,0)||")), "sintaxis de " + t.nombre);
+  for (const t of trozos) assert.doesNotThrow(() => new Function(t.texto.replace(/^\s*import[^\n]*\n/gm, "").replace(/^export\s+/gm, "").replace(/\bawait\b/g, "(0,0)||")), "sintaxis de " + t.nombre);
 });
 
 test("avisos de límite: aparecen solo cuando la lista llega al máximo y escapan el texto", () => {

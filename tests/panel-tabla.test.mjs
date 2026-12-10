@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
+import { esc, fmtDia, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla } from "../public/app/util/formato.js";
 const ini = html.indexOf("/* TABLA-METRICAS:INICIO */");
 const fin = html.indexOf("/* TABLA-METRICAS:FIN */");
 assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque TABLA-METRICAS en public/index.html");
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-const api = new Function("esc", html.slice(ini, fin) +
-  "\nreturn { fmtMonedaTabla, fmtPctTabla, vMoneda, vPct, vEntero, vacio, sinMembresia, tramosDeGrupos, iniciosDeTramo, GRUPOS_TABLA };")(esc);
+const api = new Function("esc", "fmtMonedaTabla", "fmtPctTabla", "fmtEnteroTabla", html.slice(ini, fin) +
+  "\nreturn { fmtMonedaTabla, fmtPctTabla, vMoneda, vPct, vEntero, vacio, sinMembresia, tramosDeGrupos, iniciosDeTramo, GRUPOS_TABLA };")(esc, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla);
 
 test("dinero: siempre dos decimales y separadores argentinos", () => {
   assert.equal(api.fmtMonedaTabla(5401.4), "$5.401,40");
@@ -63,7 +63,7 @@ test("cada grupo tiene color e ícono", () => {
 
 // ---- Bajas y fuga reales (db/021): NULL = "No calculable" hasta la segunda carga de lista completa
 const finCols = html.indexOf("const COLOR_GRUPO");
-const { COLUMNAS_CONTROL } = new Function("esc", html.slice(ini, finCols) + "\nreturn { COLUMNAS_CONTROL };")(esc);
+const { COLUMNAS_CONTROL } = new Function("esc", "fmtMonedaTabla", "fmtPctTabla", "fmtEnteroTabla", html.slice(ini, finCols) + "\nreturn { COLUMNAS_CONTROL };")(esc, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla);
 const col = (id) => COLUMNAS_CONTROL.find((c) => c.id === id);
 
 test("bajas y fuga: sin datos (null) dicen 'No calculable', no un número negativo ni cero", () => {
@@ -202,7 +202,7 @@ test("el panel guarda el orden en una clave nueva y le pasa a la tabla las perso
 });
 
 // ---- La fuente de cada métrica no se pierde al agrupar por etapa (PR #65)
-const { FUENTES_TABLA, htmlFuente, textoAyudaColumna } = new Function("esc", html.slice(ini, finCols) + "\nreturn { FUENTES_TABLA, htmlFuente, textoAyudaColumna };")(esc);
+const { FUENTES_TABLA, htmlFuente, textoAyudaColumna } = new Function("esc", "fmtMonedaTabla", "fmtPctTabla", "fmtEnteroTabla", html.slice(ini, finCols) + "\nreturn { FUENTES_TABLA, htmlFuente, textoAyudaColumna };")(esc, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla);
 
 test("cada columna declara su fuente y la fuente existe en la lista", () => {
   for (const c of COLUMNAS_CONTROL) assert.ok(FUENTES_TABLA[c.fuente], `${c.id} sin fuente válida (${c.fuente})`);
