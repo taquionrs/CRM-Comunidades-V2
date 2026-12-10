@@ -27,7 +27,7 @@ for (const n of importadoPorMain) deMain.delete(n);
 test("el chequeo conoce los nombres de nivel superior de main.js (para que no pase en falso)", () => {
   assert.ok(deMain.size > 100, `solo ${deMain.size} nombres`);
   for (const n of ["renderAll", "state"].filter((x) => x !== "state")) assert.ok(deMain.has(n), n);
-  assert.ok(deMain.has("kpisDesdeComunidades") && deMain.has("renderOverview"));
+  assert.ok(deMain.has("renderControl") && deMain.has("renderAll"));
 });
 
 for (const m of modulos.filter((x) => !x.ruta.endsWith("main.js") && !x.ruta.endsWith("package.json"))) {
