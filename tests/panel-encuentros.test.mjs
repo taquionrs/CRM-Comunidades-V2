@@ -16,9 +16,8 @@ const ayudas = [
   linea("const esc = "), linea("const soloDigitos = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "),
   funcion("function celdaCsv(v){"), funcion("function haceCuanto(v){"), funcion("function kpiGrid(items){"),
 ].join("\n");
-// nombrePagina vive en el bloque FORMULARIOS: se toma tal cual.
-const api = new Function(ayudas + "\n" + linea("const NOMBRE_PAGINA = ") + "\n" + linea("const nombrePagina = ") + "\n" + bloque("ENCUENTROS") +
-  "\nreturn { anotadosDe, fechaLargaEncuentro, mensajeRecordatorio, linkWhatsApp, csvAnotados, ordenarEncuentros, hoyAr, resumenEncuentros, renderEncuentros };")();
+import * as api from "../public/app/pestanas/encuentros.js";
+import { LIMITE_ENCUENTROS } from "../public/app/pestanas/encuentros.js";
 
 const E1 = { id: "e1", titulo: "Café de vecinos", barrio: "Palermo", fecha: "2026-12-12T17:00", lugar: "Plaza Serrano", cupo: 4 };
 const E2 = { id: "e2", titulo: "Ronda de historias", barrio: "Villa Crespo", fecha: "2026-11-20T19:30", lugar: "", cupo: 10 };
@@ -112,8 +111,8 @@ test("el script completo del CRM (index.html y public/app) no tiene errores de s
 test("avisos de límite: aparecen solo cuando la lista llega al máximo y escapan el texto", () => {
   const NL = String.fromCharCode(10);
   const trozo = html.slice(html.indexOf("const LIMITE_ENVIOS_PLANILLA"), html.indexOf("// Respuestas de los formularios de la landing"));
-  const f = new Function("LIMITE_CRUDO", ayudas + NL + trozo + NL + "return { avisoLimite, LIMITE_ENCUENTROS };")(LIMITE_CRUDO);
+  const f = new Function("LIMITE_CRUDO", ayudas + NL + trozo + NL + "return { avisoLimite };")(LIMITE_CRUDO);
   assert.equal(f.avisoLimite(199, LIMITE_CRUDO, "Aceptados"), "");
   assert.match(f.avisoLimite(200, LIMITE_CRUDO, "Aceptados"), /Aceptados: llegó al límite de 200 filas/);
-  assert.match(f.avisoLimite(20000, f.LIMITE_ENCUENTROS, "<b>x</b>"), /&lt;b&gt;x&lt;\/b&gt;.*20\.000/);
+  assert.match(f.avisoLimite(20000, LIMITE_ENCUENTROS, "<b>x</b>"), /&lt;b&gt;x&lt;\/b&gt;.*20\.000/);
 });

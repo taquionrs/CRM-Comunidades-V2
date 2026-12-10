@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
+import { nombrePagina } from "../public/app/util/paginas.js";
 import { LIMITE_RECHAZADOS_FORM } from "../public/app/datos/consultas.js";
 const ini = html.indexOf("/* FORMULARIOS:INICIO */");
 const fin = html.indexOf("/* FORMULARIOS:FIN */");
@@ -16,7 +17,7 @@ const ayudas = [
   linea("const esc = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "), linea("const soloDigitos = "),
   funcion("function celdaCsv(v){"), funcion("function haceCuanto(v){"), funcion("function kpiGrid(items){"),
 ].join("\n");
-const api = new Function("LIMITE_RECHAZADOS_FORM", ayudas + "\n" + html.slice(ini, fin) + "\nreturn { nombrePagina, pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios, personasDeFilas, resumenPersonas, filtrarPersonas, csvPersonas, renderPersonas, ocultarMail, ocultarTel, nombreDePersona };")(LIMITE_RECHAZADOS_FORM);
+const api = new Function("LIMITE_RECHAZADOS_FORM", "nombrePagina", ayudas + "\n" + html.slice(ini, fin) + "\nreturn { nombrePagina, pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios, personasDeFilas, resumenPersonas, filtrarPersonas, csvPersonas, renderPersonas, ocultarMail, ocultarTel, nombreDePersona };")(LIMITE_RECHAZADOS_FORM, nombrePagina);
 
 const R = (id, form, nombre, creado, answers, extra = {}) => ({ id, form_id: form, form_name: nombre, creado_en: creado, answers, ...extra });
 const ahora = Date.parse("2026-12-03T12:00:00Z");
