@@ -1,23 +1,11 @@
-// Pruebas de la pestaña Respuestas_Formularios (bloque FORMULARIOS de public/index.html, db/052). Correr: npm test
+// Pruebas de la pestaña Respuestas_Formularios (public/app/pestanas/formularios.js, db/052). Correr: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
+import * as api from "../public/app/pestanas/formularios.js";
 import { nombrePagina } from "../public/app/util/paginas.js";
-import { LIMITE_RECHAZADOS_FORM } from "../public/app/datos/consultas.js";
-const ini = html.indexOf("/* FORMULARIOS:INICIO */");
-const fin = html.indexOf("/* FORMULARIOS:FIN */");
-assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque FORMULARIOS en public/index.html");
-
-// Las ayudas que el bloque usa (esc, formato de fechas y números, celdaCsv, kpiGrid…) se toman TAL CUAL de public/index.html.
-const linea = (prefijo) => { const i = html.indexOf(prefijo); assert.ok(i >= 0, "falta en index.html: " + prefijo); return html.slice(i, html.indexOf("\n", i)); };
-const funcion = (prefijo) => { const i = html.indexOf(prefijo); assert.ok(i >= 0, "falta en index.html: " + prefijo); return html.slice(i, html.indexOf("\n}\n", i) + 3); };
-const ayudas = [
-  linea("const esc = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "), linea("const soloDigitos = "),
-  funcion("function celdaCsv(v){"), funcion("function haceCuanto(v){"), funcion("function kpiGrid(items){"),
-].join("\n");
-const api = new Function("LIMITE_RECHAZADOS_FORM", "nombrePagina", ayudas + "\n" + html.slice(ini, fin) + "\nreturn { nombrePagina, pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios, personasDeFilas, resumenPersonas, filtrarPersonas, csvPersonas, renderPersonas, ocultarMail, ocultarTel, nombreDePersona };")(LIMITE_RECHAZADOS_FORM, nombrePagina);
 
 const R = (id, form, nombre, creado, answers, extra = {}) => ({ id, form_id: form, form_name: nombre, creado_en: creado, answers, ...extra });
 const ahora = Date.parse("2026-12-03T12:00:00Z");
@@ -178,10 +166,10 @@ test("renderFormularios conserva todo lo anterior y suma la sección Personas", 
 });
 
 test("todas las páginas: nombre legible de cada página, con el identificador como respaldo", () => {
-  assert.equal(api.nombrePagina("la-escapada"), "La Escapada");
-  assert.equal(api.nombrePagina("cortado-home"), "Cortado en Jarrito · Home");
-  assert.equal(api.nombrePagina("pagina-nueva"), "pagina-nueva");
-  assert.equal(api.nombrePagina(null), "—");
+  assert.equal(nombrePagina("la-escapada"), "La Escapada");
+  assert.equal(nombrePagina("cortado-home"), "Cortado en Jarrito · Home");
+  assert.equal(nombrePagina("pagina-nueva"), "pagina-nueva");
+  assert.equal(nombrePagina(null), "—");
 });
 
 test("todas las páginas: la tabla suma la columna Página y el botón Borrar; sin ese modo, la columna no está", () => {

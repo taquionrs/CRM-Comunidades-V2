@@ -5,6 +5,7 @@ import fs from "node:fs";
 
 import { html, indexHtml, modulos } from "./helpers/fuente.mjs";
 import { LIMITE_CRUDO } from "../public/app/datos/consultas.js";
+import { avisoLimite } from "../public/app/util/ui.js";
 const bloque = (nombre) => {
   const ini = html.indexOf(`/* ${nombre}:INICIO */`), fin = html.indexOf(`/* ${nombre}:FIN */`);
   assert.ok(ini >= 0 && fin > ini, `no se encontró el bloque ${nombre} en public/index.html`);
@@ -109,9 +110,7 @@ test("el script completo del CRM (index.html y public/app) no tiene errores de s
 });
 
 test("avisos de límite: aparecen solo cuando la lista llega al máximo y escapan el texto", () => {
-  const NL = String.fromCharCode(10);
-  const trozo = html.slice(html.indexOf("const LIMITE_ENVIOS_PLANILLA"), html.indexOf("// Respuestas de los formularios de la landing"));
-  const f = new Function("LIMITE_CRUDO", ayudas + NL + trozo + NL + "return { avisoLimite };")(LIMITE_CRUDO);
+  const f = { avisoLimite };
   assert.equal(f.avisoLimite(199, LIMITE_CRUDO, "Aceptados"), "");
   assert.match(f.avisoLimite(200, LIMITE_CRUDO, "Aceptados"), /Aceptados: llegó al límite de 200 filas/);
   assert.match(f.avisoLimite(20000, LIMITE_ENCUENTROS, "<b>x</b>"), /&lt;b&gt;x&lt;\/b&gt;.*20\.000/);
