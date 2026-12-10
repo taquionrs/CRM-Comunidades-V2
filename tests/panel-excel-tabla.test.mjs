@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import ExcelJS from "exceljs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html } from "./helpers/fuente.mjs";
 const i = html.indexOf("/* CRR:INICIO */"), f = html.indexOf("/* CRR:FIN */");
 assert.ok(i >= 0 && f > i);
 const api = new Function(html.slice(i, f) + "\nreturn { textoDeCelda, celdaParaExcel, armarLibroTabla, mezclarColor, nombreArchivoTabla, csvTabla };")();

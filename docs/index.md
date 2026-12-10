@@ -36,6 +36,7 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 ## Explicación
 
 - [Arquitectura](explanation/arquitectura.md)
+- [Modularización del panel (en curso)](explanation/modularizacion-del-panel.md)
 - [Modelo First-Contact Attribution](explanation/modelo-first-contact.md)
 - [Flujo de información: de la campaña al panel](explanation/flujo-de-informacion.md)
 

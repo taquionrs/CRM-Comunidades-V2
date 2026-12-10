@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html } from "./helpers/fuente.mjs";
 const ini = html.indexOf("/* PLANILLA-ESTADO:INICIO */");
 const fin = html.indexOf("/* PLANILLA-ESTADO:FIN */");
 assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque PLANILLA-ESTADO en public/index.html");

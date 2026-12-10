@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { MAX_DIAS, CAMPOS_WINDSOR, CAMPOS_WINDSOR_SIN_ENLACE, validarRango, dividirVentanas, prepararFilas } from "../supabase/functions/meta-en-vivo/ventanas.mjs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html } from "./helpers/fuente.mjs";
 const ini = html.indexOf("/* META-VIVO:INICIO */");
 const fin = html.indexOf("/* META-VIVO:FIN */");
 assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque META-VIVO en public/index.html");

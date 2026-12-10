@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { jsPDF } from "jspdf";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html } from "./helpers/fuente.mjs";
 const i = html.indexOf("/* CRR:INICIO */"), f = html.indexOf("/* CRR:FIN */");
 assert.ok(i >= 0 && f > i);
 const api = new Function(html.slice(i, f) + "\nreturn { datosFlyer, armarFlyerPdf, nombreArchivoFlyer, FLYER_KPIS };")();
