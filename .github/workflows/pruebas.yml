@@ -1,0 +1,26 @@
+# Corre las pruebas del CRM en cada PR y en cada cambio a master.
+# Motivo: el 9/12/2026 un error de sintaxis llegó a producción (PR #108 → arreglo #110) porque las pruebas solo corrían a mano.
+# Para que bloquee el merge: Settings → Branches → regla para master → "Require status checks" → elegir "pruebas".
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  pruebas:
+    name: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+      - name: Pruebas del panel (incluye compilar todo el script de index.html)
+        run: npm test
+      - name: Pruebas de base (pglite)
+        run: npm run test:db
