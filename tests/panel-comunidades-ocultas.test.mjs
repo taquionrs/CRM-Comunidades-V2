@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html } from "./helpers/fuente.mjs";
 
 test("la lista de comunidades (selectores, Comunidades, Data) deja afuera las ocultas", () => {
   const f = html.match(/async function loadComunidades\(\)\{[\s\S]*?\n\}/)[0];

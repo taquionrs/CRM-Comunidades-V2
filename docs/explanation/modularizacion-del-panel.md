@@ -1,0 +1,21 @@
+# Modularización del panel (en curso)
+
+**Decisión (10/12/2026):** el panel pasa de un solo archivo a **módulos nativos del navegador** (`<script type="module">`, sin framework ni compilación), con las reglas que dejan abierta una migración posterior a Next.js. Plan completo: `Plan de modularizacion del CRM - V1.md` (en la carpeta de trabajo de Juan).
+
+## Dónde está cada cosa hoy
+- `public/index.html`: estilos y armazón (menú lateral, contenedor, encabezado). Carga `config.js` (clave pública, generada en el build) y `app/main.js`.
+- `public/app/main.js`: **toda la lógica**, movida tal cual desde el `<script>` de `index.html` (PR 0). De acá se van a separar `util/`, `nucleo/`, `datos/` y `pestanas/`, de a una PR.
+- `public/vendor/supabase-js.mjs`: copia propia de supabase-js (ver `how-to/actualizar-supabase-js.md`).
+
+## Reglas para los módulos nuevos
+1. Lógica pura (cálculos, formatos, filtros) separada de la pantalla: recibe datos y devuelve datos, sin tocar `document` ni `state`.
+2. Todas las llamadas a Supabase en una capa de datos.
+3. Una pestaña = un módulo con `renderX(datos)` y `wireX()`.
+4. Estado compartido en un solo módulo.
+5. Sin globales en `window` salvo la configuración.
+6. Una ruta por pestaña, pensada para coincidir con la de Next.js.
+
+## Pruebas
+Las pruebas siguen recortando bloques con marcas (`/* X:INICIO */ … /* X:FIN */`), pero ahora a través de `tests/helpers/fuente.mjs`, que junta `index.html` y todo `public/app/**`. Así un bloque puede cambiar de archivo sin tocar la prueba. La prueba «el script completo del CRM…» compila cada archivo (y falla con una declaración repetida, como la del 9/12).
+
+Después de tocar `public/app/` abrí el CRM real con `?v=algo` y mirá la consola: el navegador cachea cada módulo.

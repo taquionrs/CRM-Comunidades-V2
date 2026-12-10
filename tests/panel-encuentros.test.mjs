@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html, indexHtml, modulos } from "./helpers/fuente.mjs";
 const bloque = (nombre) => {
   const ini = html.indexOf(`/* ${nombre}:INICIO */`), fin = html.indexOf(`/* ${nombre}:FIN */`);
   assert.ok(ini >= 0 && fin > ini, `no se encontró el bloque ${nombre} en public/index.html`);
@@ -97,12 +97,15 @@ test("pantalla: con varias páginas ofrece el selector y muestra la elegida", ()
   assert.doesNotMatch(h, /Café de vecinos/);
 });
 
-test("el script completo de index.html no tiene errores de sintaxis ni declaraciones repetidas (rompía todo el CRM)", () => {
-  const re = /<script(?![^>]*\bsrc=)(?![^>]*type="module")[^>]*>([\s\S]*?)<\/script>/g;
-  const mod = /<script[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/g;
-  let m, n = 0;
-  for (const r of [re, mod]) while ((m = r.exec(html))) { n++; assert.doesNotThrow(() => new Function(m[1].replace(/^\s*import[^\n]*\n/gm, "").replace(/\bawait\b/g, "(0,0)||")), "sintaxis del script " + n); }
-  assert.ok(n >= 1);
+test("el script completo del CRM (index.html y public/app) no tiene errores de sintaxis ni declaraciones repetidas (rompía todo el CRM)", () => {
+  const re = /<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g;
+  const trozos = [];
+  let m;
+  while ((m = re.exec(indexHtml))) trozos.push({ nombre: "index.html", texto: m[1] });
+  for (const mod of modulos) trozos.push({ nombre: mod.ruta, texto: mod.texto });
+  assert.ok(modulos.some((x) => x.ruta === "app/main.js"), "falta public/app/main.js");
+  assert.match(indexHtml, /<script type="module" src="app\/main\.js"><\/script>/);
+  for (const t of trozos) assert.doesNotThrow(() => new Function(t.texto.replace(/^\s*import[^\n]*\n/gm, "").replace(/\bawait\b/g, "(0,0)||")), "sintaxis de " + t.nombre);
 });
 
 test("avisos de límite: aparecen solo cuando la lista llega al máximo y escapan el texto", () => {

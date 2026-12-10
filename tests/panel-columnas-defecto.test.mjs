@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html } from "./helpers/fuente.mjs";
 const i = html.indexOf("/* TABLA-METRICAS:INICIO */"), f = html.indexOf("/* ATAJOS-FECHAS:INICIO */");
 assert.ok(i >= 0 && f > i);
 const esc = (s) => String(s ?? "");

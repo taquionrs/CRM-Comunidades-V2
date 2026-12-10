@@ -3,11 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+import { html } from "./helpers/fuente.mjs";
 const vendor = new URL("../public/vendor/supabase-js.mjs", import.meta.url);
 
-test("index.html importa supabase-js de la copia local y no de esm.sh", () => {
-  assert.match(html, /import \{ createClient \} from '\.\/vendor\/supabase-js\.mjs';/);
+test("el CRM importa supabase-js de la copia local y no de esm.sh", () => {
+  assert.match(html, /import \{ createClient \} from '\.\.\/vendor\/supabase-js\.mjs';/);
   assert.doesNotMatch(html, /import \{ createClient \} from 'https:/);
 });
 

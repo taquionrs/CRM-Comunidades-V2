@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
+import { html } from "./helpers/fuente.mjs";
 const ini = html.indexOf("/* CONTROL-CACHE:INICIO */"), fin = html.indexOf("/* CONTROL-CACHE:FIN */");
 assert.ok(ini >= 0 && fin > ini);
 const { fijosVigentes, VIDA } = new Function(html.slice(ini, fin) + "\nreturn { fijosVigentes, VIDA: VIDA_FIJOS_CONTROL_MS };")();
