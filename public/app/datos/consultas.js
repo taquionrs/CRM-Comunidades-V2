@@ -59,6 +59,13 @@ export async function loadGlobalCliente(desde, hasta){
   if (error) { console.warn('metricas_globales_cliente:', error.message); return null; }   // si falla, las comunidades se ven igual
   return filaGlobalCliente(Array.isArray(data) ? data[0] : data);
 }
+// Miembros nuevos por comunidad y por semana (db/057): solo conteos. 6 semanas = las 5 que se muestran + 1 para comparar la primera.
+// Si la función todavía no está en la base (falta aplicar db/057) o falla, devuelve null y Overview se ve igual, sin esta tabla.
+export async function loadMiembrosNuevosSemana(semanas = 6){
+  const { data, error } = await supabase.rpc('miembros_nuevos_por_semana', { p_cliente: state.clienteId, p_semanas: semanas });
+  if (error) { console.warn('miembros_nuevos_por_semana:', error.message); return null; }
+  return data || [];
+}
 /* ENTRADAS-FLOW:INICIO */
 // Entradas al flow con las personas que le escribieron al número y todavía no eligieron comunidad (db/035). La fila de la base trae
 // clasificadas, sin_clasificar, total, tasa_clasificacion_pct y hay_registro. Sin ningún aviso registrado todavía (hay_registro = false) no
