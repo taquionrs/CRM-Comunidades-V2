@@ -8,9 +8,10 @@ import { celdaCsv, celdaContacto } from './util/csv.js';
 import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
 import { supabase, cfg } from './datos/cliente.js';
 import { limitesFecha, aplicarFiltrosDatos } from './datos/filtros.js';
-import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
+import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
 import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/encuentros.js';
 import { renderFuentes, fuentesDeDatos, loadFuentes } from './pestanas/integraciones.js';
+import { renderMiembrosSemanales } from './pestanas/miembros-semanales.js';
 import { state } from './nucleo/estado.js';
 import { TABS, TAB_SUB, tabValida, tituloDeTab } from './nucleo/tabs.js';
 import { esMarketingDe, esAdminDe, tabsVisiblesDe, ROL_LABEL, TABS_SOLO_MARKETING } from './nucleo/roles.js';
@@ -286,7 +287,7 @@ const AYUDAS_OVERVIEW = {
 /* AYUDAS-OVERVIEW:FIN */
 const thAyuda = (texto, ayuda) => `<th>${texto} <button type="button" class="info-btn" data-info="${esc(ayuda)}" aria-label="Qué significa: ${esc(texto)}">i</button></th>`;
 // filtros: { todas, comunidad, desde, hasta } — `comunidades` ya viene filtrada por período y comunidad; `todas` alimenta el selector y el formulario de Mi/Mf.
-function renderOverview(kpis, comunidades, filtros = null, acciones = null){
+function renderOverview(kpis, comunidades, filtros = null, acciones = null, semanales = null){
   const k = kpis || {};
   const kpiCards = kpiGrid([
     [fmtMoney(k.inversion_total), 'Inversión total Meta', true, AYUDAS_OVERVIEW.inversion],
@@ -337,6 +338,7 @@ function renderOverview(kpis, comunidades, filtros = null, acciones = null){
     `<div class="card"><h3>Distribución de comunidad</h3><div class="sub">Miembros iniciales/finales son snapshots manuales; las entradas al flow se calculan solas (First-Contact Attribution) y las bajas salen de las cargas de la lista completa de cada grupo (desde la segunda carga).</div>
       <div class="tbl-wrap"><table><thead><tr><th>Comunidad / Barrio</th>${thAyuda('Miembros iniciales (Mi)', AYUDAS_OVERVIEW.mi)}${thAyuda('Entradas al flow (CRM)', AYUDAS_OVERVIEW.entradas_tabla)}${thAyuda('Bajas (B)', AYUDAS_OVERVIEW.bajas)}${thAyuda('Miembros efectivos finales (Mf)', AYUDAS_OVERVIEW.mf)}${thAyuda('% Participación', AYUDAS_OVERVIEW.participacion)}</tr></thead><tbody>${rows}</tbody></table></div>
     </div>` +
+    (semanales ? renderMiembrosSemanales(semanales) : '') +
     (esMarketing() ? renderComunidadesForm(filtros ? filtros.todas : comunidades) : '');
 }
 
@@ -3260,16 +3262,18 @@ async function renderAll(opts = {}){
   try {
     if (state.tab === 'overview') {
       // Overview usa las mismas filas que Control_Comunidades para el período elegido; los totales se calculan con ellas.
-      const [todas, global, entradasFlow, acciones] = await Promise.all([
+      const [todas, global, entradasFlow, acciones, semanales] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
         state.filtroComunidad ? Promise.resolve(null) : loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadAcciones(),
+        loadMiembrosNuevosSemana(),
       ]);
       const visibles = state.filtroComunidad ? todas.filter(c => c.id === state.filtroComunidad) : todas;
       // Los KPIs incluyen el gasto de las campañas globales (es del cliente); la tabla de comunidades no tiene esa fila.
       const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
-      content.innerHTML = renderOverview({ ...kpisDesdeComunidades(paraKpis), entradas_flow: entradasFlow }, visibles, { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '' }, acciones);
+      content.innerHTML = renderOverview({ ...kpisDesdeComunidades(paraKpis), entradas_flow: entradasFlow }, visibles, { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '' }, acciones,
+        semanales && state.filtroComunidad ? semanales.filter(f => f.comunidad_id === state.filtroComunidad) : semanales);
       wireFiltrosPeriodo();
       wireComunidadesForm();
       wireAcciones();

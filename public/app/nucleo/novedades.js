@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-10-miembros-nuevos-por-semana', fecha: '2026-12-10', tipo: 'nuevo', area: 'datos', ruta: 'overview',
+    titulo: 'Overview: miembros nuevos por semana',
+    detalle: 'Nueva tabla chica en Overview con cuántas personas entraron cada semana a cada comunidad. Al lado de cada número hay un + si entraron más que la semana anterior, un − si entraron menos y un = si igual. La última semana todavía no terminó.' },
   { id: '2026-12-10-menu-configurable', fecha: '2026-12-10', tipo: 'nuevo', area: 'datos',
     titulo: 'Configuración del menú',
     detalle: 'Ahora podés elegir qué pestañas ver en el menú lateral (con un interruptor), cambiarles el orden con ↑ ↓ y confirmar con Guardar o deshacer con Descartar. Lo que apagues no se borra. El menú lateral tiene scroll propio y “Configuración” queda siempre a mano. Es una preferencia de tu navegador: no cambia el menú de tus compañeros.' },
