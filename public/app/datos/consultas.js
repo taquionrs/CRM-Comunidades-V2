@@ -171,6 +171,7 @@ export async function loadIntentosRechazados(f){
 
 // Lecturas de los envíos de formularios de la landing (RPC de db/053 y siguientes).
 export const LIMITE_FORMULARIOS = 1000;
+export const LIMITE_RECHAZADOS_FORM = 500;
 export async function loadRespuestasFormularios(f, limite = LIMITE_FORMULARIOS){
   const todas = !!state.formTodas;
   const { data, error } = todas

@@ -6,7 +6,7 @@ import { celdaCsv, celdaContacto } from './util/csv.js';
 import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
 import { supabase, cfg } from './datos/cliente.js';
 import { limitesFecha, aplicarFiltrosDatos } from './datos/filtros.js';
-import { LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
+import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
 import { renderFuentes, fuentesDeDatos, loadFuentes } from './pestanas/integraciones.js';
 import { state } from './nucleo/estado.js';
 import { TABS, TAB_SUB, tabValida, tituloDeTab } from './nucleo/tabs.js';
@@ -2878,7 +2878,7 @@ function wireCrudo(){
 
 /* FORMULARIOS:INICIO */
 // Límites de filas que pide cada lista. Si una lista llega justo al límite, puede haber más que no se ven: se avisa en pantalla.
-const LIMITE_ENVIOS_PLANILLA = 1000, LIMITE_RECHAZADOS_FORM = 500, LIMITE_ENCUENTROS = 20000;
+const LIMITE_ENVIOS_PLANILLA = 1000, LIMITE_ENCUENTROS = 20000;
 const avisoLimite = (n, limite, que) => n >= limite
   ? `<div class="sub" style="color:var(--warn)">⚠ ${esc(que)}: llegó al límite de ${fmtInt(limite)} filas, así que puede haber más que no se ven. Acotá el período o la comunidad.</div>` : '';
 // Respuestas de los formularios de la landing del cliente (db/052). Cada envío se guarda en landings.form_submissions (Supabase de las landings) y
