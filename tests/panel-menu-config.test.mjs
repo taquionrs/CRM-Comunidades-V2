@@ -87,5 +87,5 @@ test("la barra lateral tiene scroll propio, Configuración queda fija y la panta
   assert.match(html, /⚙ Configuración/);
   assert.match(html, /if \(state\.tab === 'configuracion'\) \{[\s\S]*renderMenuConfig\([\s\S]*wireMenuConfig\(\)/);
   assert.match(html, /nav\.innerHTML = tabsEnMenu\(\)/);
-  assert.match(html, /state\.tab !== 'configuracion' && !tabsVisibles\(\)/);
+  assert.match(html, /state\.tab = tabValida\(state\.tab, tabsVisibles\(\)\)/);
 });
