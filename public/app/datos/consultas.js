@@ -169,3 +169,21 @@ export async function loadIntentosRechazados(f){
   return data || [];
 }
 
+// Lecturas de los envíos de formularios de la landing (RPC de db/053 y siguientes).
+export const LIMITE_FORMULARIOS = 1000;
+export async function loadRespuestasFormularios(f, limite = LIMITE_FORMULARIOS){
+  const todas = !!state.formTodas;
+  const { data, error } = todas
+    ? await supabase.rpc('respuestas_formularios_todas', { p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: limite })
+    : await supabase.rpc('respuestas_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: limite });
+  if (error) {
+    if (error.code === 'PGRST202' || /Could not find the function/i.test(error.message || '')) return { falta: true };
+    throw error;
+  }
+  return { filas: data || [] };
+}
+export async function loadRechazadosFormularios(f){
+  const { data, error } = await supabase.rpc('envios_rechazados_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: LIMITE_RECHAZADOS_FORM });
+  if (error) { console.warn('envios_rechazados_formularios:', error.message); return null; } // si todavía no existe (db/053), las respuestas siguen igual
+  return data || [];
+}

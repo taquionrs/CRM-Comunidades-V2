@@ -4,11 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
-const ini = html.indexOf("/* INTEGRACIONES:INICIO */");
-const fin = html.indexOf("/* INTEGRACIONES:FIN */");
-assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque INTEGRACIONES en public/index.html");
-const linea = (prefijo) => { const i = html.indexOf(prefijo); assert.ok(i >= 0, "falta en index.html: " + prefijo); return html.slice(i, html.indexOf("\n", i)); };
-const api = new Function(linea("const esc = ") + "\n" + html.slice(ini, fin) + "\nreturn { estadoFuente, haceDias, fuentesDeDatos, renderFuentes, FUENTES_DIAS };")();
+import * as api from "../public/app/pestanas/integraciones.js";
 
 const ahora = Date.parse("2026-12-08T12:00:00Z");
 const hace = (dias) => new Date(ahora - dias * 86400000).toISOString();
