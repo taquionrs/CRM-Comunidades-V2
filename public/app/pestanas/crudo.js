@@ -267,6 +267,8 @@ export async function exportarCsvCrudo(){
 }
 
 let crudoTimer = null;
+// main.js lo llama al cambiar de pantalla: apaga el refresco automático de Data_Cruda.
+export function detenerRefrescoCrudo(){ clearInterval(crudoTimer); }
 // El refresco automático se salta mientras hay una exportación en curso.
 export function wireCrudo(recargar){
   const refrescarCrudo = () => { if (!state.exportando) recargar(); };

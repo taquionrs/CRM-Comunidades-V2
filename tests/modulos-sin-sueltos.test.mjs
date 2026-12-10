@@ -63,3 +63,28 @@ test("main.js pasa `recargar` a cada wire… que lo necesita (si falta, el botó
     for (const u of usos) assert.match(u, /renderAll\(\)|recargar/, f + "(" + u + ") sin la función para volver a dibujar");
   }
 });
+
+// El tercer sentido (PR #126, crudoTimer): un nombre que un módulo define PERO NO EXPORTA no se puede usar desde otro archivo sin definirlo.
+const privados = new Map();
+for (const m of modulos.filter((x) => !x.ruta.endsWith("package.json") && !x.ruta.endsWith("app/main.js"))) {
+  for (const linea of m.texto.split("\n")) {
+    const r = linea.match(/^(?:async )?(?:function|const|let) ([A-Za-z_$][\w$]*)/);
+    if (r && !linea.startsWith("export ")) privados.set(m.ruta + "::" + r[1], r[1]);
+  }
+}
+for (const m of modulos.filter((x) => !x.ruta.endsWith("package.json"))) {
+  test(`${m.ruta}: no usa nombres privados de otro módulo`, () => {
+    const propios = new Set([...m.texto.matchAll(/(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)].map((r) => r[1])
+      .concat([...m.texto.matchAll(/,\s*([A-Za-z_$][\w$]*)\s*=/g)].map((r) => r[1]))
+      .concat([...m.texto.matchAll(/import \{([^}]*)\}/g)].flatMap((r) => r[1].split(",").map((x) => x.trim().split(/\s+as\s+/).pop())))
+      .concat([...m.texto.matchAll(/(?:\(|,)\s*([A-Za-z_$][\w$]*)\s*(?==>|[,)=])/g)].map((r) => r[1])));
+    const usadas = palabras(m.texto);
+    const mal = [...privados].filter(([k, n]) => !k.startsWith(m.ruta + "::") && usadas.has(n) && !propios.has(n)).map(([k]) => k);
+    assert.deepEqual(mal, []);
+  });
+}
+
+test("main.js ya no usa crudoTimer (vive dentro de pestanas/crudo.js)", () => {
+  assert.ok(!/\bcrudoTimer\b/.test(main));
+  assert.match(main, /detenerRefrescoCrudo\(\)/);
+});
