@@ -57,3 +57,12 @@ test("las pantallas completas (Campañas, Consultas, Cargar miembros) se importa
   assert.equal(typeof (await import("../public/app/pantallas/consultas-windsor.js")).abrirConsultasWindsor, "function");
   assert.equal(typeof (await import("../public/app/pantallas/carga-miembros.js")).abrirCargaMiembros, "function");
 });
+
+test("Overview: dibuja los totales y el formulario de comunidades con datos de ejemplo", async () => {
+  const { renderOverview, kpisDesdeComunidades } = await import("../public/app/pestanas/overview.js");
+  const cs = [{ id: "a", nombre: "Boedo", inversion: 100, conversaciones_meta: 10, clics_unicos: 5, miembros_efectivos: 3, miembros_iniciales: 2, miembros_finales: 4 }];
+  const k = kpisDesdeComunidades(cs);
+  const h = renderOverview({ ...k, entradas_flow: null }, cs);
+  assert.match(h, /Conversaciones totales \(Meta\)/);
+  assert.match(h, /Boedo/);
+});
