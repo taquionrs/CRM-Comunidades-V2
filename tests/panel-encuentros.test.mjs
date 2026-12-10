@@ -104,3 +104,12 @@ test("el script completo de index.html no tiene errores de sintaxis ni declaraci
   for (const r of [re, mod]) while ((m = r.exec(html))) { n++; assert.doesNotThrow(() => new Function(m[1].replace(/^\s*import[^\n]*\n/gm, "").replace(/\bawait\b/g, "(0,0)||")), "sintaxis del script " + n); }
   assert.ok(n >= 1);
 });
+
+test("avisos de límite: aparecen solo cuando la lista llega al máximo y escapan el texto", () => {
+  const NL = String.fromCharCode(10);
+  const trozo = html.slice(html.indexOf("const LIMITE_CRUDO"), html.indexOf("// Respuestas de los formularios de la landing"));
+  const f = new Function(ayudas + NL + trozo + NL + "return { avisoLimite, LIMITE_CRUDO, LIMITE_ENCUENTROS };")();
+  assert.equal(f.avisoLimite(199, f.LIMITE_CRUDO, "Aceptados"), "");
+  assert.match(f.avisoLimite(200, f.LIMITE_CRUDO, "Aceptados"), /Aceptados: llegó al límite de 200 filas/);
+  assert.match(f.avisoLimite(20000, f.LIMITE_ENCUENTROS, "<b>x</b>"), /&lt;b&gt;x&lt;\/b&gt;.*20\.000/);
+});

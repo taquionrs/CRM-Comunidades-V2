@@ -268,7 +268,7 @@ tbody tr.totales td{font-weight:800; color:#fff; border-top:1px solid var(--bord
 
 <script src="config.js"></script>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from './vendor/supabase-js.mjs';   // copia local (scripts/vendor-supabase.js): el CRM no depende de un servidor de terceros para abrir
 
 const cfg = window.CRM_COMUNIDADES_V2_CONFIG || {};
 const supabase = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
@@ -312,6 +312,9 @@ const NOVEDADES = [
   { id: '2026-12-10-menu-configurable', fecha: '2026-12-10', tipo: 'nuevo', area: 'datos',
     titulo: 'Configuración del menú',
     detalle: 'Ahora podés elegir qué pestañas ver en el menú lateral (con un interruptor), cambiarles el orden con ↑ ↓ y confirmar con Guardar o deshacer con Descartar. Lo que apagues no se borra. El menú lateral tiene scroll propio y “Configuración” queda siempre a mano. Es una preferencia de tu navegador: no cambia el menú de tus compañeros.' },
+  { id: '2026-12-10-aviso-de-limite-de-filas', fecha: '2026-12-10', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'crudo',
+    titulo: 'Aviso cuando una lista llega a su límite',
+    detalle: 'Data_Cruda, Envíos rechazados de formularios y Encuentros ahora avisan en pantalla cuando una lista llega justo al máximo de filas que se piden (por ejemplo, 200 eventos o 20.000 respuestas): puede haber más que no se ven. Antes se cortaba sin decir nada.' },
   { id: '2026-12-09-pestana-encuentros', fecha: '2026-12-09', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'encuentros',
     titulo: 'Nueva pestaña: Encuentros',
     detalle: 'Muestra los encuentros publicados en la home de la comunidad y quién se anotó a cada uno: barra de lugares, lista de anotados, exportación a CSV y el mensaje de recordatorio por WhatsApp (copiarlo o abrir el chat de cada persona). Los encuentros se siguen cargando y publicando en Norte-KPI. Esto reemplaza la lista de anotados de Norte-KPI.' },
@@ -755,7 +758,7 @@ async function loadEntradasFlow(desde, hasta, canal){
 async function loadSinClasificar(f){
   if ((f && f.comunidad) || !esMarketing()) return [];
   const q = supabase.from('ingreso_sin_clasificar').select('*').eq('cliente_id', state.clienteId);
-  const { data, error } = await aplicarFiltrosDatos(q, f, 'recibido_en', null).order('recibido_en', { ascending:false }).limit(200);
+  const { data, error } = await aplicarFiltrosDatos(q, f, 'recibido_en', null).order('recibido_en', { ascending:false }).limit(LIMITE_CRUDO);
   if (error) return [];   // si la tabla todavía no existe (db/035), Data_Cruda sigue igual
   return data || [];
 }
@@ -826,7 +829,7 @@ async function loadEventoDeduplicado(f){
 }
 async function loadEventoCrudo(f){
   const q = supabase.from('evento_crudo').select('*').eq('cliente_id', state.clienteId);
-  const { data, error } = await aplicarFiltrosDatos(q, f, 'recibido_en', 'comunidad_id').order('recibido_en', { ascending:false }).limit(200);
+  const { data, error } = await aplicarFiltrosDatos(q, f, 'recibido_en', 'comunidad_id').order('recibido_en', { ascending:false }).limit(LIMITE_CRUDO);
   if (error) throw error;
   return data || [];
 }
@@ -834,7 +837,7 @@ async function loadEventoCrudo(f){
 // Los rechazados guardan el id de comunidad que mandó el flow (comunidad_recibida): con una comunidad elegida se filtra por ese valor.
 async function loadIntentosRechazados(f){
   const q = supabase.from('webhook_intento').select('*').eq('cliente_id', state.clienteId);
-  const { data, error } = await aplicarFiltrosDatos(q, f, 'creado_en', 'comunidad_recibida').order('creado_en', { ascending:false }).limit(200);
+  const { data, error } = await aplicarFiltrosDatos(q, f, 'creado_en', 'comunidad_recibida').order('creado_en', { ascending:false }).limit(LIMITE_CRUDO);
   if (error) return []; // si la tabla todavía no existe (db/007), Data_Cruda sigue mostrando los aceptados
   return data || [];
 }
@@ -3240,7 +3243,7 @@ function renderDedup(eventos, comunidadesById, total = null, f = filtroDatos(), 
 }
 
 async function loadEnviosPlanilla(){
-  const { data, error } = await supabase.from('envio_planilla').select('evento_id,estado,motivo').eq('cliente_id', state.clienteId).limit(1000);
+  const { data, error } = await supabase.from('envio_planilla').select('evento_id,estado,motivo').eq('cliente_id', state.clienteId).limit(LIMITE_ENVIOS_PLANILLA);
   if (error) return new Map(); // si la tabla todavía no existe (db/023), Data_Cruda sigue mostrando todo lo demás
   return new Map((data || []).map(x => [x.evento_id, x]));
 }
@@ -3357,6 +3360,7 @@ function renderCrudo(eventos, intentos, comunidadesById, filtro, envios = new Ma
   return `<div class="card"><h3>Registro de eventos recibidos de ManyChat</h3>
     <div class="sub">Cada POST que un flow envía al CRM aparece acá: <b>Aceptado</b> si se guardó, <b>Rechazado</b> (con el código y el motivo) si el CRM lo rechazó. Incluye duplicados y reintentos — acá se ven los últimos 200 de cada tipo; el botón <b>Exportar CSV</b> descarga toda la historia del cliente elegido (con el período y la comunidad de los filtros de arriba, si hay alguno). Con una comunidad elegida, los rechazados se filtran por el id de comunidad que mandó el flow. Nunca se edita ni se borra una fila acá. Los <b>Sin clasificar</b> son personas que le escribieron al número y no eligieron comunidad: no son entradas a ninguna comunidad (no cambian la atribución) y quedan acá para poder contactarlas. Los rechazos guardan el contenido completo del POST (botón Ver JSON). Los que no identifican a un cliente (encabezados ausentes o cliente inexistente) se guardan aparte y no se ven acá.</div>
     ${notaNombre}
+    ${avisoLimite(eventos.length, LIMITE_CRUDO, 'Aceptados')}${avisoLimite(intentos.length, LIMITE_CRUDO, 'Rechazados')}${avisoLimite(sinClasificar.length, LIMITE_CRUDO, 'Sin clasificar')}${avisoLimite(envios.size, LIMITE_ENVIOS_PLANILLA, 'El estado de la planilla')}
     <div style="display:flex; gap:8px; margin:12px 0 0; flex-wrap:wrap">${chips}</div>
     <div style="display:flex; gap:14px; align-items:center; margin:10px 0 12px; flex-wrap:wrap">
       <button class="btn" id="crudoRefresh" type="button">Actualizar</button>
@@ -3544,6 +3548,10 @@ function wireCrudo(){
 }
 
 /* FORMULARIOS:INICIO */
+// Límites de filas que pide cada lista. Si una lista llega justo al límite, puede haber más que no se ven: se avisa en pantalla.
+const LIMITE_CRUDO = 200, LIMITE_ENVIOS_PLANILLA = 1000, LIMITE_RECHAZADOS_FORM = 500, LIMITE_ENCUENTROS = 20000;
+const avisoLimite = (n, limite, que) => n >= limite
+  ? `<div class="sub" style="color:var(--warn)">⚠ ${esc(que)}: llegó al límite de ${fmtInt(limite)} filas, así que puede haber más que no se ven. Acotá el período o la comunidad.</div>` : '';
 // Respuestas de los formularios de la landing del cliente (db/052). Cada envío se guarda en landings.form_submissions (Supabase de las landings) y
 // la función respuestas_formularios las trae para el cliente elegido (landing con el mismo nombre interno que el slug del cliente). Solo Marketing.
 const CRM_FORM_OK = ['copiada', 'ya estaba'];
@@ -3615,7 +3623,7 @@ function renderRechazadosFormularios(filas){
     <td>${esc(motivoRechazoForm(x.tipo, x.motivo))}</td>
     <td class="sub">${x.device ? (x.device === 'mobile' ? 'Celular' : 'Computadora') : '—'}${x.country ? ' · ' + esc(x.country) : ''}</td>
   </tr>`).join('') : '<tr class="empty-row"><td colspan="4">Sin envíos rechazados en este período — es lo esperado si todo funciona.</td></tr>';
-  return `<div class="card"><h3>Envíos rechazados (${fmtInt(filas.length)})</h3>
+  return `<div class="card"><h3>Envíos rechazados (${fmtInt(filas.length)})</h3>${avisoLimite(filas.length, LIMITE_RECHAZADOS_FORM, 'Envíos rechazados')}
     <div class="sub">Intentos de enviar el formulario que <b>no se guardaron</b>. <b>Descartado</b> (${fmtInt(desc)}): el sistema creyó que era un robot; la persona vio “gracias” igual. <b>Con error</b> (${fmtInt(filas.length - desc)}): falló una validación (por ejemplo, no tildó la aceptación o el teléfono no es válido) y la persona vio el aviso. Si una persona real dice que se registró y no está en las respuestas, buscá acá a esa hora. Se ven hasta 500, con el mismo período de arriba.</div>
     <div class="tbl-wrap"><table><thead><tr><th>Cuándo</th><th>Qué pasó</th><th>Motivo</th><th>Dispositivo</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>`;
@@ -3826,6 +3834,7 @@ function renderEncuentros(data, ui = {}, hoy = hoyAr()){
       <div class="sub">Quién se anotó a cada encuentro. Los encuentros se cargan y publican en <b>Norte-KPI</b> (pantalla Encuentros); acá se ve la lista de anotados, se exporta y se arma el recordatorio. Son datos personales: usalos solo para lo que la comunidad espera.</div>
       <div style="display:flex; gap:14px; align-items:center; margin:10px 0 0; flex-wrap:wrap">${selector}<button class="btn" id="encRefresh" type="button">Actualizar</button><span class="sub" id="encEstado" style="margin:0">cargado ${fmtFecha(new Date())}</span></div>
     </div>
+    ${data.truncado ? `<div class="card"><div class="sub" style="color:var(--warn); margin:0">⚠ Se leyeron las ${fmtInt(LIMITE_ENCUENTROS)} respuestas más nuevas de todas las páginas: los anotados más viejos pueden no figurar.</div></div>` : ''}
     ${kpiGrid([[fmtInt(r.total), 'Encuentros publicados'], [fmtInt(r.proximos), 'Próximos'], [fmtInt(r.anotados), 'Anotados en total']])}
     ${proximos.length ? proximos.map(e => tarjeta(e, false)).join('') : '<div class="card"><div class="sub">No hay encuentros próximos.</div></div>'}
     ${pasados.length ? '<h3 style="margin:18px 0 8px">Ya pasaron</h3>' + pasados.map(e => tarjeta(e, true)).join('') : ''}`;
@@ -3833,14 +3842,14 @@ function renderEncuentros(data, ui = {}, hoy = hoyAr()){
 async function loadEncuentros(){
   const [pub, resp] = await Promise.all([
     supabase.rpc('encuentros_publicados'),
-    supabase.rpc('respuestas_formularios_todas', { p_desde: null, p_hasta: null, p_limite: 20000 }),
+    supabase.rpc('respuestas_formularios_todas', { p_desde: null, p_hasta: null, p_limite: LIMITE_ENCUENTROS }),
   ]);
   const falta = (e) => e && (e.code === 'PGRST202' || /Could not find the function/i.test(e.message || ''));
   if (falta(pub.error) || falta(resp.error)) return { falta: true };
   if (pub.error) throw pub.error;
   if (resp.error) throw resp.error;
   const filas = (resp.data || []).filter(f => String(f.form_id || '').startsWith(PREFIJO_ENCUENTRO));
-  return { paginas: pub.data || [], filas };
+  return { paginas: pub.data || [], filas, truncado: (resp.data || []).length >= LIMITE_ENCUENTROS };
 }
 function wireEncuentros(data){
   const estado = (t) => { const el = document.getElementById('encEstado'); if (el) el.textContent = t; };
@@ -3981,7 +3990,7 @@ async function loadRespuestasFormularios(f, limite = LIMITE_FORMULARIOS){
   return { filas: data || [] };
 }
 async function loadRechazadosFormularios(f){
-  const { data, error } = await supabase.rpc('envios_rechazados_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: 500 });
+  const { data, error } = await supabase.rpc('envios_rechazados_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: LIMITE_RECHAZADOS_FORM });
   if (error) { console.warn('envios_rechazados_formularios:', error.message); return null; } // si todavía no existe (db/053), las respuestas siguen igual
   return data || [];
 }
