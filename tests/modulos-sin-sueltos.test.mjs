@@ -27,7 +27,7 @@ for (const n of importadoPorMain) deMain.delete(n);
 test("el chequeo conoce los nombres de nivel superior de main.js (para que no pase en falso)", () => {
   assert.ok(deMain.size > 100, `solo ${deMain.size} nombres`);
   for (const n of ["renderAll", "state"].filter((x) => x !== "state")) assert.ok(deMain.has(n), n);
-  assert.ok(deMain.has("LIMITE_ENVIOS_PLANILLA") && deMain.has("LIMITE_ENCUENTROS") === deMain.has("LIMITE_ENCUENTROS"));
+  assert.ok(deMain.has("kpisDesdeComunidades") && deMain.has("renderOverview"));
 });
 
 for (const m of modulos.filter((x) => !x.ruta.endsWith("main.js") && !x.ruta.endsWith("package.json"))) {
@@ -55,3 +55,11 @@ for (const m of modulos.filter((x) => !x.ruta.endsWith("package.json"))) {
     assert.deepEqual(faltan, []);
   });
 }
+
+test("main.js pasa `recargar` a cada wire… que lo necesita (si falta, el botón falla recién al tocarlo)", () => {
+  for (const f of ["wireFiltrosDatos", "wireBaseLimpia", "wireCrudo", "wireRepetidos", "wireFormularios", "wireEncuentros"]) {
+    const usos = [...main.matchAll(new RegExp("\\b" + f + "\\(([^;]*)\\);", "g"))].map((m) => m[1]);
+    assert.ok(usos.length > 0, f + " no se usa en main.js");
+    for (const u of usos) assert.match(u, /renderAll\(\)|recargar/, f + "(" + u + ") sin la función para volver a dibujar");
+  }
+});

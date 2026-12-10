@@ -66,6 +66,22 @@ export async function loadMiembrosNuevosSemana(semanas = 6){
   if (error) { console.warn('miembros_nuevos_por_semana:', error.message); return null; }
   return data || [];
 }
+export const LIMITE_ENVIOS_PLANILLA = 1000;   // si la lectura llega justo al límite, puede haber más: se avisa en pantalla (avisoLimite)
+// Estado de cada evento en la planilla de Google (db/023). Si la tabla todavía no existe devuelve vacío y Data_Cruda sigue mostrando todo lo demás.
+export async function loadEnviosPlanilla(){
+  const { data, error } = await supabase.from('envio_planilla').select('evento_id,estado,motivo').eq('cliente_id', state.clienteId).limit(LIMITE_ENVIOS_PLANILLA);
+  if (error) return new Map(); // si la tabla todavía no existe (db/023), Data_Cruda sigue mostrando todo lo demás
+  return new Map((data || []).map(x => [x.evento_id, x]));
+}
+
+// Contactos que se registraron más de una vez (db/032).
+export async function loadContactosRepetidos(f){
+  const { data, error } = await supabase.rpc('contactos_repetidos', {
+    p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_comunidad: f.comunidad || null, p_limite: 2000,
+  });
+  if (error) { console.warn('contactos_repetidos:', error.message); return null; }
+  return data || null;
+}
 /* ENTRADAS-FLOW:INICIO */
 // Entradas al flow con las personas que le escribieron al número y todavía no eligieron comunidad (db/035). La fila de la base trae
 // clasificadas, sin_clasificar, total, tasa_clasificacion_pct y hay_registro. Sin ningún aviso registrado todavía (hay_registro = false) no
