@@ -12,7 +12,7 @@ const bloque = (nombre) => {
 const linea = (prefijo) => { const i = html.indexOf(prefijo); assert.ok(i >= 0, "falta en index.html: " + prefijo); return html.slice(i, html.indexOf("\n", i)); };
 const funcion = (prefijo) => { const i = html.indexOf(prefijo); assert.ok(i >= 0, "falta en index.html: " + prefijo); return html.slice(i, html.indexOf("\n}\n", i) + 3); };
 const ayudas = [
-  linea("const esc = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "),
+  linea("const esc = "), linea("const soloDigitos = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "),
   funcion("function celdaCsv(v){"), funcion("function haceCuanto(v){"), funcion("function kpiGrid(items){"),
 ].join("\n");
 // nombrePagina vive en el bloque FORMULARIOS: se toma tal cual.
@@ -95,4 +95,12 @@ test("pantalla: con varias páginas ofrece el selector y muestra la elegida", ()
   assert.match(h, /<option value="la-escapada" selected>La Escapada<\/option>/);
   assert.match(h, /Ronda de historias/);
   assert.doesNotMatch(h, /Café de vecinos/);
+});
+
+test("el script completo de index.html no tiene errores de sintaxis ni declaraciones repetidas (rompía todo el CRM)", () => {
+  const re = /<script(?![^>]*\bsrc=)(?![^>]*type="module")[^>]*>([\s\S]*?)<\/script>/g;
+  const mod = /<script[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/g;
+  let m, n = 0;
+  for (const r of [re, mod]) while ((m = r.exec(html))) { n++; assert.doesNotThrow(() => new Function(m[1].replace(/^\s*import[^\n]*\n/gm, "").replace(/\bawait\b/g, "(0,0)||")), "sintaxis del script " + n); }
+  assert.ok(n >= 1);
 });

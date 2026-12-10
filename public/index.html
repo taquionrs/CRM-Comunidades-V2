@@ -3607,7 +3607,6 @@ function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiP
 // Pestaña Encuentros (db/056): quién se anotó a cada encuentro y el recordatorio por WhatsApp. Los encuentros se CARGAN y publican en Norte-KPI
 // (clave __encuentros del contenido de la página); acá solo se ven. Las anotaciones son las respuestas del formulario oculto «enc-<id>» (db/055).
 const PREFIJO_ENCUENTRO = 'enc-';
-const soloDigitos = (v) => String(v || '').replace(/\D/g, '');
 const valorRespuesta = (f, re) => ((f.answers || []).find(a => re.test(a.label) && a.value) || {}).value?.trim() || '';
 // Quiénes se anotaron a un encuentro (sin repetir el mismo WhatsApp), del más nuevo al más viejo.
 function anotadosDe(encuentro, filas){
