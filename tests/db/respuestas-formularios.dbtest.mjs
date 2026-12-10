@@ -106,3 +106,38 @@ test("db/054: con landings.config, el cliente ve también las landings asignadas
   // El secreto de las landings nunca sale por esta función: no devuelve filas de landings.config.
   assert.ok(!JSON.stringify(mia.rows).includes("no-se-muestra"));
 });
+
+test("db/055: Marketing ve las respuestas de TODAS las páginas, de la más nueva a la más vieja, y el período usa fechas de Argentina", async () => {
+  const r = await como(db, MKT, (tx) => tx.query(`select * from ${S}.respuestas_formularios_todas()`));
+  const total = (await db.query(`select count(*)::int as n from landings.form_submissions`)).rows[0].n;
+  assert.equal(r.rows.length, total);
+  assert.ok(["otro-cliente", "la-escapada", "cortado-en-jarrito", "cortado-home"].every((l) => r.rows.some((x) => x.landing === l)));
+  assert.deepEqual(r.rows.map((x) => x.creado_en.getTime()), [...r.rows.map((x) => x.creado_en.getTime())].sort((a, b) => b - a));
+  const dia = await como(db, MKT, (tx) => tx.query(`select * from ${S}.respuestas_formularios_todas($1::date, $2::date)`, ["2026-11-30", "2026-11-30"]));
+  assert.deepEqual(dia.rows.map((x) => x.answers[0].value), ["Ana"]);
+});
+
+test("db/055: un usuario que no es Marketing no ve ni borra respuestas", async () => {
+  await assert.rejects(como(db, GEN, (tx) => tx.query(`select * from ${S}.respuestas_formularios_todas()`)), /solo para el rol Marketing/);
+  const { rows: [x] } = await db.query(`select id from landings.form_submissions where landing = 'la-escapada'`);
+  await assert.rejects(como(db, GEN, (tx) => tx.query(`select ${S}.borrar_respuesta_formulario($1::uuid)`, [x.id])), /solo es para el rol Marketing|solo para el rol Marketing/);
+  const sigue = await db.query(`select count(*)::int as n from landings.form_submissions where id = $1`, [x.id]);
+  assert.equal(sigue.rows[0].n, 1);
+});
+
+test("db/055: Marketing borra UNA respuesta (no las demás); borrar otra vez devuelve 0", async () => {
+  const { rows: [x] } = await db.query(`select id from landings.form_submissions where landing = 'la-escapada'`);
+  // "como" corre todo en una sola transacción: se cuenta dentro de ella.
+  const r = await como(db, MKT, async (tx) => {
+    const antes = (await tx.query(`select count(*)::int as n from ${S}.respuestas_formularios_todas()`)).rows[0].n;
+    const uno = (await tx.query(`select ${S}.borrar_respuesta_formulario($1::uuid) as n`, [x.id])).rows[0].n;
+    const despues = (await tx.query(`select count(*)::int as n from ${S}.respuestas_formularios_todas()`)).rows[0].n;
+    const otra = (await tx.query(`select ${S}.borrar_respuesta_formulario($1::uuid) as n`, [x.id])).rows[0].n;
+    const sin = (await tx.query(`select ${S}.borrar_respuesta_formulario(null) as n`)).rows[0].n;
+    return { antes, uno, despues, otra, sin };
+  });
+  assert.equal(r.uno, 1);
+  assert.equal(r.despues, r.antes - 1);
+  assert.equal(r.otra, 0);
+  assert.equal(r.sin, 0);
+});

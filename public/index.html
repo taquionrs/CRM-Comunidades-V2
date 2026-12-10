@@ -288,6 +288,9 @@ const TAB_SUB = {
 const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 const NOVEDADES = [
+  { id: '2026-12-09-respuestas-de-todas-las-paginas', fecha: '2026-12-09', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'formularios',
+    titulo: 'Respuestas_Formularios: ver todas las páginas y borrar una respuesta',
+    detalle: 'Arriba de las respuestas hay un selector: «Solo este cliente» (como siempre) o «Todas las páginas», que suma las de La Escapada, El Enjambre y La Comunidad, que no son clientes del CRM. Cada fila tiene un botón Borrar que pide confirmación (no se puede deshacer; la ficha del CRM no se toca). Esto reemplaza a Respuestas y Personas de Norte-KPI.' },
   { id: '2026-12-08-pestana-integraciones', fecha: '2026-12-08', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'integraciones',
     titulo: 'Nueva pestaña: Integraciones',
     detalle: 'Muestra por dónde entran las personas al CRM (bot de WhatsApp, formularios de las landings, encuentros, listas de miembros y Meta Ads), si cada fuente está recibiendo datos, cuándo llegó el último y cuántos en los últimos 30 días. También marca lo que todavía no está conectado. Solo la ve el rol Marketing.' },
@@ -3417,6 +3420,8 @@ function formulariosDeFilas(filas){
   }
   return [...m.values()];
 }
+const NOMBRE_PAGINA = { 'la-escapada':'La Escapada', 'cortado-en-jarrito':'Cortado en Jarrito', 'cortado-home':'Cortado en Jarrito · Home', 'el-enjambre':'El Enjambre', 'la-comunidad':'La Comunidad' };
+const nombrePagina = (slug) => NOMBRE_PAGINA[slug] || slug || '—';
 const filtrarFormularios = (filas, formId) => (filas || []).filter(f => !formId || f.form_id === formId);
 function resumenFormularios(filas, ahora = Date.now()){
   const l = filas || [];
@@ -3437,12 +3442,12 @@ function origenFormulario(f){
   const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).join(' · ');
   return utm || (f.referrer ? 'Referido' : 'Directo');
 }
-function csvFormularios(filas){
+function csvFormularios(filas, conPagina = false){
   const cols = columnasFormularios(filas);
-  const lineas = [['Fecha y hora (AR)', 'Fecha y hora (UTC)', 'Formulario', ...cols, 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'Dispositivo', 'País', 'En el CRM'].map(celdaCsv).join(';')];
+  const lineas = [['Fecha y hora (AR)', 'Fecha y hora (UTC)', ...(conPagina ? ['Página'] : []), 'Formulario', ...cols, 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'Dispositivo', 'País', 'En el CRM'].map(celdaCsv).join(';')];
   for (const f of filas || []) {
     const porPregunta = new Map((f.answers || []).map(a => [a.label, a.value]));
-    lineas.push([fechaAr(f.creado_en), f.creado_en, f.form_name || '', ...cols.map(c => porPregunta.get(c) ?? ''),
+    lineas.push([fechaAr(f.creado_en), f.creado_en, ...(conPagina ? [nombrePagina(f.landing)] : []), f.form_name || '', ...cols.map(c => porPregunta.get(c) ?? ''),
       f.utm_source, f.utm_medium, f.utm_campaign, f.utm_content, f.device, f.country, f.crm].map(celdaCsv).join(';'));
   }
   return lineas.join('\r\n') + '\r\n';
@@ -3546,7 +3551,7 @@ function renderPersonas(personas, ui = {}){
     + '<div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Barrio</th><th>Entró por</th><th>Newsletter</th><th>WhatsApp</th><th>Última actividad</th></tr></thead><tbody>' + filas + '</tbody></table></div>'
     + '</div><div style="flex:1 1 260px; min-width:0">' + renderFichaPersona(sel) + '</div></div></div>';
 }
-function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiPersonas = {}){
+function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiPersonas = {}, todas = false){
   const forms = formulariosDeFilas(filas);
   const vis = filtrarFormularios(filas, formId);
   const r = resumenFormularios(vis);
@@ -3554,12 +3559,14 @@ function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiP
     ? `<div style="display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap"><button class="btn${!formId ? ' btn-on' : ''}" type="button" data-form-filtro="">Todos (${filas.length})</button>${forms.map(x => `<button class="btn${formId === x.id ? ' btn-on' : ''}" type="button" data-form-filtro="${esc(x.id)}">${esc(x.nombre)} (${x.n})</button>`).join('')}</div>` : '';
   const filaHtml = (x) => `<tr>
     <td class="mono" style="white-space:nowrap">${fmtFecha(x.creado_en)}<div class="sub" style="margin:0">${haceCuanto(x.creado_en)}</div></td>
+    ${todas ? `<td>${esc(nombrePagina(x.landing))}</td>` : ''}
     <td>${esc(x.form_name || 'Formulario')}</td>
     <td>${(x.answers || []).map(a => `<div><span class="na">${esc(a.label)}:</span> ${a.value ? esc(a.value) : '—'}</div>`).join('')}</td>
     <td class="sub">${esc(origenFormulario(x))}${x.device ? `<div>${x.device === 'mobile' ? 'Celular' : 'Computadora'}${x.country ? ' · ' + esc(x.country) : ''}</div>` : ''}</td>
     <td>${pillCrmForm(x.crm)}</td>
+    <td><button class="btn" type="button" data-form-borrar="${esc(x.id)}" title="Borrar esta respuesta (no se puede deshacer)">Borrar</button></td>
   </tr>`;
-  const rows = vis.length ? vis.map(filaHtml).join('') : '<tr class="empty-row"><td colspan="5">Todavía no hay respuestas en este período. Los formularios se arman y publican en Brújula (Editor de landings); cada envío aparece acá.</td></tr>';
+  const rows = vis.length ? vis.map(filaHtml).join('') : '<tr class="empty-row"><td colspan="${todas ? 7 : 6}">Todavía no hay respuestas en este período. Los formularios se arman y publican en Brújula (Editor de landings); cada envío aparece acá.</td></tr>';
   const recorte = filas.length >= limite ? `<div class="sub" style="color:var(--warn)">Se muestran las ${fmtInt(limite)} más nuevas. Acotá el período para ver otras; el CSV baja hasta 20.000.</div>` : '';
   return `<div class="card"><h3>Filtros</h3>
     <div class="filters" style="margin:8px 0">
@@ -3573,6 +3580,11 @@ function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiP
   <div id="personasBox">${renderPersonas(personasDeFilas(vis), uiPersonas)}</div>
   <div class="card"><h3>Respuestas de los formularios de la landing</h3>
     <div class="sub">Lo que completó cada persona en los formularios publicados desde Brújula, de lo más nuevo a lo más viejo. Incluye el origen (UTMs y dispositivo) y si la alta se copió a la ficha del CRM. Son datos personales: usalos solo para lo que la persona aceptó (cada formulario guarda el texto de la aceptación como una pregunta más). No se editan ni se borran desde el CRM; el borrado se hace en Brújula.</div>
+    <div style="display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; align-items:center">
+      <button class="btn${todas ? '' : ' btn-on'}" type="button" data-form-alcance="cliente">Solo este cliente</button>
+      <button class="btn${todas ? ' btn-on' : ''}" type="button" data-form-alcance="todas">Todas las páginas</button>
+      <span class="sub" style="margin:0">${todas ? 'Se ven las respuestas de todas las páginas, sean o no de un cliente del CRM.' : 'Se ven las respuestas de las páginas asignadas al cliente elegido arriba.'}</span>
+    </div>
     ${chips}
     <div style="display:flex; gap:14px; align-items:center; margin:0 0 12px; flex-wrap:wrap">
       <button class="btn" id="formRefresh" type="button">Actualizar</button>
@@ -3580,7 +3592,7 @@ function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiP
       <span class="sub" id="formExportEstado" style="margin:0">cargado ${fmtFecha(new Date())}</span>
     </div>
     ${recorte}
-    <div class="tbl-wrap"><table><thead><tr><th>Recibida</th><th>Formulario</th><th>Respuestas</th><th>Origen</th><th>En el CRM</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Recibida</th>${todas ? '<th>Página</th>' : ''}<th>Formulario</th><th>Respuestas</th><th>Origen</th><th>En el CRM</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>
   ${rechazados === undefined ? '' : renderRechazadosFormularios(rechazados)}`;
 }
@@ -3694,7 +3706,10 @@ async function loadFuentes(){
 /* INTEGRACIONES:FIN */
 const LIMITE_FORMULARIOS = 1000;
 async function loadRespuestasFormularios(f, limite = LIMITE_FORMULARIOS){
-  const { data, error } = await supabase.rpc('respuestas_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: limite });
+  const todas = !!state.formTodas;
+  const { data, error } = todas
+    ? await supabase.rpc('respuestas_formularios_todas', { p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: limite })
+    : await supabase.rpc('respuestas_formularios', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: limite });
   if (error) {
     if (error.code === 'PGRST202' || /Could not find the function/i.test(error.message || '')) return { falta: true };
     throw error;
@@ -3734,6 +3749,17 @@ function wireFormularios(){
   const estado = (t) => { const el = document.getElementById('formExportEstado'); if (el) el.textContent = t; };
   document.querySelectorAll('[data-form-filtro]').forEach(b => { b.onclick = () => { state.formFiltro = b.dataset.formFiltro || ''; renderAll(); }; });
   document.getElementById('formRefresh').onclick = () => renderAll();
+  document.querySelectorAll('[data-form-alcance]').forEach(b => { b.onclick = () => { state.formTodas = b.dataset.formAlcance === 'todas'; state.formFiltro = ''; renderAll(); }; });
+  document.querySelectorAll('[data-form-borrar]').forEach(b => { b.onclick = async () => {
+    if (!confirm('¿Borrar esta respuesta? Se elimina de la base y NO se puede deshacer. Si la persona ya quedó en la ficha del CRM, la ficha no se borra.')) return;
+    b.disabled = true; estado('Borrando…');
+    try {
+      const { data, error } = await supabase.rpc('borrar_respuesta_formulario', { p_id: b.dataset.formBorrar });
+      if (error) throw error;
+      estado(data ? 'Respuesta borrada.' : 'Esa respuesta ya no estaba.');
+      renderAll();
+    } catch (err) { estado('No se pudo borrar: ' + err.message); b.disabled = false; }
+  }; });
   document.getElementById('formExport').onclick = async () => {
     const btn = document.getElementById('formExport');
     btn.disabled = true; estado('Exportando…');
@@ -3741,8 +3767,8 @@ function wireFormularios(){
       const r = await loadRespuestasFormularios(filtroDatos(), 20000);
       const filas = filtrarFormularios(r.filas || [], state.formFiltro || '');
       const cliente = state.clientes.find(c => c.id === state.clienteId);
-      const nombre = `respuestas_formularios_${cliente ? cliente.slug : 'cliente'}_${fechaAr(new Date()).slice(0, 10)}.csv`;
-      const url = URL.createObjectURL(new Blob(['﻿' + csvFormularios(filas)], { type:'text/csv;charset=utf-8' }));
+      const nombre = `respuestas_formularios_${state.formTodas ? 'todas-las-paginas' : (cliente ? cliente.slug : 'cliente')}_${fechaAr(new Date()).slice(0, 10)}.csv`;
+      const url = URL.createObjectURL(new Blob(['﻿' + csvFormularios(filas, !!state.formTodas)], { type:'text/csv;charset=utf-8' }));
       const a = document.createElement('a');
       a.href = url; a.download = nombre;
       document.body.appendChild(a); a.click(); a.remove();
@@ -3928,7 +3954,7 @@ async function renderAll(){
       if (r.falta) {
         content.innerHTML = '<div class="card"><h3>Falta aplicar la migración db/052</h3><div class="sub">La base todavía no tiene la función respuestas_formularios. Ver db/052_respuestas_de_formularios_de_landing.sql.</div></div>';
       } else {
-        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS, rechazados, state.personas || {});
+        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS, rechazados, state.personas || {}, !!state.formTodas);
         wireFiltrosDatos();
         wireFormularios();
         wirePersonas(r.filas);
