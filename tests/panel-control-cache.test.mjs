@@ -20,11 +20,11 @@ test("se reutiliza solo al cambiar un filtro, del mismo cliente y hace menos de 
 });
 
 test("los filtros piden con soloFiltro y lo demás redibuja pidiendo todo", () => {
-  assert.equal((html.match(/renderAll\(\{ soloFiltro: true \}\)/g) || []).length, 7);
+  assert.equal((html.match(/(?:renderAll|recargar)\(\{ soloFiltro: true \}\)/g) || []).length, 7);   // los de los controles de período viven en nucleo/periodo.js
   assert.match(html, /fijos \? fijos\.crr : loadCrr\(null, null\)/);
   assert.match(html, /fijos \? fijos\.acciones : loadAcciones\(\)/);
   assert.match(html, /fijos \? fijos\.frescura : loadFrescura\(\)/);
   assert.match(html, /if \(!fijos\) state\.fijosControl = \{ cliente: state\.clienteId/);
   // posponer una acción, cargar miembros, etc. llaman renderAll() sin opciones: no reutilizan nada
-  assert.match(html, /posponer_accion[\s\S]{0,400}renderAll\(\);/);
+  assert.match(html, /posponer_accion[\s\S]{0,400}(?:renderAll|recargar)\(\);/);
 });

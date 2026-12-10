@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
-const i = html.indexOf("/* TABLA-METRICAS:INICIO */"), f = html.indexOf("/* ATAJOS-FECHAS:INICIO */");
+const i = html.indexOf("/* TABLA-METRICAS:INICIO */"), f = html.indexOf("/* META-VIVO:INICIO */");
 assert.ok(i >= 0 && f > i);
 const esc = (s) => String(s ?? "");
 const armar = (almacen) => new Function("esc", "fmtDia", "localStorage", html.slice(i, f) + "\nreturn { leerColumnasControl, COLUMNAS_CONTROL, COLUMNAS_OCULTAS_DE_FABRICA };")(esc, (d) => d, almacen);

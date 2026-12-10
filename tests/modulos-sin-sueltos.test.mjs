@@ -57,10 +57,10 @@ for (const m of modulos.filter((x) => !x.ruta.endsWith("package.json"))) {
 }
 
 test("main.js pasa `recargar` a cada wire… que lo necesita (si falta, el botón falla recién al tocarlo)", () => {
-  for (const f of ["wireFiltrosDatos", "wireBaseLimpia", "wireCrudo", "wireRepetidos", "wireFormularios", "wireEncuentros", "wireUsuarios"]) {
+  for (const f of ["wireFiltrosDatos", "wireBaseLimpia", "wireCrudo", "wireRepetidos", "wireFormularios", "wireEncuentros", "wireUsuarios", "wireFiltrosPeriodo", "wireAcciones"]) {
     const usos = [...main.matchAll(new RegExp("\\b" + f + "\\(([^;]*)\\);", "g"))].map((m) => m[1]);
     assert.ok(usos.length > 0, f + " no se usa en main.js");
-    for (const u of usos) assert.match(u, /renderAll\(\)|recargar/, f + "(" + u + ") sin la función para volver a dibujar");
+    for (const u of usos) assert.match(u, /renderAll\((?:o)?\)|recargar/, f + "(" + u + ") sin la función para volver a dibujar");
   }
 });
 
@@ -88,3 +88,19 @@ test("main.js ya no usa crudoTimer (vive dentro de pestanas/crudo.js)", () => {
   assert.ok(!/\bcrudoTimer\b/.test(main));
   assert.match(main, /detenerRefrescoCrudo\(\)/);
 });
+
+// Cada nombre que un archivo importa de otro módulo tiene que estar EXPORTADO por ese módulo (si no, el navegador no carga el archivo: SyntaxError).
+for (const m of modulos.filter((x) => !x.ruta.endsWith("package.json") && !x.ruta.includes("vendor/"))) {
+  test(`${m.ruta}: todo lo que importa existe en el módulo de origen`, () => {
+    const dir = m.ruta.split("/").slice(0, -1);
+    for (const r of m.texto.matchAll(/^import \{([^}]*)\} from '(\.[^']+)'/gm)) {
+      const partes = [...dir]; for (const p of r[2].split("/")) { if (p === "..") partes.pop(); else if (p !== ".") partes.push(p); }
+      const destino = modulos.find((x) => x.ruta === partes.join("/"));
+      if (!destino) continue;   // por ejemplo vendor/
+      const exp = new Set([...destino.texto.matchAll(/^export (?:async function|function|const|let|class) ([A-Za-z_$][\w$]*)/gm)].map((x) => x[1])
+        .concat([...destino.texto.matchAll(/^export \{([^}]*)\}/gm)].flatMap((x) => x[1].split(",").map((y) => y.trim().split(/\s+as\s+/).pop()))));
+      const faltan = r[1].split(",").map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean).filter((n) => !exp.has(n));
+      assert.deepEqual(faltan, [], `${m.ruta} importa de ${r[2]} algo que no exporta`);
+    }
+  });
+}
