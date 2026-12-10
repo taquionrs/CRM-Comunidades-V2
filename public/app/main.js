@@ -4,6 +4,9 @@
 import { createClient } from '../vendor/supabase-js.mjs';   // copia local (scripts/vendor-supabase.js): el CRM no depende de un servidor de terceros para abrir
 import { esc, fmtMoney, fmtInt, fmtPct, fmtFecha, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla, fmtFechaAR, fmtDia, haceCuanto, fechaAr, soloDigitos } from './util/formato.js';
 import { celdaCsv, celdaContacto } from './util/csv.js';
+import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
+import { esMarketingDe, esAdminDe, tabsVisiblesDe, ROL_LABEL, TABS_SOLO_MARKETING } from './nucleo/roles.js';
+import { leerMenuGuardado, guardarMenuGuardado, ordenarClaves, moverClave, menuNormalizado, tabsDelMenu, menuIgual, renderMenuConfig } from './nucleo/menu.js';
 
 const cfg = window.CRM_COMUNIDADES_V2_CONFIG || {};
 const supabase = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
@@ -35,191 +38,13 @@ const TAB_SUB = {
   usuarios:'Quién entra al CRM y con qué rol — solo administradores',
   configuracion:'Elegí qué pestañas ver en el menú y en qué orden — es una preferencia de este navegador',
 };
-/* NOVEDADES:INICIO */
-// Novedades del CRM: lo que se muestra al tocar la campanita del encabezado (como en Pulso). Lista escrita a mano, sin base de datos:
-// cada PR que cambia algo que el equipo ve, o cada comunicación que haya que dar, agrega UNA entrada ARRIBA DE TODO. Ver docs/how-to/agregar-una-novedad.md.
-// Reglas: más nueva primero; el id es único y estable (la campanita recuerda en el navegador cuál fue la última que se vio); texto en lenguaje simple,
-// sin datos de clientes ni claves. `marketing: true` = solo la ve el rol Marketing (habla de plata o de funciones solo de Marketing).
-// `ruta` = pestaña donde se ve el cambio. Tipos: nuevo, mejora, cambio, arreglo y aviso (una comunicación: fechas, pedidos, recordatorios).
-const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
-const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
-const NOVEDADES = [
-  { id: '2026-12-10-menu-configurable', fecha: '2026-12-10', tipo: 'nuevo', area: 'datos',
-    titulo: 'Configuración del menú',
-    detalle: 'Ahora podés elegir qué pestañas ver en el menú lateral (con un interruptor), cambiarles el orden con ↑ ↓ y confirmar con Guardar o deshacer con Descartar. Lo que apagues no se borra. El menú lateral tiene scroll propio y “Configuración” queda siempre a mano. Es una preferencia de tu navegador: no cambia el menú de tus compañeros.' },
-  { id: '2026-12-10-aviso-de-limite-de-filas', fecha: '2026-12-10', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'crudo',
-    titulo: 'Aviso cuando una lista llega a su límite',
-    detalle: 'Data_Cruda, Envíos rechazados de formularios y Encuentros ahora avisan en pantalla cuando una lista llega justo al máximo de filas que se piden (por ejemplo, 200 eventos o 20.000 respuestas): puede haber más que no se ven. Antes se cortaba sin decir nada.' },
-  { id: '2026-12-09-pestana-encuentros', fecha: '2026-12-09', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'encuentros',
-    titulo: 'Nueva pestaña: Encuentros',
-    detalle: 'Muestra los encuentros publicados en la home de la comunidad y quién se anotó a cada uno: barra de lugares, lista de anotados, exportación a CSV y el mensaje de recordatorio por WhatsApp (copiarlo o abrir el chat de cada persona). Los encuentros se siguen cargando y publicando en Norte-KPI. Esto reemplaza la lista de anotados de Norte-KPI.' },
-  { id: '2026-12-09-respuestas-de-todas-las-paginas', fecha: '2026-12-09', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'formularios',
-    titulo: 'Respuestas_Formularios: ver todas las páginas y borrar una respuesta',
-    detalle: 'Arriba de las respuestas hay un selector: «Solo este cliente» (como siempre) o «Todas las páginas», que suma las de La Escapada, El Enjambre y La Comunidad, que no son clientes del CRM. Cada fila tiene un botón Borrar que pide confirmación (no se puede deshacer; la ficha del CRM no se toca). Esto reemplaza a Respuestas y Personas de Norte-KPI.' },
-  { id: '2026-12-08-pestana-integraciones', fecha: '2026-12-08', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'integraciones',
-    titulo: 'Nueva pestaña: Integraciones',
-    detalle: 'Muestra por dónde entran las personas al CRM (bot de WhatsApp, formularios de las landings, encuentros, listas de miembros y Meta Ads), si cada fuente está recibiendo datos, cuándo llegó el último y cuántos en los últimos 30 días. También marca lo que todavía no está conectado. Solo la ve el rol Marketing.' },
-  { id: '2026-12-08-personas-en-formularios', fecha: '2026-12-08', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'formularios',
-    titulo: 'Respuestas_Formularios ahora tiene la vista Personas',
-    detalle: 'Arriba de las respuestas aparece una fila por persona (no por envío): nombre, barrio, por dónde entró, si está suscripta a la newsletter, si dejó su WhatsApp y su última actividad. Tocá una persona para ver su ficha con la línea de tiempo; se puede buscar, filtrar por barrio y descargar en CSV. Todo lo que ya estaba (respuestas, envíos rechazados, CSV) sigue igual.' },
-  { id: '2026-12-02-envios-rechazados-de-formularios', fecha: '2026-12-02', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'formularios',
-    titulo: 'Respuestas_Formularios ahora muestra los envíos rechazados',
-    detalle: 'Debajo de las respuestas aparece la lista de intentos de enviar el formulario que no se guardaron: los descartados porque parecían un robot (la persona igual vio «gracias») y los que fallaron una validación (por ejemplo, sin tildar la aceptación). Sirve para encontrar por qué una persona real no quedó registrada.' },
-  { id: '2026-12-02-respuestas-de-formularios', fecha: '2026-12-02', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'formularios',
-    titulo: 'Nueva pestaña: Respuestas_Formularios',
-    detalle: 'Muestra lo que la gente completó en los formularios de la landing del cliente (nombre, teléfono, email y lo que pida cada formulario), con el origen, si se copió al CRM, filtros por formulario y período y descarga en CSV. Es la misma información que la pantalla Respuestas de formularios de Brújula. Solo la ve el rol Marketing.' },
-  { id: '2026-11-19-aviso-toca-cargar', fecha: '2026-11-19', tipo: 'mejora', area: 'general', marketing: true, ruta: 'control',
-    titulo: 'Aviso «Toca cargar» los lunes y jueves',
-    detalle: 'En Para completar (Overview y Control_Comunidades) aparece el aviso de cargar la lista de miembros cada lunes y jueves, hasta que la cargues, aunque hayas cargado el día anterior. Vale para todos los clientes y también llega en el recordatorio por correo de n8n.' },
-  { id: '2026-11-18-logo-en-los-exportes', fecha: '2026-11-18', tipo: 'mejora', area: 'control', ruta: 'control',
-    titulo: 'El logo de Taquión en el Excel y en el flyer',
-    detalle: 'El Excel con formato lleva el logo en la columna de comunidad (queda fijo al desplazarte) y el flyer en PDF lo lleva arriba a la izquierda. Si no se puede cargar el logo, el archivo sale igual.' },
-  { id: '2026-11-18-sin-tabla-de-retencion', fecha: '2026-11-18', tipo: 'cambio', area: 'control', ruta: 'control',
-    titulo: 'Se quitó la tabla de retención de abajo',
-    detalle: 'La tabla Retención de miembros (CRR) y churn, con su botón Exportar CSV, ya estaba completa dentro de Métricas por comunidad (período, miembros, CRR y churn con flechitas). Para bajarla, usá Exportar Excel, Exportar CSV o el Flyer de esa tabla.' },
-  { id: '2026-11-18-flyer-del-reporte', fecha: '2026-11-18', tipo: 'nuevo', area: 'control', ruta: 'control',
-    titulo: 'Flyer del reporte en PDF',
-    detalle: 'El botón Flyer del reporte (PDF) de Métricas por comunidad baja una página lista para mandar al cliente: números clave, semáforo de cada comunidad, retención y churn con sus flechitas, y cómo leer el reporte. Usa las fechas y la comunidad elegidas.' },
-  { id: '2026-11-18-excel-con-formato', fecha: '2026-11-18', tipo: 'nuevo', area: 'control', ruta: 'control',
-    titulo: 'Exportar Excel con formato profesional',
-    detalle: 'El botón Exportar Excel de Métricas por comunidad baja un archivo listo para presentar: etapas con color, números y monedas con su formato, semáforos pintados, flechitas, fila del total destacada y filtros. El CSV sigue disponible.' },
-  { id: '2026-11-18-semaforo-en-el-excel', fecha: '2026-11-18', tipo: 'nuevo', area: 'reportes', marketing: true, ruta: 'control',
-    titulo: 'El reporte semanal en Excel trae semáforos',
-    detalle: 'Tres columnas nuevas al final: semáforo de cobertura, de frescura de la lista y estado general (Verde, Amarillo, Rojo, Revisar o Sin datos). Son los mismos umbrales que la tabla. Si usás la hoja Historial, agregá esos tres encabezados a la derecha.' },
-  { id: '2026-11-18-consultas-generales', fecha: '2026-11-18', tipo: 'nuevo', area: 'overview', ruta: 'overview',
-    titulo: 'Overview cuenta las consultas generales',
-    detalle: 'Ahora ves cuántas personas escribieron al número sin elegir comunidad, cuántas siguen sin registrar y cuántas después eligieron una comunidad. Las registradas no se cuentan dos veces en el total.' },
-  { id: '2026-11-18-atribucion-actualizada', fecha: '2026-11-18', tipo: 'mejora', area: 'atribucion', ruta: 'atribucion',
-    titulo: 'La pestaña Atribución dice lo que hay hoy',
-    detalle: 'Explica qué se atribuye hoy y cómo (gasto a comunidad, persona a comunidad, entrada a anuncio por código) y el estado real de los cinco requisitos para una atribución exacta.' },
-  { id: '2026-11-18-aviso-conteo-20-11', fecha: '2026-11-18', tipo: 'aviso', area: 'datos',
-    titulo: 'Próximo conteo de miembros: jueves 20/11',
-    detalle: 'El conteo se hace lunes y jueves. Desde ahora el grupo «(general)» no se cuenta ni se carga: ya no es una comunidad del CRM.' },
-  { id: '2026-11-17-semaforo-en-columnas', fecha: '2026-11-17', tipo: 'nuevo', area: 'control', ruta: 'control',
-    titulo: 'Semáforos en la tabla de métricas',
-    detalle: 'Tres columnas con punto de color: Estado (el peor de los semáforos), Cobertura del tracking y Frescura de la lista. Al pasar el mouse explican el porqué, por ejemplo «hace 22 días: más de 14 días».' },
-  { id: '2026-11-17-columnas-de-fabrica', fecha: '2026-11-17', tipo: 'cambio', area: 'control', ruta: 'control',
-    titulo: 'La tabla arranca con menos columnas',
-    detalle: 'Se ocultaron de fábrica 16 columnas repetidas o de detalle. No se borró ninguna: se activan desde el botón Columnas. Si ya habías elegido las tuyas, se respetan.' },
-  { id: '2026-11-17-ultimo-periodo-cerrado', fecha: '2026-11-17', tipo: 'mejora', area: 'control', ruta: 'control',
-    titulo: 'La retención siempre tiene datos',
-    detalle: 'Si las fechas elegidas no tocan ninguna carga de miembros, la tabla muestra el último período cerrado hasta el «Hasta» elegido, y la columna Período entre cargas dice cuál es. Antes quedaba vacía.' },
-  { id: '2026-11-17-costo-por-miembro', fecha: '2026-11-17', tipo: 'cambio', area: 'control', marketing: true, ruta: 'control',
-    titulo: 'Costo por miembro con los miembros reales',
-    detalle: 'El costo por miembro neto ahora usa las cargas de lista completa (las del CRR) y la inversión de ese período. Nueva columna: costo por miembro nuevo, que no se rompe cuando un grupo pierde gente.' },
-  { id: '2026-11-17-general-oculta', fecha: '2026-11-17', tipo: 'cambio', area: 'general',
-    titulo: 'Los canales «(general)» ya no son comunidades',
-    detalle: 'Cortado en Jarrito (general) y Todo un País (general) son el número oficial, no una comunidad: dejaron de verse y de sumar en tablas, totales, CRR, reportes y avisos. Los datos no se borraron.' },
-  { id: '2026-11-17-crr-en-la-tabla', fecha: '2026-11-17', tipo: 'nuevo', area: 'control', ruta: 'control',
-    titulo: 'CRR y churn en la tabla principal, con exportación',
-    detalle: 'La retención y el churn, con una flechita verde o roja contra el período anterior, están en Métricas por comunidad. Los botones Exportar CSV bajan la tabla en formato para presentar a clientes.' },
-  { id: '2026-11-17-para-completar', fecha: '2026-11-17', tipo: 'nuevo', area: 'general', marketing: true, ruta: 'overview',
-    titulo: 'Para completar: el CRM te dice qué falta',
-    detalle: 'Una franja arriba de Overview y Control_Comunidades con lo que el CRM necesita que completes (listas de miembros vencidas, cargas que no cuadran, Meta sin sincronizar, personas sin clasificar), con el botón que lo resuelve. Se puede posponer 7 días.' },
-];
-// Cuántas novedades son más nuevas que la última que esa persona vio (la lista va de la más nueva a la más vieja).
-function novedadesVisibles(lista, esMkt){ return (lista || []).filter(n => esMkt || !n.marketing); }
-function contarNovedadesSinVer(vistoId, lista){
-  const i = (lista || []).findIndex(n => n.id === vistoId);
-  return i < 0 ? (lista || []).length : i;
-}
-function novedadSinVer(id, vistoId, lista){
-  const idx = (lista || []).findIndex(n => n.id === id), visto = (lista || []).findIndex(n => n.id === vistoId);
-  return idx >= 0 && (visto < 0 || idx < visto);
-}
-function fechaNovedad(iso){
-  const [a, m, d] = String(iso).split('-').map(Number);
-  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  return `${d} de ${meses[m - 1]}`;
-}
-/* NOVEDADES:FIN */
 
 /* ROLES:INICIO */
-// Qué ve cada rol (specs/2026-10-21-sso-cloudflare-y-roles.md). Quien decide es la base (db/031): esto solo evita mostrar
-// pestañas, columnas y botones que para el rol General vendrían vacíos o fallarían.
-const TABS_SOLO_MARKETING = ['base_limpia', 'dedup', 'crudo', 'formularios', 'integraciones', 'encuentros'];
-const esMarketing = () => !!state.acceso && state.acceso.rol === 'marketing';
-const esAdmin = () => !!state.acceso && state.acceso.admin === true;
-function tabsVisibles(){
-  return [...TABS.filter(t => esMarketing() || !TABS_SOLO_MARKETING.includes(t.key)),
-          ...(esAdmin() ? [{ key:'usuarios', label:'Usuarios' }] : [])];
-}
-const ROL_LABEL = { marketing:'Marketing', general:'General' };
+// Qué ve cada rol: las reglas viven en nucleo/roles.js; acá solo se las aplica al acceso de la sesión actual.
+const esMarketing = () => esMarketingDe(state.acceso);
+const esAdmin = () => esAdminDe(state.acceso);
+function tabsVisibles(){ return tabsVisiblesDe(TABS, state.acceso); }
 /* ROLES:FIN */
-/* MENU-CONFIG:INICIO */
-// Menú a gusto de cada persona: qué pestañas ver y en qué orden. Es una preferencia de ESTE navegador (localStorage), no del equipo.
-// Lo que se oculta no se borra: la pestaña sigue existiendo (las novedades y los botones de otras pantallas pueden llevar a ella).
-// "Configuración" no entra en la lista: siempre se ve, para no poder quedarte sin cómo volver a mostrar lo oculto.
-const CLAVE_MENU_ORDEN = 'crm_v2_menu_orden';
-const CLAVE_MENU_OCULTAS = 'crm_v2_menu_ocultas';
-let menuMemoria = null;   // si el navegador no deja guardar, la preferencia vale hasta cerrar la pestaña
-function leerListaGuardada(clave){
-  try { const v = JSON.parse(localStorage.getItem(clave) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (_) { return null; }
-}
-function leerMenuGuardado(){
-  const orden = leerListaGuardada(CLAVE_MENU_ORDEN), ocultas = leerListaGuardada(CLAVE_MENU_OCULTAS);
-  if (orden === null || ocultas === null) return menuMemoria ? { orden: [...menuMemoria.orden], ocultas: [...menuMemoria.ocultas] } : { orden: [], ocultas: [] };
-  return { orden, ocultas };
-}
-function guardarMenuGuardado(m){
-  menuMemoria = { orden: [...m.orden], ocultas: [...m.ocultas] };
-  try { localStorage.setItem(CLAVE_MENU_ORDEN, JSON.stringify(m.orden)); localStorage.setItem(CLAVE_MENU_OCULTAS, JSON.stringify(m.ocultas)); return true; } catch (_) { return false; }
-}
-// Orden completo: primero lo que la persona ordenó y después, en su lugar de siempre, lo que no figura (una pestaña nueva, por ejemplo).
-function ordenarClaves(claves, guardado){
-  const vistos = new Set(), res = [];
-  for (const k of guardado || []) if (claves.includes(k) && !vistos.has(k)) { vistos.add(k); res.push(k); }
-  for (const k of claves) if (!vistos.has(k)) res.push(k);
-  return res;
-}
-function moverClave(orden, clave, dir){
-  const i = orden.indexOf(clave), j = dir === 'arriba' ? i - 1 : i + 1;
-  if (i < 0 || j < 0 || j >= orden.length || (dir !== 'arriba' && dir !== 'abajo')) return orden;
-  const r = [...orden]; [r[i], r[j]] = [r[j], r[i]]; return r;
-}
-// Estado completo del menú para las pestañas que la persona puede ver (según su rol): { orden, ocultas } sin claves que ya no existen.
-function menuNormalizado(tabs, m){
-  const claves = tabs.map(t => t.key);
-  return { orden: ordenarClaves(claves, m && m.orden), ocultas: ((m && m.ocultas) || []).filter(k => claves.includes(k)) };
-}
-function tabsDelMenu(tabs, m){
-  const n = menuNormalizado(tabs, m);
-  return n.orden.filter(k => !n.ocultas.includes(k)).map(k => tabs.find(t => t.key === k));
-}
-function menuIgual(a, b){
-  return JSON.stringify(a.orden) === JSON.stringify(b.orden) && JSON.stringify([...a.ocultas].sort()) === JSON.stringify([...b.ocultas].sort());
-}
-function renderMenuConfig(tabs, borrador, guardado, sub, opciones = {}){
-  const b = menuNormalizado(tabs, borrador), g = menuNormalizado(tabs, guardado);
-  const sucio = !menuIgual(b, g);
-  const filas = b.orden.map((k, n) => {
-    const t = tabs.find(x => x.key === k), visible = !b.ocultas.includes(k);
-    return `<li class="${visible ? '' : 'oculta'}">
-      <label class="sw"><input type="checkbox" role="switch" data-mc-vis="${esc(k)}" data-mc-foco="vis-${esc(k)}" aria-label="Mostrar ${esc(t.label)} en el menú" ${visible ? 'checked' : ''}><span class="sw-pista"></span></label>
-      <div class="menu-cfg-txt"><b>${esc(t.label)}</b><div class="sub">${esc(sub[k] || '')}</div></div>
-      <span class="menu-cfg-mover">
-        <button class="btn btn-mini" type="button" data-mc-mover="${esc(k)}" data-dir="arriba" data-mc-foco="arriba-${esc(k)}" aria-label="Subir ${esc(t.label)}" title="Subir" ${n === 0 ? 'disabled' : ''}>↑</button>
-        <button class="btn btn-mini" type="button" data-mc-mover="${esc(k)}" data-dir="abajo" data-mc-foco="abajo-${esc(k)}" aria-label="Bajar ${esc(t.label)}" title="Bajar" ${n === b.orden.length - 1 ? 'disabled' : ''}>↓</button>
-      </span>
-    </li>`;
-  }).join('');
-  const estado = opciones.mensaje ? `<span class="sub" style="margin:0; color:var(--ok, #5fd39a)" role="status">${esc(opciones.mensaje)}</span>`
-    : sucio ? '<span class="sub" style="margin:0; color:var(--warn)" role="status">Tenés cambios sin guardar. Si salís de esta pantalla, se descartan.</span>'
-    : '<span class="sub" style="margin:0" role="status">Todo guardado.</span>';
-  return `<div class="card" style="max-width:760px">
-    <h3>Menú</h3>
-    <div class="sub">Prendé o apagá cada pestaña con el interruptor y usá ↑ ↓ para cambiar el orden. Nada se aplica hasta que toques <b>Guardar</b>; <b>Descartar</b> deshace lo que cambiaste. “Configuración” siempre queda visible. Lo que apagues no se borra: podés volver a prenderlo cuando quieras. Es una preferencia de este navegador: no cambia el menú de tus compañeros.</div>
-    <ul class="menu-cfg">${filas}</ul>
-    <div class="menu-cfg-barra">
-      <button class="btn btn-on" type="button" id="mcGuardar" ${sucio ? '' : 'disabled'}>Guardar</button>
-      <button class="btn" type="button" id="mcDescartar" ${sucio ? '' : 'disabled'}>Descartar</button>
-      <button class="btn" type="button" id="mcTodo" data-mc-foco="mcTodo">Mostrar todo</button>
-      <button class="btn" type="button" id="mcOrden" data-mc-foco="mcOrden">Volver al orden de siempre</button>
-      ${estado}
-    </div>
-  </div>`;
-}
-/* MENU-CONFIG:FIN */
 // Pestañas que van al menú de ESTA persona: las de su rol, en su orden y sin las que apagó.
 const tabsEnMenu = () => tabsDelMenu(tabsVisibles(), leerMenuGuardado());
 function wireMenuConfig(){

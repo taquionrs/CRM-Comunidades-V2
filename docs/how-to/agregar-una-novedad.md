@@ -1,6 +1,6 @@
 # Agregar una novedad a la campanita del CRM
 
-La campanita del encabezado (arriba a la derecha, como en Pulso) muestra lo que cambió en el CRM y las comunicaciones para el equipo. La lista vive en `public/index.html`, en el bloque `NOVEDADES` (entre `/* NOVEDADES:INICIO */` y `/* NOVEDADES:FIN */`). No hay base de datos: **cada PR que cambia algo que el equipo ve, o cada comunicación que haya que dar, agrega una entrada**.
+La campanita del encabezado (arriba a la derecha, como en Pulso) muestra lo que cambió en el CRM y las comunicaciones para el equipo. La lista vive en `public/app/nucleo/novedades.js` (constante `NOVEDADES`). No hay base de datos: **cada PR que cambia algo que el equipo ve, o cada comunicación que haya que dar, agrega una entrada**.
 
 ## Cómo
 Agregá un objeto **arriba de todo** en `NOVEDADES`:

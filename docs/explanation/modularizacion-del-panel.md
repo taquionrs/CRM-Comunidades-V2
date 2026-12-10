@@ -6,6 +6,7 @@
 - `public/index.html`: estilos y armazón (menú lateral, contenedor, encabezado). Carga `config.js` (clave pública, generada en el build) y `app/main.js`.
 - `public/app/main.js`: **toda la lógica**, movida tal cual desde el `<script>` de `index.html` (PR 0). De acá se van a separar `util/`, `nucleo/`, `datos/` y `pestanas/`, de a una PR.
 - `public/app/util/formato.js` y `util/csv.js` (PR 1): formatos de número, dinero, porcentaje y fecha, `esc()`, `soloDigitos`, `haceCuanto` y las celdas de CSV. Funciones puras, con pruebas directas (`tests/util-formato.test.mjs`). `public/app/package.json` (`"type": "module"`) permite que Node las importe en las pruebas; el navegador no lo necesita.
+- `public/app/nucleo/` (PR 2): `roles.js` (qué ve cada rol, recibe el acceso), `menu.js` (menú configurable: orden, ocultas, guardado, pantalla) y `novedades.js` (la campanita: la lista y sus funciones). `main.js` les pasa el estado (`state.acceso`); ellos no lo tocan.
 - `public/vendor/supabase-js.mjs`: copia propia de supabase-js (ver `how-to/actualizar-supabase-js.md`).
 
 ## Reglas para los módulos nuevos
