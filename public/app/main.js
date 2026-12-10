@@ -13,7 +13,7 @@ import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/enc
 import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/formularios.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
-import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos } from './pestanas/crudo.js';
+import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
 import { renderFuentes, fuentesDeDatos, loadFuentes } from './pestanas/integraciones.js';
 import { renderMiembrosSemanales } from './pestanas/miembros-semanales.js';
@@ -2562,7 +2562,7 @@ function fijosVigentes(cache, clienteId, reusar, ahora){
 /* CONTROL-CACHE:FIN */
 async function renderAll(opts = {}){
   const soloFiltro = !!(opts && opts.soloFiltro === true);
-  clearInterval(crudoTimer);
+  detenerRefrescoCrudo();
   if (!(await accesoVigente())) return;
   state.tab = tabValida(state.tab, tabsVisibles());
   if (state.tab !== 'configuracion') state.menuBorrador = null;   // salir de Configuración sin guardar descarta los cambios
