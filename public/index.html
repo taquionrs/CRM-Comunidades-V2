@@ -250,7 +250,7 @@ tbody tr.totales td{font-weight:800; color:#fff; border-top:1px solid var(--bord
 
 <script src="config.js"></script>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from './vendor/supabase-js.mjs';   // copia local (scripts/vendor-supabase.js): el CRM no depende de un servidor de terceros para abrir
 
 const cfg = window.CRM_COMUNIDADES_V2_CONFIG || {};
 const supabase = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
