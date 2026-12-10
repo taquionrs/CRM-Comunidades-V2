@@ -2,6 +2,8 @@
 // Por ahora es el contenido del <script> que vivía en index.html movido TAL CUAL (PR 0 de docs: Plan de modularizacion del CRM);
 // de acá se irán separando módulos (util/, nucleo/, datos/, pestanas/). Las rutas se resuelven desde este archivo (public/app/).
 import { createClient } from '../vendor/supabase-js.mjs';   // copia local (scripts/vendor-supabase.js): el CRM no depende de un servidor de terceros para abrir
+import { esc, fmtMoney, fmtInt, fmtPct, fmtFecha, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla, fmtFechaAR, fmtDia, haceCuanto, fechaAr, soloDigitos } from './util/formato.js';
+import { celdaCsv, celdaContacto } from './util/csv.js';
 
 const cfg = window.CRM_COMUNIDADES_V2_CONFIG || {};
 const supabase = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
@@ -350,11 +352,6 @@ function enterApp(){
 }
 
 /* ---------- helpers ---------- */
-const fmtMoney = v => v==null ? '—' : '$' + Number(v).toLocaleString('es-AR', { maximumFractionDigits:2 });
-const fmtInt = v => v==null ? '—' : Number(v).toLocaleString('es-AR');
-const fmtPct = v => v==null ? '—' : Math.round(v*10)/10 + '%';
-const fmtFecha = v => v ? new Date(v).toLocaleString('es-AR') : '—';
-const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 /* Canal de la persona: el identificador es un teléfono (WhatsApp) o "ig:<id>" (Instagram), ver db/008 */
 const esInstagram = id => String(id ?? '').startsWith('ig:');
 const canalPill = id => esInstagram(id) ? '<span class="pill pill-ig">Instagram</span>' : '<span class="pill">WhatsApp</span>';
@@ -805,10 +802,6 @@ const GRUPOS_TABLA = {
   'Permanencia':          { k: 'permanencia', color: '#F58FB8', icono: ICONO('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>') },
 };
 const esNumero = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
-// Dinero con siempre dos decimales y separadores argentinos: $5.401,40 · $7.844.266,43
-const fmtMonedaTabla = (v) => '$' + Number(v).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtPctTabla = (v) => Number(v).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
-const fmtEnteroTabla = (v) => Number(v).toLocaleString('es-AR', { maximumFractionDigits: 0 });
 
 // Estados de una celda sin valor: cada uno dice POR QUÉ no hay número.
 const ESTADOS_VACIO = {
@@ -2388,7 +2381,6 @@ const TIPOS_CONSULTA = {
   campanas:   { etiqueta: 'Campañas',          ayuda: 'Cambios al mapeo de campañas hechos desde el panel' },
   carga_miembros: { etiqueta: 'Carga de miembros', ayuda: 'Se cargó la lista de miembros de un grupo' },
 };
-const fmtFechaAR = (d) => d ? new Date(d).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 function haceCuantoConsulta(d){
   if (!d) return 'nunca';
   const min = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
@@ -2621,7 +2613,6 @@ function repartirPorComunidad(filas, comunidades, idSeleccionada){
 // (db/019 y db/020). La clave vive en esta pestaña mientras está abierta: no se guarda en el navegador.
 let claveCarga = '';
 const CLAVE_NOMBRE_CARGA = 'crm_v2_carga_miembros_nombre';
-const fmtDia = (d) => { if (!d) return '—'; const [a, m, x] = String(d).slice(0, 10).split('-'); return `${x}/${m}/${a}`; };
 function cerrarCargaMiembros(){
   const m = document.getElementById('modalCarga');
   if (m) m.remove();
@@ -3001,13 +2992,6 @@ function intervaloRepetido(f){
 }
 /* REPETIDOS:FIN */
 
-function haceCuanto(v){
-  const s = Math.max(0, Math.round((Date.now() - new Date(v).getTime()) / 1000));
-  if (s < 60) return 'hace ' + s + ' s';
-  if (s < 3600) return 'hace ' + Math.floor(s/60) + ' min';
-  if (s < 86400) return 'hace ' + Math.floor(s/3600) + ' h';
-  return 'hace ' + Math.floor(s/86400) + ' d';
-}
 /* PLANILLA-ESTADO:INICIO */
 // Estado de cada evento en la planilla de Google (lo informa n8n, db/023). Sin fila = n8n no avisó (evento anterior a la integración, o n8n no llegó a avisar).
 const PLANILLA_ESTADOS = {
@@ -3183,16 +3167,6 @@ function wireRepetidos(datos){
 
 /* ---------- Exportar CSV de Data_Cruda: toda la historia del cliente, no solo las 200 filas visibles ---------- */
 const COLUMNAS_CSV = ['fecha_hora_ar','fecha_hora_utc','resultado','codigo_http','canal','contacto','usuario_instagram','nombre','comunidad','comunidad_enviada','mensaje_de_la_persona','motivo_rechazo','payload_json'];
-const fechaAr = v => v ? new Date(v).toLocaleString('sv-SE', { timeZone:'America/Argentina/Buenos_Aires' }) : '';
-// Toda celda va entre comillas. Si empieza con = + - @ (o tab/CR) se antepone ' para que Excel no la ejecute como fórmula
-// (los nombres de perfil los escribe cualquiera).
-function celdaCsv(v){
-  let s = v === null || v === undefined ? '' : String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return '"' + s.replace(/"/g, '""') + '"';
-}
-// Un teléfono (solo dígitos) va como ="…" para que Excel lo muestre completo y no como 5,49E+12.
-const celdaContacto = id => /^\d{8,}$/.test(String(id ?? '')) ? '="' + id + '"' : celdaCsv(id);
 function construirCsv(eventos, intentos, comunidadesById, sep){
   const items = [
     ...eventos.map(e => {
@@ -3365,7 +3339,6 @@ function renderRechazadosFormularios(filas){
 // Con el modelo de registro por landings, cada alta es un envío de formulario. Acá se agrupan por persona (teléfono, o email, o el envío suelto).
 const PERSONA_NOMBRE = /nombre/i, PERSONA_BARRIO = /barrio/i, PERSONA_TEL = /tel[eé]fono|whats|celu/i, PERSONA_MAIL = /e-?mail|correo|mail/i, PERSONA_NEWS = /news|suscri|bolet[ií]n/i;
 const respuestaDe = (f, re) => { const a = (f.answers || []).find(x => re.test(x.label || '') && x.value); return a ? String(a.value).trim() : ''; };
-const soloDigitos = (v) => String(v || '').replace(/\D/g, '');
 function personasDeFilas(filas){
   const m = new Map();
   for (const f of [...(filas || [])].sort((a, b) => new Date(a.creado_en) - new Date(b.creado_en))) {
