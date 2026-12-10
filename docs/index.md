@@ -17,6 +17,7 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 
 - [Desplegar](how-to/desplegar.md)
 - [Configurar el login con SSO (Cloudflare) y los usuarios](how-to/configurar-sso-cloudflare.md)
+- [Configurar el menú lateral](how-to/configurar-el-menu.md)
 - [Agregar un cliente](how-to/agregar-un-cliente.md)
 - [Configurar Windsor.ai](how-to/configurar-windsor-ai.md)
 - [Configurar el webhook y la nominación de ManyChat](how-to/configurar-webhook-manychat.md)
