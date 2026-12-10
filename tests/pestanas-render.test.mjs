@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { renderBaseLimpia } from "../public/app/pestanas/base-limpia.js";
 import { renderDedup } from "../public/app/pestanas/dedup.js";
 import { renderCrudo, renderRepetidos, construirCsv } from "../public/app/pestanas/crudo.js";
+import { renderUsuarios } from "../public/app/pestanas/usuarios.js";
+import { state } from "../public/app/nucleo/estado.js";
 
 const COMS = [{ id: "c1", nombre: "Boedo", miembros_finales: 51 }];
 const F = { comunidad: "", desde: "", hasta: "" };
@@ -36,4 +38,16 @@ test("Contactos repetidos se dibuja y avisa si no se pudo cargar", () => {
   assert.ok(renderRepetidos(null, COMS, { tipo: "todos" }).includes("No se pudo cargar"));
   const h = renderRepetidos({ resumen: { contactos_repetidos: 1, contactos: 5, registros_de_mas: 1, misma_comunidad: 1, varias_comunidades: 0 }, filas: [{ telefono_id: "5491100000000", nombre: "Ana", veces: 2, primera: "2026-12-01T10:00:00Z", ultima: "2026-12-03T10:00:00Z", comunidades: ["Boedo"], n_comunidades: 1 }] }, COMS, { tipo: "todos" });
   assert.ok(h.includes("Contactos repetidos") && h.includes("2 días") && h.includes("Boedo"));
+});
+
+test("Usuarios se dibuja: alta, lista (con Fijo y Vos bloqueados) y últimos cambios", () => {
+  state.acceso = { email: "yo@taquion.com.ar", rol: "marketing", admin: true };
+  const h = renderUsuarios({ usuarios: [
+    { email: "yo@taquion.com.ar", rol: "marketing", admin: true, fijo: false, actualizado_en: "2026-12-01T10:00:00Z", actualizado_por: "x@taquion.com.ar" },
+    { email: "otro@taquion.com.ar", rol: "general", admin: false, fijo: false, actualizado_en: "2026-12-02T10:00:00Z", actualizado_por: "yo@taquion.com.ar" },
+  ], auditoria: [{ en: "2026-12-02T10:00:00Z", por: "yo@taquion.com.ar", accion: "alta", email: "otro@taquion.com.ar", rol: "general", admin: false }] });
+  for (const t of ["Dar de alta", "Usuarios (2)", "Vos", "dio de alta a", "Últimos cambios"]) assert.ok(h.includes(t), t);
+  assert.equal((h.match(/usr-guardar/g) || []).length, 1);   // solo el otro usuario se puede guardar o quitar
+  assert.ok(renderUsuarios(null).includes("Sin usuarios"));
+  state.acceso = null;
 });

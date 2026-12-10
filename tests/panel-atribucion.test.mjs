@@ -3,11 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { html } from "./helpers/fuente.mjs";
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const i = html.indexOf("const REQUISITOS_ATRIBUCION = ["), f = html.indexOf("/* ---------- render principal");
-assert.ok(i >= 0 && f > i);
-const { REQUISITOS_ATRIBUCION, renderAtribucion } = new Function("esc", html.slice(i, f) + "\nreturn { REQUISITOS_ATRIBUCION, renderAtribucion };")(esc);
+import { REQUISITOS_ATRIBUCION, renderAtribucion } from "../public/app/pestanas/atribucion.js";
 const out = renderAtribucion();
 
 test("ya no dice que el CRM no atribuye ni que la sección está vacía", () => {

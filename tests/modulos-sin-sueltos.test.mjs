@@ -57,7 +57,7 @@ for (const m of modulos.filter((x) => !x.ruta.endsWith("package.json"))) {
 }
 
 test("main.js pasa `recargar` a cada wire… que lo necesita (si falta, el botón falla recién al tocarlo)", () => {
-  for (const f of ["wireFiltrosDatos", "wireBaseLimpia", "wireCrudo", "wireRepetidos", "wireFormularios", "wireEncuentros"]) {
+  for (const f of ["wireFiltrosDatos", "wireBaseLimpia", "wireCrudo", "wireRepetidos", "wireFormularios", "wireEncuentros", "wireUsuarios"]) {
     const usos = [...main.matchAll(new RegExp("\\b" + f + "\\(([^;]*)\\);", "g"))].map((m) => m[1]);
     assert.ok(usos.length > 0, f + " no se usa en main.js");
     for (const u of usos) assert.match(u, /renderAll\(\)|recargar/, f + "(" + u + ") sin la función para volver a dibujar");
