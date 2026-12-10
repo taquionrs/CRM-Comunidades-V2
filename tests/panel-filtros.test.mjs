@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { html } from "./helpers/fuente.mjs";
+import { limitesFecha, aplicarFiltrosDatos } from "../public/app/datos/filtros.js";
 const ini = html.indexOf("/* FILTROS-DATOS:INICIO */");
 const fin = html.indexOf("/* FILTROS-DATOS:FIN */");
 assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque FILTROS-DATOS en public/index.html");
-const { limitesFecha, aplicarFiltrosDatos, hayFiltroDatos, kpisDesdeComunidades } =
-  new Function(html.slice(ini, fin) + "\nreturn { limitesFecha, aplicarFiltrosDatos, hayFiltroDatos, kpisDesdeComunidades };")();
+const { hayFiltroDatos, kpisDesdeComunidades } =
+  new Function(html.slice(ini, fin) + "\nreturn { hayFiltroDatos, kpisDesdeComunidades };")();
 
 // Una consulta falsa que anota cada llamada, como la de supabase-js.
 const consulta = () => { const llamadas = []; const q = new Proxy({}, { get: (_, m) => (...a) => { llamadas.push([m, ...a]); return q; } }); return { q, llamadas }; };

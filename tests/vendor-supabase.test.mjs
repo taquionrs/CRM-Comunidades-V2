@@ -7,7 +7,7 @@ import { html } from "./helpers/fuente.mjs";
 const vendor = new URL("../public/vendor/supabase-js.mjs", import.meta.url);
 
 test("el CRM importa supabase-js de la copia local y no de esm.sh", () => {
-  assert.match(html, /import \{ createClient \} from '\.\.\/vendor\/supabase-js\.mjs';/);
+  assert.match(html, /import \{ createClient \} from '\.\.\/\.\.\/vendor\/supabase-js\.mjs';/);
   assert.doesNotMatch(html, /import \{ createClient \} from 'https:/);
 });
 

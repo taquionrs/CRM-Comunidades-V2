@@ -1,0 +1,171 @@
+// Consultas del CRM a Supabase (vistas del esquema crm_comunidades_v2): una función por pantalla de datos. Las pantallas llaman a estas
+// funciones y no conocen las tablas. Leen el cliente activo de `state`. Módulo nativo (PR 4).
+import { supabase } from './cliente.js';
+import { state } from '../nucleo/estado.js';
+import { esMarketingDe } from '../nucleo/roles.js';
+import { aplicarFiltrosDatos } from './filtros.js';
+
+export const LIMITE_CRUDO = 200;
+const esMarketing = () => esMarketingDe(state.acceso);
+
+export async function loadKpisMacro(){
+  const { data, error } = await supabase.from('kpis_macro').select('*').eq('cliente_id', state.clienteId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+// Las vistas devuelven comunidad_id; el panel identifica cada comunidad por `id` (selectores, filtros y el botón Guardar de Overview).
+// Sin este alias esos controles recibían "undefined" y no filtraban ni guardaban.
+export const conIdComunidad = (filas) => (filas || []).map((r) => ({ ...r, id: r.id ?? r.comunidad_id }));
+export async function loadComunidadesPerformance(){
+  const { data, error } = await supabase.from('comunidad_performance').select('*').eq('cliente_id', state.clienteId).order('nombre');
+  if (error) throw error;
+  return conIdComunidad(data);
+}
+// Matriz de Control_Comunidades filtrable por fechas (db/006). desde/hasta nulos = todo el histórico.
+export async function loadComunidadesRango(desde, hasta, canal){
+  const { data, error } = await supabase.rpc('comunidad_performance_rango', {
+    p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta, p_canal: canal || 'todos',
+  });
+  if (error) throw error;
+  return conIdComunidad(data);
+}
+/* GLOBAL-CLIENTE:INICIO */
+// Lo que gastan y logran las campañas globales del cliente (db/034): no pertenecen a ninguna comunidad, así que van en una fila propia y en los totales.
+// La fila lleva las mismas columnas que una comunidad; las de miembros y entradas quedan vacías. Sin datos no hay fila.
+export const NOMBRE_FILA_GLOBAL = 'Campañas globales (sin comunidad)';
+export function filaGlobalCliente(g){
+  if (!g) return null;
+  const n = (v) => Number(v) || 0;
+  const inv = g.inversion == null ? null : n(g.inversion), conv = n(g.conversaciones_meta), imp = n(g.impresiones), clics = n(g.clics), leads = n(g.leads_meta);
+  // Clics en el enlace (db/036): null = ningún día trae el dato todavía. CTR y costo usan las impresiones y la inversión de los días que sí lo traen.
+  const enlace = g.clics_enlace == null ? null : n(g.clics_enlace), impEnlace = n(g.impresiones_enlace), invEnlace = g.inversion_enlace == null ? null : n(g.inversion_enlace);
+  if (!(n(g.inversion) || conv || imp || clics || leads)) return null;
+  const razon = (a, b) => (a != null && b > 0 ? Math.round(a / b * 100) / 100 : null);
+  return {
+    id: '__global__', comunidad_id: null, es_global: true, nombre: NOMBRE_FILA_GLOBAL,
+    miembros_iniciales: 0, miembros_finales: 0, crecimiento_neto: 0, bajas_estimadas: null, tasa_fuga_pct: null,
+    inversion: inv, conversaciones_meta: conv, impresiones: imp, clics, leads_meta: leads,
+    clics_enlace: enlace, impresiones_enlace: impEnlace, inversion_enlace: invEnlace, dias_sin_clics_enlace: 0,
+    ctr_enlace_pct: enlace != null && impEnlace > 0 ? Math.round(enlace / impEnlace * 10000) / 100 : null,
+    cpc_enlace: enlace != null && invEnlace != null && enlace > 0 ? Math.round(invEnlace / enlace * 100) / 100 : null,
+    ctr_anuncio_pct: imp > 0 ? Math.round(clics / imp * 10000) / 100 : null,
+    clics_unicos: 0, triggers_entregados: 0, clics_me_sumo: 0,
+    cpl: razon(inv, conv), costo_por_lead: razon(inv, leads), cpcu: null, cpmn: null, costo_por_clic_me_sumo: null,
+  };
+}
+/* GLOBAL-CLIENTE:FIN */
+export async function loadGlobalCliente(desde, hasta){
+  const { data, error } = await supabase.rpc('metricas_globales_cliente', { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta });
+  if (error) { console.warn('metricas_globales_cliente:', error.message); return null; }   // si falla, las comunidades se ven igual
+  return filaGlobalCliente(Array.isArray(data) ? data[0] : data);
+}
+/* ENTRADAS-FLOW:INICIO */
+// Entradas al flow con las personas que le escribieron al número y todavía no eligieron comunidad (db/035). La fila de la base trae
+// clasificadas, sin_clasificar, total, tasa_clasificacion_pct y hay_registro. Sin ningún aviso registrado todavía (hay_registro = false) no
+// hay nada que mostrar: "100 % clasificadas" sería engañoso si ManyChat aún no avisa a los que no eligen. Devuelve null en ese caso.
+export function entradasFlowDesdeFila(r){
+  if (!r || !r.hay_registro) return null;
+  const n = (v) => Number(v) || 0;
+  const clasificadas = n(r.clasificadas), sinClasificar = n(r.sin_clasificar), total = n(r.total) || clasificadas + sinClasificar;
+  return {
+    clasificadas, sin_clasificar: sinClasificar, total,
+    tasa_clasificacion_pct: total > 0 ? Math.round(clasificadas / total * 1000) / 10 : null,
+    // Consultas generales (db/050): personas que escribieron sin elegir comunidad, registradas o no. Solo si la base ya las trae.
+    ...(r.consultas_generales != null ? { consultas_generales: n(r.consultas_generales), consultas_registradas: n(r.consultas_registradas) } : {}),
+  };
+}
+/* ENTRADAS-FLOW:FIN */
+// Entradas totales al flow del período elegido. Si falla o la función todavía no existe (db/035), Overview se ve igual, sin esas tarjetas.
+export async function loadEntradasFlow(desde, hasta, canal){
+  const { data, error } = await supabase.rpc('entradas_flow_cliente', { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta, p_canal: canal || 'todos' });
+  if (error) { console.warn('entradas_flow_cliente:', error.message); return null; }
+  return entradasFlowDesdeFila(Array.isArray(data) ? data[0] : data);
+}
+// Los avisos "sin clasificar" no tienen comunidad: con una comunidad elegida no se muestran. Solo Marketing los lee (llevan el teléfono).
+export async function loadSinClasificar(f){
+  if ((f && f.comunidad) || !esMarketing()) return [];
+  const q = supabase.from('ingreso_sin_clasificar').select('*').eq('cliente_id', state.clienteId);
+  const { data, error } = await aplicarFiltrosDatos(q, f, 'recibido_en', null).order('recibido_en', { ascending:false }).limit(LIMITE_CRUDO);
+  if (error) return [];   // si la tabla todavía no existe (db/035), Data_Cruda sigue igual
+  return data || [];
+}
+// Desglose por campaña de lo que cuenta (db/029). Si falla, devuelve null: la tabla de arriba se muestra igual.
+export async function loadDesgloseCampanas(desde, hasta, comunidad){
+  const { data, error } = await supabase.rpc('desglose_campanas', { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta, p_comunidad: comunidad });
+  if (error) { console.warn('desglose_campanas:', error.message); return null; }
+  return data || [];
+}
+// Rendimiento por anuncio (db/041): Meta por anuncio + entradas del CRM por código. Es plata: solo Marketing. Si falla, el resto de la página sigue igual.
+export async function loadRendimientoAnuncios(desde, hasta, comunidad){
+  const { data, error } = await supabase.rpc('rendimiento_por_anuncio', { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta, p_comunidad: comunidad });
+  if (error) { console.warn('rendimiento_por_anuncio:', error.message); return null; }
+  return data || [];
+}
+// CRR: retención de miembros entre dos cargas de lista completa (db/043). Solo conteos: lo ve cualquier usuario del CRM. Si falla, el resto de la página sigue igual.
+export async function loadCrr(desde, hasta){
+  // Con la inversión del período (db/046) para el costo por miembro neto; si esa función todavía no está aplicada, los conteos salen igual (db/043).
+  const args = { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta };
+  let r = await supabase.rpc('crr_por_carga_con_inversion', args);
+  if (r.error) r = await supabase.rpc('crr_por_carga', args);
+  if (r.error) { console.warn('crr_por_carga:', r.error.message); return null; }
+  return r.data || [];
+}
+// Centro de acciones "Para completar" (db/045): lo que el CRM necesita que completes. Solo Marketing; si falla, el resto de la página sigue igual.
+export async function loadAcciones(){
+  if (!esMarketing()) return null;
+  const { data, error } = await supabase.rpc('acciones_pendientes', { p_cliente: state.clienteId });
+  if (error) { console.warn('acciones_pendientes:', error.message); return null; }
+  return data || [];
+}
+// Frescura de la lista de miembros (db/049): última carga de lista completa de cada comunidad. Si la función todavía no existe, el semáforo de frescura dice que falta aplicarla.
+export async function loadFrescura(){
+  const { data, error } = await supabase.rpc('frescura_miembros', { p_cliente: state.clienteId });
+  if (error) { console.warn('frescura_miembros:', error.message); return null; }
+  return data || [];
+}
+export async function loadComunidades(){
+  const { data, error } = await supabase.from('comunidad').select('*').eq('cliente_id', state.clienteId).order('nombre');
+  if (error) throw error;
+  return (data || []).filter(c => !c.oculta);   // db/047: las comunidades ocultas (el canal oficial "(general)") no se muestran en ningún lado
+}
+export async function crearComunidad(payload){
+  const { error } = await supabase.from('comunidad').insert({ ...payload, cliente_id: state.clienteId });
+  if (error) throw error;
+}
+export async function actualizarComunidad(id, payload){
+  const { error } = await supabase.from('comunidad').update(payload).eq('id', id);
+  if (error) throw error;
+}
+export async function loadMetaAdsMetrica(){
+  const { data, error } = await supabase.from('meta_ads_metrica').select('*').eq('cliente_id', state.clienteId).order('fecha', { ascending:false });
+  if (error) throw error;
+  return data || [];
+}
+// Estas listas pueden tener más de 1000 filas y la API entrega hasta 1000 por pedido: se pide también el total real (count) para avisar cuando la lista está recortada.
+export async function loadBaseLimpia(f){
+  const q = supabase.from('base_limpia').select('*', { count: 'exact' }).eq('cliente_id', state.clienteId);
+  const { data, error, count } = await aplicarFiltrosDatos(q, f, 'fecha_primer_contacto', 'comunidad_atribuida_id').order('fecha_primer_contacto', { ascending:false });
+  if (error) throw error;
+  return { filas: data || [], total: count ?? (data || []).length };
+}
+export async function loadEventoDeduplicado(f){
+  const q = supabase.from('evento_deduplicado').select('*', { count: 'exact' }).eq('cliente_id', state.clienteId);
+  const { data, error, count } = await aplicarFiltrosDatos(q, f, 'fecha_primer_contacto', 'comunidad_atribuida_id').order('fecha_primer_contacto', { ascending:false });
+  if (error) throw error;
+  return { filas: data || [], total: count ?? (data || []).length };
+}
+export async function loadEventoCrudo(f){
+  const q = supabase.from('evento_crudo').select('*').eq('cliente_id', state.clienteId);
+  const { data, error } = await aplicarFiltrosDatos(q, f, 'recibido_en', 'comunidad_id').order('recibido_en', { ascending:false }).limit(LIMITE_CRUDO);
+  if (error) throw error;
+  return data || [];
+}
+
+// Los rechazados guardan el id de comunidad que mandó el flow (comunidad_recibida): con una comunidad elegida se filtra por ese valor.
+export async function loadIntentosRechazados(f){
+  const q = supabase.from('webhook_intento').select('*').eq('cliente_id', state.clienteId);
+  const { data, error } = await aplicarFiltrosDatos(q, f, 'creado_en', 'comunidad_recibida').order('creado_en', { ascending:false }).limit(LIMITE_CRUDO);
+  if (error) return []; // si la tabla todavía no existe (db/007), Data_Cruda sigue mostrando los aceptados
+  return data || [];
+}
+
