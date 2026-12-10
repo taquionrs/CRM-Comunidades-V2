@@ -15,7 +15,7 @@ const ayudas = [
   linea("const esc = "), linea("const fmtInt = "), linea("const fmtFecha = "), linea("const fechaAr = "),
   funcion("function celdaCsv(v){"), funcion("function haceCuanto(v){"), funcion("function kpiGrid(items){"),
 ].join("\n");
-const api = new Function(ayudas + "\n" + html.slice(ini, fin) + "\nreturn { pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios, personasDeFilas, resumenPersonas, filtrarPersonas, csvPersonas, renderPersonas, ocultarMail, ocultarTel, nombreDePersona };")();
+const api = new Function(ayudas + "\n" + html.slice(ini, fin) + "\nreturn { nombrePagina, pillCrmForm, formulariosDeFilas, filtrarFormularios, resumenFormularios, columnasFormularios, origenFormulario, csvFormularios, renderFormularios, motivoRechazoForm, renderRechazadosFormularios, personasDeFilas, resumenPersonas, filtrarPersonas, csvPersonas, renderPersonas, ocultarMail, ocultarTel, nombreDePersona };")();
 
 const R = (id, form, nombre, creado, answers, extra = {}) => ({ id, form_id: form, form_name: nombre, creado_en: creado, answers, ...extra });
 const ahora = Date.parse("2026-12-03T12:00:00Z");
@@ -174,4 +174,30 @@ test("personas: el HTML escapa lo que escribe la gente y muestra la ficha elegid
 test("renderFormularios conserva todo lo anterior y suma la sección Personas", () => {
   const h = api.renderFormularios(FILAS, "", { desde: "", hasta: "" }, 1000, []);
   for (const t of ["Respuestas de los formularios de la landing", "Envíos rechazados", "Descargar CSV", "personasBox"]) assert.ok(h.includes(t), t);
+});
+
+test("todas las páginas: nombre legible de cada página, con el identificador como respaldo", () => {
+  assert.equal(api.nombrePagina("la-escapada"), "La Escapada");
+  assert.equal(api.nombrePagina("cortado-home"), "Cortado en Jarrito · Home");
+  assert.equal(api.nombrePagina("pagina-nueva"), "pagina-nueva");
+  assert.equal(api.nombrePagina(null), "—");
+});
+
+test("todas las páginas: la tabla suma la columna Página y el botón Borrar; sin ese modo, la columna no está", () => {
+  const f = { desde: "", hasta: "" };
+  const con = api.renderFormularios(FILAS.map((x) => ({ ...x, landing: "la-escapada" })), "", f, 1000, undefined, {}, true);
+  assert.match(con, /<th>Página<\/th>/);
+  assert.match(con, /La Escapada/);
+  assert.match(con, /data-form-borrar="1"/);
+  assert.match(con, /data-form-alcance="todas"/);
+  const sin = api.renderFormularios(FILAS, "", f, 1000, undefined, {}, false);
+  assert.doesNotMatch(sin, /<th>Página<\/th>/);
+  assert.match(sin, /data-form-borrar="1"/);
+});
+
+test("todas las páginas: el CSV agrega la columna Página solo cuando se pide", () => {
+  const filas = FILAS.map((x) => ({ ...x, landing: "el-enjambre" }));
+  assert.match(api.csvFormularios(filas, true).split(String.fromCharCode(13, 10))[0], /^"Fecha y hora \(AR\)";"Fecha y hora \(UTC\)";"Página";"Formulario"/);
+  assert.match(api.csvFormularios(filas).split(String.fromCharCode(13, 10))[0], /^"Fecha y hora \(AR\)";"Fecha y hora \(UTC\)";"Formulario"/);
+  assert.match(api.csvFormularios(filas, true).split(String.fromCharCode(13, 10))[1], /;"El Enjambre";/);
 });
