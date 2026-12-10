@@ -141,3 +141,19 @@ test("db/055: Marketing borra UNA respuesta (no las demás); borrar otra vez dev
   assert.equal(r.otra, 0);
   assert.equal(r.sin, 0);
 });
+
+test("db/056: encuentros_publicados devuelve los encuentros de la ÚLTIMA versión de cada página, solo a Marketing", async () => {
+  await db.exec(`
+    create table landings.content_versions (id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(), landing text not null, state jsonb not null default '{}');
+    insert into landings.content_versions (created_at, landing, state) values
+      (timestamptz '2026-12-01 10:00:00-03', 'cortado-home', '{"__encuentros":[{"id":"viejo","titulo":"Viejo"}]}'),
+      (timestamptz '2026-12-05 10:00:00-03', 'cortado-home', '{"__encuentros":[{"id":"e1","titulo":"Café"},{"id":"e2","titulo":"Ronda"}]}'),
+      (timestamptz '2026-12-02 10:00:00-03', 'la-escapada', '{"otra":"cosa"}'),
+      (timestamptz '2026-12-03 10:00:00-03', 'el-enjambre', '{"__encuentros":[]}');
+  `);
+  const r = await como(db, MKT, (tx) => tx.query(`select * from ${S}.encuentros_publicados()`));
+  assert.equal(r.rows.length, 1);
+  assert.equal(r.rows[0].landing, "cortado-home");
+  assert.deepEqual(r.rows[0].encuentros.map((e) => e.id), ["e1", "e2"]);
+  await assert.rejects(como(db, GEN, (tx) => tx.query(`select * from ${S}.encuentros_publicados()`)), /solo para el rol Marketing/);
+});
