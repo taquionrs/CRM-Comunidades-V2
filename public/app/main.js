@@ -5,6 +5,8 @@ import { createClient } from '../vendor/supabase-js.mjs';   // copia local (scri
 import { esc, fmtMoney, fmtInt, fmtPct, fmtFecha, fmtMonedaTabla, fmtPctTabla, fmtEnteroTabla, fmtFechaAR, fmtDia, haceCuanto, fechaAr, soloDigitos } from './util/formato.js';
 import { celdaCsv, celdaContacto } from './util/csv.js';
 import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
+import { state } from './nucleo/estado.js';
+import { TABS, TAB_SUB, tabValida, tituloDeTab } from './nucleo/tabs.js';
 import { esMarketingDe, esAdminDe, tabsVisiblesDe, ROL_LABEL, TABS_SOLO_MARKETING } from './nucleo/roles.js';
 import { leerMenuGuardado, guardarMenuGuardado, ordenarClaves, moverClave, menuNormalizado, tabsDelMenu, menuIgual, renderMenuConfig } from './nucleo/menu.js';
 
@@ -14,31 +16,6 @@ const supabase = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
   : null;
 
 /* ---------- estado + navegación ---------- */
-const TABS = [
-  { key:'overview', label:'Overview' },
-  { key:'control', label:'Control_Comunidades' },
-  { key:'atribucion', label:'Atribucion' },
-  { key:'base_limpia', label:'Base_Limpia' },
-  { key:'dedup', label:'Data_Deduplicada' },
-  { key:'crudo', label:'Data_Cruda' },
-  { key:'formularios', label:'Respuestas_Formularios' },
-  { key:'integraciones', label:'Integraciones' },
-  { key:'encuentros', label:'Encuentros' },
-];
-const TAB_SUB = {
-  overview:'Panel ejecutivo macro — KPIs globales y distribución por comunidad',
-  control:'Métricas de performance por plataforma (Meta Ads · ManyChat · WhatsApp)',
-  atribucion:'Atribución: qué anuncio trajo a cada persona — qué se atribuye hoy, cómo y qué falta',
-  base_limpia:'Gestor de usuarios nominados — vista de cliente',
-  dedup:'Log técnico de atribución — primer evento por teléfono',
-  crudo:'Registro de eventos recibidos de ManyChat — con nombre, comunidad y detalle',
-  formularios:'Lo que la gente completó en los formularios de la landing del cliente — igual que en Brújula',
-  integraciones:'Por dónde entran las personas al CRM — qué está recibiendo datos, desde cuándo y qué falta conectar',
-  encuentros:'Quién se anotó a cada encuentro de la comunidad — lista, exportación y recordatorio por WhatsApp',
-  usuarios:'Quién entra al CRM y con qué rol — solo administradores',
-  configuracion:'Elegí qué pestañas ver en el menú y en qué orden — es una preferencia de este navegador',
-};
-
 /* ROLES:INICIO */
 // Qué ve cada rol: las reglas viven en nucleo/roles.js; acá solo se las aplica al acceso de la sesión actual.
 const esMarketing = () => esMarketingDe(state.acceso);
@@ -131,7 +108,6 @@ iniciarMenuLateral();
 })();
 /* TOOLTIP-INFO:FIN */
 
-let state = { tab:'overview', entered:false, clienteId:null, clientes:[], columnasControl:null, columnasAbierto:false, canalControl:'todos' };
 
 /* ---------- selector de cliente ---------- */
 function leerClienteGuardado(){
@@ -3677,10 +3653,10 @@ async function renderAll(opts = {}){
   const soloFiltro = !!(opts && opts.soloFiltro === true);
   clearInterval(crudoTimer);
   if (!(await accesoVigente())) return;
-  if (state.tab !== 'configuracion' && !tabsVisibles().some(t => t.key === state.tab)) state.tab = 'overview';
+  state.tab = tabValida(state.tab, tabsVisibles());
   if (state.tab !== 'configuracion') state.menuBorrador = null;   // salir de Configuración sin guardar descarta los cambios
   renderNav();
-  document.getElementById('hTitle').textContent = state.tab === 'configuracion' ? 'Configuración' : tabsVisibles().find(t => t.key===state.tab).label;
+  document.getElementById('hTitle').textContent = tituloDeTab(state.tab, tabsVisibles());
   document.getElementById('hSub').textContent = TAB_SUB[state.tab];
   const content = document.getElementById('content');
   content.innerHTML = '<div class="card"><h3>Cargando…</h3></div>';

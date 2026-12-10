@@ -1,0 +1,36 @@
+// Las pestañas del CRM y el subtítulo de cada pantalla (incluye las que no están en el menú: usuarios y configuración).
+// Una pestaña = una ruta: cuando el panel migre a Next.js, cada clave de acá pasa a ser una carpeta de app/. Módulo nativo (PR 3).
+export const TABS = [
+  { key:'overview', label:'Overview' },
+  { key:'control', label:'Control_Comunidades' },
+  { key:'atribucion', label:'Atribucion' },
+  { key:'base_limpia', label:'Base_Limpia' },
+  { key:'dedup', label:'Data_Deduplicada' },
+  { key:'crudo', label:'Data_Cruda' },
+  { key:'formularios', label:'Respuestas_Formularios' },
+  { key:'integraciones', label:'Integraciones' },
+  { key:'encuentros', label:'Encuentros' },
+];
+export const TAB_SUB = {
+  overview:'Panel ejecutivo macro — KPIs globales y distribución por comunidad',
+  control:'Métricas de performance por plataforma (Meta Ads · ManyChat · WhatsApp)',
+  atribucion:'Atribución: qué anuncio trajo a cada persona — qué se atribuye hoy, cómo y qué falta',
+  base_limpia:'Gestor de usuarios nominados — vista de cliente',
+  dedup:'Log técnico de atribución — primer evento por teléfono',
+  crudo:'Registro de eventos recibidos de ManyChat — con nombre, comunidad y detalle',
+  formularios:'Lo que la gente completó en los formularios de la landing del cliente — igual que en Brújula',
+  integraciones:'Por dónde entran las personas al CRM — qué está recibiendo datos, desde cuándo y qué falta conectar',
+  encuentros:'Quién se anotó a cada encuentro de la comunidad — lista, exportación y recordatorio por WhatsApp',
+  usuarios:'Quién entra al CRM y con qué rol — solo administradores',
+  configuracion:'Elegí qué pestañas ver en el menú y en qué orden — es una preferencia de este navegador',
+};
+// Pestaña a mostrar: la pedida si el rol la ve (o es Configuración, que siempre se ve); si no, Overview.
+export function tabValida(clave, visibles){
+  return clave === 'configuracion' || (visibles || []).some(t => t.key === clave) ? clave : 'overview';
+}
+// Título del encabezado para una pestaña ('Configuración' no está en la lista de pestañas visibles).
+export function tituloDeTab(clave, visibles){
+  if (clave === 'configuracion') return 'Configuración';
+  const t = (visibles || []).find(x => x.key === clave);
+  return t ? t.label : 'Overview';
+}
