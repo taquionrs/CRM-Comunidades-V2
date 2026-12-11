@@ -8,9 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
-  { id: '2026-12-11-menu-por-areas', fecha: '2026-12-11', tipo: 'mejora', area: 'general', marketing: false, ruta: 'overview',
-    titulo: 'El menú ahora está ordenado en 5 áreas',
-    detalle: 'Las pestañas se agrupan en Inicio, Personas, Comunidades, Crecimiento y Datos y ajustes. Tocá el nombre de un área para abrirla o cerrarla; la del lugar donde estás siempre queda abierta. Arriba del título ves dónde estás (por ejemplo, Personas › Contactos). Tu orden y lo que ocultaste en Configuración se respetan.' },
+  { id: '2026-12-11-barra-superior-areas', fecha: '2026-12-11', tipo: 'cambio', area: 'general', marketing: false, ruta: 'overview',
+    titulo: 'Nuevo menú: áreas arriba y pantallas a la izquierda',
+    detalle: 'Las 5 áreas (Inicio, Personas, Comunidades, Crecimiento y Datos y ajustes) ahora están en una barra arriba, junto al selector de cliente. A la izquierda ves solo las pantallas del área elegida, con el nombre del cliente arriba. Tu orden y lo que ocultaste en Configuración se respetan. En el celular se ven todas las pantallas en una fila.' },
   { id: '2026-12-11-celular', fecha: '2026-12-11', tipo: 'mejora', area: 'datos', marketing: false, ruta: 'overview',
     titulo: 'El CRM se adapta mejor al celular',
     detalle: 'En pantallas chicas el menú pasa arriba y se desliza de costado, el contenido ocupa todo el ancho, los números se ordenan de a dos, las tablas se desplazan con el dedo y los botones y campos son más cómodos de tocar. Se ajustó pensando en Overview y Resumen; si algo se ve mal en tu teléfono, avisá qué pantalla y desde qué teléfono.' },

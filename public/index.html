@@ -26,8 +26,8 @@ button,input,select{font-family:inherit}
 .btn.on{background:var(--accent-dim); border-color:var(--accent); color:#fff}
 .btn[disabled]{opacity:.4; cursor:not-allowed}
 
-.app{display:grid; grid-template-columns:230px 1fr; min-height:100vh}
-.sidebar{background:var(--panel-sunken); border-right:1px solid var(--border); padding:20px 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; align-self:start; overflow:hidden}
+.app{display:grid; grid-template-columns:230px 1fr; min-height:calc(100vh - 56px)}
+.sidebar{background:var(--panel-sunken); border-right:1px solid var(--border); padding:20px 14px; display:flex; flex-direction:column; position:sticky; top:56px; height:calc(100vh - 56px); align-self:start; overflow:hidden}
 .sidebar > *{flex-shrink:0}
 .sidebar-head{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:20px}
 .sidebar-head .brand-sub{margin-bottom:0}
@@ -66,13 +66,20 @@ button,input,select{font-family:inherit}
 .brand{font-size:14px; font-weight:700; color:#fff; margin-bottom:2px}
 .brand-sub{font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:20px}
 .navlist{display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--border-strong) transparent; margin-bottom:8px; padding-right:2px}
-.nav-area{margin-bottom:4px}
-.nav-area-h{display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:none; border:none; border-radius:var(--r-in); cursor:pointer; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted)}
-.nav-area-h:hover{background:var(--panel-raised); color:var(--text-body)}
-.nav-area-flecha{font-size:11px}
-.nav-area-b{display:flex; flex-direction:column; gap:2px; padding-left:6px}
-.nav-area-b.cerrada{display:none}
-.nav-area-b .nav-item{padding:7px 10px}
+.topbar{position:sticky; top:0; z-index:20; height:56px; display:flex; align-items:center; gap:18px; padding:0 18px; background:#07080C; border-bottom:1px solid var(--border)}
+.topbar .brand{margin:0; white-space:nowrap}
+.top-areas{display:flex; gap:4px; min-width:0; overflow-x:auto; scrollbar-width:none}
+.top-area{padding:8px 15px; border-radius:99px; border:1px solid transparent; background:none; color:var(--text-body); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap}
+.top-area:hover{background:var(--panel-raised); color:#fff}
+.top-area.activa{background:#F3EFE6; color:#14161C; font-weight:700}
+.topbar .cliente-sel{flex-direction:row; align-items:center; gap:8px; margin:0 0 0 auto; flex:none}
+.topbar .cliente-sel select{width:auto; min-width:150px; border-radius:99px; padding:7px 12px}
+.cliente-marca{font-size:15px; font-weight:800; color:#14161C; background:#F3EFE6; border-radius:10px; padding:12px 12px; line-height:1.15; text-transform:uppercase; letter-spacing:.02em; overflow-wrap:anywhere; flex:1; margin-right:8px}
+.area-titulo{padding:2px 10px 10px}
+.area-titulo b{font-size:15px; color:#fff}
+.area-titulo .sub{font-size:11px; color:var(--text-muted); margin-top:2px; line-height:1.35}
+.nav-area:not(.activa){display:none}
+.nav-area{display:flex; flex-direction:column; gap:2px}
 .migas{font-size:11.5px; color:var(--text-faint); letter-spacing:.02em; margin-bottom:3px}
 .nav-fijo{padding:8px 0 10px; border-top:1px solid var(--border); margin-bottom:6px}
 .nav-fijo .nav-item{opacity:.9}
@@ -267,10 +274,10 @@ tbody tr.totales td{font-weight:800; color:#fff; border-top:1px solid var(--bord
   .tbl-wrap{-webkit-overflow-scrolling:touch}
 }
 @media (max-width:768px){
-  /* En el celular el menú es una sola fila que se desplaza: las áreas se aplanan y sus títulos no se muestran. */
-  .nav-area, .nav-area-b, .nav-area-b.cerrada{display:contents}
-  .nav-area-h{display:none}
-  .migas{display:none}
+  /* En el celular el menú es una sola fila que se desplaza: se ven todas las pantallas juntas; la barra de áreas y el título del área no se muestran. */
+  .topbar{position:static; height:auto; padding:10px 14px; gap:10px}
+  .top-areas, .area-titulo, .cliente-marca{display:none}
+  .nav-area, .nav-area:not(.activa){display:contents}
 }
 @media (max-width:380px){
   .kpi-grid{grid-template-columns:minmax(0,1fr)}
@@ -279,16 +286,18 @@ tbody tr.totales td{font-weight:800; color:#fff; border-top:1px solid var(--bord
 </head>
 <body>
 
+<header class="topbar" id="topbar">
+  <div class="brand">Comunidades V2</div>
+  <nav class="top-areas" id="topAreas" aria-label="Áreas del CRM"></nav>
+  <label class="cliente-sel">Cliente<select id="selCliente" aria-label="Cliente"></select></label>
+</header>
 <div class="app" id="app">
   <aside class="sidebar" id="menuLateral">
     <div class="sidebar-head">
-      <div>
-        <div class="brand">Comunidades V2</div>
-        <div class="brand-sub">CRM interno · Taquión</div>
-      </div>
+      <div class="cliente-marca" id="clienteMarca" aria-label="Cliente elegido"></div>
       <button type="button" class="icono-btn" id="btnMenuCerrar" title="Ocultar el menú" aria-label="Ocultar el menú" aria-controls="menuLateral" aria-expanded="true">«</button>
     </div>
-    <label class="cliente-sel">Cliente<select id="selCliente" aria-label="Cliente"></select></label>
+    <div class="area-titulo" id="areaTitulo"></div>
     <nav class="navlist" id="nav"></nav>
     <div class="nav-fijo" id="navFijo"></div>
     <div class="sidebar-foot" id="sesionInfo"></div>

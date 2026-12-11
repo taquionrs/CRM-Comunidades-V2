@@ -31,7 +31,7 @@ test("botones y campos se pueden tocar con el dedo y no hacen zoom en iPhone", (
 
 test("con pantallas muy chicas los números van de a uno; el escritorio no cambia", () => {
   assert.ok(bloque(380).includes(".kpi-grid{grid-template-columns:minmax(0,1fr)}"));
-  assert.ok(html.includes(".app{display:grid; grid-template-columns:230px 1fr; min-height:100vh}"));   // la regla de escritorio sigue igual
+  assert.ok(html.includes(".app{display:grid; grid-template-columns:230px 1fr; min-height:calc(100vh - 56px)}"));   // la regla de escritorio sigue igual (descontada la barra superior)
   assert.ok(html.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
   // las tablas de Overview y Resumen están todas dentro de un contenedor que se desplaza
   for (const f of ["overview.js", "resumen.js"]) {

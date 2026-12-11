@@ -82,7 +82,7 @@ test("guardar y leer: usa el navegador y, si no deja, la memoria de la sesión",
 
 test("la barra lateral tiene scroll propio, Configuración queda fija y la pantalla está conectada", () => {
   assert.match(html, /\.navlist\{[^}]*overflow-y:auto/);
-  assert.match(html, /\.sidebar\{[^}]*position:sticky[^}]*height:100vh/);
+  assert.match(html, /\.sidebar\{[^}]*position:sticky[^}]*height:calc\(100vh - 56px\)/);
   assert.match(html, /id="navFijo"/);
   assert.match(html, /⚙ Configuración/);
   assert.match(html, /if \(state\.tab === 'configuracion'\) \{[\s\S]*renderMenuConfig\([\s\S]*wireMenuConfig\(\)/);
