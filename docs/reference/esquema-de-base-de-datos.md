@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 67 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 68 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **30 tablas, 4 vistas y 73 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **30 tablas, 4 vistas y 75 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -367,6 +367,7 @@ Mitad "enriquecimiento" del Nivel Curado, una fila por (cliente, teléfono). La 
 | `updated_at` | timestamp with time zone | no nulo · por defecto now() |
 | `cliente_id` | uuid | PK · no nulo |
 | `barrio_vive` | text | Barrio donde VIVE la persona (lista de barrios de CABA o "Otro"), tal como lo declaró en un formulario. No es la comunidad atribuida (barrio de la campaña). Null = no lo sabemos. |
+| `intereses` | text[] | no nulo · por defecto '{}'::text[] · Intereses que la persona declaró en un formulario (campo estándar «Intereses»). Lista vacía = no los declaró. Las altas de las landings los suman, no los pisan. |
 
 ### `usuario_estado_historial` (004)
 Log de transiciones de estadio por persona y cliente. Solo se inserta desde el trigger de usuario_curado.
@@ -489,6 +490,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid)` 🔒 | 026 | — |
 | `guardar_segmento(p_cliente uuid, p_nombre text, p_filtros jsonb)` 🔒 | 067 | Guarda (o reemplaza, si el nombre ya existe) un segmento de Contactos: nombre y filtros validados. Hasta 30 por cliente. Solo Marketing. |
 | `guardar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 030 | — |
+| `intereses_personas(p_cliente uuid)` 🔒 | 070 | Una fila por persona con los intereses que declaró (misma clave que Contactos). Solo Marketing. Solo lee. |
 | `lista_en_texto(p_items text[])` | 045 | — |
 | `mapa_grupos(p_cliente uuid, p_hoy date)` 🔒 | 069 | Para el mapa de CABA: por cada grupo del cliente, integrantes actuales, cuántos están también en otro grupo y su reparto por etapa. Solo cantidades. Solo Marketing. Solo lee. |
 | `marcar_asistencia(p_landing text, p_encuentro text, p_clave text, p_asistio boolean)` 🔒 | 062 | Marca si una persona (clave de Contactos) asistió a un encuentro publicado: true/false, o null para borrar la marca. Guarda quién y cuándo. Solo Marketing. |
@@ -515,6 +517,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `respuestas_formularios(p_cliente uuid, p_desde date, p_hasta date, p_limite integer)` 🔒 | 052 | Respuestas de los formularios de las landings de un cliente (landings.form_submissions donde landing = cliente.slug o la landing está asignada al cliente en landings.config con la clave crm_cliente:<landing>), de la más nueva a la más vieja, con el período en fechas de Argentina. Solo Marketing. |
 | `respuestas_formularios_todas(p_desde date, p_hasta date, p_limite integer)` 🔒 | 055 | Respuestas de los formularios de TODAS las páginas (landings.form_submissions), de la más nueva a la más vieja, con el período en fechas de Argentina. Solo Marketing. Solo lee. |
 | `resumen_crm(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 061 | Resumen del crecimiento de la base de personas (sobre Contactos): contactos, altas contra el período anterior, activos en 30 días, altas por primer origen y por semana, acumulado y calidad de datos (teléfono, email, barrio, nombre). Alta = primera actividad en cualquier fuente. Solo Marketing. Solo lee. |
+| `resumen_intereses(p_cliente uuid)` 🔒 | 070 | Cuántas personas declararon cada interés (solo cantidades) y cuántas declararon alguno. Solo Marketing. Solo lee. |
 | `retencion_por_alta(p_cliente uuid, p_hoy date)` 🔒 | 066 | Por mes de alta de las personas: cuántas son, cuántas entraron a un grupo, cuántas siguen, cuántas salieron y cuántas tuvieron actividad en los últimos 30 días. Solo Marketing. Solo lee. |
 | `segmentos_guardados(p_cliente uuid)` 🔒 | 067 | Lista los segmentos guardados de un cliente, del más nuevo al más viejo. Solo Marketing. Solo lee. |
 | `set_updated_at()` | 001 | — |
