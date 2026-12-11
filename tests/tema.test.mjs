@@ -70,3 +70,7 @@ test("etapa 3: etiquetas de Personas y mensajes de éxito legibles en claro", ()
   assert.match(html, /html\.tema-claro \.pill-ok\{color:#137A4B/);
   assert.match(html, /html\.tema-claro \.pill-warn\{color:#8A5A00/);
 });
+
+test("etapa 4: el enlace Salir del lateral se lee sobre negro en claro", () => {
+  assert.match(html, /html\.tema-claro \.sidebar \.link-btn\{color:#FFFFFF; text-decoration:underline\}/);
+});
