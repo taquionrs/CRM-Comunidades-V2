@@ -23,6 +23,7 @@ import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
 import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
 import { loadCruces, renderCruces } from './pestanas/cruces.js';
+import { loadMapa, renderMapa, wireMapa } from './pestanas/mapa.js';
 import { loadResumen, renderResumen, wireResumen } from './pestanas/resumen.js';
 import { loadContactos, renderContactos, wireContactos } from './pestanas/contactos.js';
 import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
@@ -1563,6 +1564,11 @@ async function renderAll(opts = {}){
     } else if (state.tab === 'resumen') {
       content.innerHTML = renderResumen(await loadResumen(filtroDatos()), filtroDatos());
       wireResumen(() => renderAll());
+
+    } else if (state.tab === 'mapa') {
+      const mapa = await loadMapa();
+      content.innerHTML = renderMapa(mapa);
+      wireMapa(mapa);
 
     } else if (state.tab === 'cruces') {
       content.innerHTML = renderCruces(await loadCruces());
