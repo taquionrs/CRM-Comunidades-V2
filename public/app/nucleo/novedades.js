@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-tema-claro-etapa-1', fecha: '2026-12-11', tipo: 'nuevo', area: 'general', marketing: false,
+    titulo: 'Podés probar el tema claro (en prueba)',
+    detalle: 'En Configuración hay un interruptor «Tema claro»: marcos negros, fondo blanco y un degradé de la marca en el área donde estás. Lo estamos sumando por etapas, así que algunas pantallas todavía tienen detalles oscuros. Es solo para vos: si no lo prendés, no cambia nada.' },
   { id: '2026-12-11-barra-superior-areas', fecha: '2026-12-11', tipo: 'cambio', area: 'general', marketing: false, ruta: 'overview',
     titulo: 'Nuevo menú: áreas arriba y pantallas a la izquierda',
     detalle: 'Las 5 áreas (Inicio, Personas, Comunidades, Crecimiento y Datos y ajustes) ahora están en una barra arriba, junto al selector de cliente. A la izquierda ves solo las pantallas del área elegida, con el nombre del cliente arriba. Tu orden y lo que ocultaste en Configuración se respetan. En el celular se ven todas las pantallas en una fila.' },
