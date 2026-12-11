@@ -31,6 +31,7 @@ before(async () => {
     insert into usuario_crm_auditoria (por, accion, email, rol, admin) values ('seed', 'alta', 'x@taquion.com.ar', 'general', false);
     insert into config_carga_miembros (clave_hash) values ('hash-de-prueba');
     insert into segmento_guardado (cliente_id, nombre, filtros) values ('00000000-0000-0000-0000-0000000000c1', 'prueba', '{}');
+    insert into sponsor (cliente_id, comunidad_id, marca, precio_mensual, moneda, desde) values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', 'prueba', 1, 'USD', '2026-12-01');
     insert into carga_miembros (id, cliente_id, comunidad_id, numeros_validos)
       values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', 1);
     insert into miembro_grupo (carga_id, cliente_id, comunidad_id, telefono_id)
