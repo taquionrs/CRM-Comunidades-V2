@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-pestana-ingresos', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'ingresos',
+    titulo: 'Nueva pestaña: Ingresos (sponsors por barrio)',
+    detalle: 'Cada barrio puede tener un sponsor: se carga la marca, lo que paga por mes (en dólares o pesos), desde y hasta cuándo, y qué incluye (portada, newsletter, grupo de WhatsApp). La pestaña muestra qué barrios tienen sponsor y cuáles están libres, y el total por mes de los activos. No trae ningún sponsor ni precio cargado de antemano. Solo la ve el rol Marketing.' },
   { id: '2026-12-11-intereses', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'resumen',
     titulo: 'Intereses de las personas (base lista)',
     detalle: 'El CRM ya puede guardar y mostrar lo que le gusta hacer a cada persona (música, gastronomía, plazas y paseos…). Aparece en Resumen («Intereses») y como columna en Contactos apenas alguien los declare. Ningún formulario lo pide todavía: el campo «Intereses» (opcional) se agrega a mano desde el editor de formularios cuando se quiera.' },
