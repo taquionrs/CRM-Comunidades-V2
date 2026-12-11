@@ -54,7 +54,7 @@ function wireTema(){
   sw.onchange = () => {
     const t = sw.checked ? 'claro' : 'oscuro', ok = guardarTema(t);
     aplicarTema(t);
-    document.getElementById('temaEstado').textContent = (sw.checked ? 'Prendido.' : 'Apagado: se ve el tema oscuro de siempre.') + (ok ? '' : ' (Este navegador no deja guardar: vale hasta cerrar la pestaña.)');
+    document.getElementById('temaEstado').textContent = (sw.checked ? 'Prendido.' : 'Apagado: se ve el tema oscuro.') + (ok ? '' : ' (Este navegador no deja guardar: vale hasta cerrar la pestaña.)');
   };
 }
 function wireMenuConfig(){

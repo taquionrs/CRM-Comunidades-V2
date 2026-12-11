@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-tema-claro-por-defecto', fecha: '2026-12-11', tipo: 'cambio', area: 'general', marketing: false,
+    titulo: 'El CRM estrena el tema claro',
+    detalle: 'Ahora el CRM se ve con marcos negros, fondo blanco y un degradé de la marca en el área donde estás. Si preferís el oscuro, apagá «Tema claro» en Configuración (queda guardado en tu navegador). Si ya habías elegido el oscuro, no cambia nada.' },
   { id: '2026-12-11-tema-claro-etapa-4', fecha: '2026-12-11', tipo: 'mejora', area: 'general', marketing: false,
     titulo: 'Tema claro: Comunidades y Crecimiento revisados',
     detalle: 'Revisamos Mapa, Encuentros, Atribución e Ingresos con el tema claro y se leen bien. El enlace «Salir» del lateral ahora se ve en blanco sobre el fondo negro.' },
