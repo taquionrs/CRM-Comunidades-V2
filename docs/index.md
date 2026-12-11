@@ -29,6 +29,7 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 - [Contrato JSON de panel-data](reference/contrato-json-panel-data.md)
 - [Variables de entorno](reference/variables-de-entorno.md)
 - [Respuestas_Formularios: formularios de las landings](reference/respuestas-de-formularios.md): de dónde salen, quién las ve, la columna En el CRM y sus límites
+- [Etapas y puntaje de participación](reference/etapas-y-puntaje.md): las reglas de cada etapa y cómo se suma el puntaje
 - [Encuentros: anotados y recordatorio](reference/encuentros.md): de dónde salen, qué se ve y qué no se puede hacer desde el CRM
 - [Auditoría de métricas (26/10/2026)](reference/auditoria-de-metricas.md): qué dice cada métrica, de dónde sale y qué límite tiene
 - [Informe: contactos sin registro en el CRM (4 al 11/11/2026)](reference/informe-contactos-sin-registro-2026-11.md): qué se reportó, qué se verificó, causas, qué se descartó y qué quedó abierto

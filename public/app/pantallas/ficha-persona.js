@@ -4,6 +4,7 @@
 import { esc, fmtInt, fmtFecha, haceCuanto } from '../util/formato.js';
 import { canalPill } from '../util/canal.js';
 import { pillOrigen } from '../pestanas/registro-unificado.js';
+import { ETAPAS, PUNTOS, pillEtapa, loadEtapas } from '../pestanas/etapas.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
 
@@ -13,7 +14,7 @@ const vacio = '<span style="opacity:.6">—</span>';
 const tarjetaDato = (t, v) => `<div class="kpi"><div class="v" style="font-size:15px; word-break:break-word">${v}</div><div class="l">${esc(t)}</div></div>`;
 
 // Pura: arma el cuerpo de la ficha a partir de lo que devuelve ficha_persona.
-export function renderFicha(f){
+export function renderFicha(f, et = null){
   if (!f || !f.persona) return '<div class="sub">No se encontró a esta persona (puede que ya no tenga registros).</div>';
   const p = f.persona, est = f.estado || {}, linea = Array.isArray(f.linea_de_tiempo) ? f.linea_de_tiempo : [];
   const datos = `<div class="kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px">
@@ -48,7 +49,13 @@ export function renderFicha(f){
         enc.map(e => `<tr><td>${esc(e.titulo || 'Encuentro')}</td><td class="mono">${esc(String(e.fecha || '').slice(0, 10).split('-').reverse().join('/'))}</td><td>${e.barrio ? esc(e.barrio) : vacio}</td><td>${e.asistio ? '<span class="pill">Sí</span>' : '<span class="pill">No</span>'}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="sub" style="margin:0">Sin asistencia marcada.</div>'}
     </div>`;
-  return datos + llegada + estado + encuentros + tiempo;
+  // Etapa y puntaje (db/064): aparecen si se pudieron leer; la ficha no depende de ellos.
+  const etapa = et ? `<div class="card"><h3>Etapa y puntaje</h3>
+      <div><span style="font-size:15px">${pillEtapa(et.etapa)}</span> <b style="margin-left:8px">${et.puntaje} punto(s)</b></div>
+      <div class="sub" style="margin:8px 0 0">${esc((ETAPAS.find(e => e[0] === et.etapa) || [])[2] || '')}</div>
+      <div class="sub" style="margin:4px 0 0">Suma: alta ${PUNTOS[0][1]}${et.en_grupo ? ` + grupo ${PUNTOS[1][1]}` : ''}${et.formularios ? ` + ${et.formularios} formulario(s) × ${PUNTOS[2][1]}` : ''}${et.anotaciones ? ` + ${et.anotaciones} anotación(es) × ${PUNTOS[3][1]}` : ''}${et.asistencias ? ` + ${et.asistencias} asistencia(s) × ${PUNTOS[4][1]}` : ''}.</div>
+    </div>` : '';
+  return datos + llegada + etapa + estado + encuentros + tiempo;
 }
 
 export function cerrarFicha(){
@@ -74,9 +81,9 @@ export async function abrirFicha(clave){
   document.addEventListener('keydown', window.__fichaEsc);
   const cuerpo = document.getElementById('cuerpoFicha');
   try {
-    const { data, error } = await supabase.rpc('ficha_persona', { p_cliente: state.clienteId, p_clave: clave });
+    const [{ data, error }, etapas] = await Promise.all([supabase.rpc('ficha_persona', { p_cliente: state.clienteId, p_clave: clave }), loadEtapas(clave)]);
     if (error) throw error;
-    if (cuerpo) cuerpo.innerHTML = renderFicha(data);
+    if (cuerpo) cuerpo.innerHTML = renderFicha(data, Array.isArray(etapas) ? etapas[0] || null : null);
   } catch (err) {
     if (cuerpo) cuerpo.innerHTML = `<div class="sub" style="color:var(--danger)">No se pudo cargar la ficha (¿falta aplicar la migración db/060?): ${esc(err.message)}</div>`;
   }
