@@ -66,6 +66,14 @@ button,input,select{font-family:inherit}
 .brand{font-size:14px; font-weight:700; color:#fff; margin-bottom:2px}
 .brand-sub{font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:20px}
 .navlist{display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--border-strong) transparent; margin-bottom:8px; padding-right:2px}
+.nav-area{margin-bottom:4px}
+.nav-area-h{display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:none; border:none; border-radius:var(--r-in); cursor:pointer; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted)}
+.nav-area-h:hover{background:var(--panel-raised); color:var(--text-body)}
+.nav-area-flecha{font-size:11px}
+.nav-area-b{display:flex; flex-direction:column; gap:2px; padding-left:6px}
+.nav-area-b.cerrada{display:none}
+.nav-area-b .nav-item{padding:7px 10px}
+.migas{font-size:11.5px; color:var(--text-faint); letter-spacing:.02em; margin-bottom:3px}
 .nav-fijo{padding:8px 0 10px; border-top:1px solid var(--border); margin-bottom:6px}
 .nav-fijo .nav-item{opacity:.9}
 .sw{position:relative; display:inline-block; width:38px; height:22px; flex:none}
@@ -258,6 +266,12 @@ tbody tr.totales td{font-weight:800; color:#fff; border-top:1px solid var(--bord
   td{padding:9px 8px}
   .tbl-wrap{-webkit-overflow-scrolling:touch}
 }
+@media (max-width:768px){
+  /* En el celular el menú es una sola fila que se desplaza: las áreas se aplanan y sus títulos no se muestran. */
+  .nav-area, .nav-area-b, .nav-area-b.cerrada{display:contents}
+  .nav-area-h{display:none}
+  .migas{display:none}
+}
 @media (max-width:380px){
   .kpi-grid{grid-template-columns:minmax(0,1fr)}
 }
@@ -284,6 +298,7 @@ tbody tr.totales td{font-weight:800; color:#fff; border-top:1px solid var(--bord
       <div class="main-head-fila">
         <button type="button" class="icono-btn" id="btnMenuAbrir" title="Mostrar el menú" aria-label="Mostrar el menú" aria-controls="menuLateral" aria-expanded="false" hidden>☰</button>
         <div>
+          <div class="migas" id="hMigas"></div>
           <h2 id="hTitle">—</h2>
           <div class="sub" id="hSub">—</div>
         </div>
