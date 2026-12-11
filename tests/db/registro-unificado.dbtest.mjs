@@ -162,3 +162,39 @@ test("ficha: el cambio de estado queda en el historial, y el rol General no pued
   assert.ok(f.estado.historial.some((h) => h.a === "en_grupo"));
   await assert.rejects(() => ficha(GEN, "1155551234"), /solo para el rol Marketing/);
 });
+
+// ---- db/061: resumen_crm ----
+const resumen = (ctx, d = null, h = null, cli = CLI) =>
+  como(db, ctx, (tx) => tx.query(`select ${S}.resumen_crm($1::uuid, $2::date, $3::date) as r`, [cli, d, h])).then((r) => r.rows[0].r);
+
+test("resumen: sin período cuenta todas las altas, por primer origen, con acumulado y calidad", async () => {
+  const r = await resumen(MKT, null, "2026-12-31");
+  const total = (await cont(MKT)).length;
+  assert.equal(r.contactos, total);
+  assert.equal(r.altas, total);                  // sin "desde" = desde la primera alta
+  assert.equal(r.altas_anterior, null);          // y no hay período anterior para comparar
+  assert.equal(r.por_origen.reduce((n, x) => n + x.n, 0), total);
+  assert.equal(r.acumulado[r.acumulado.length - 1].total, total);
+  assert.equal(r.calidad.personas, total);
+  assert.equal(r.calidad.con_email, 1);          // solo Ana tiene email en los datos de prueba
+  assert.equal(r.calidad.con_barrio, 1);
+  assert.ok(r.calidad.con_telefono < total);     // la de Instagram no tiene teléfono
+  const sem = r.semanal.reduce((n, x) => n + x.n, 0);
+  assert.equal(sem, total);                      // lo semanal suma lo mismo
+});
+
+test("resumen: con período compara contra el anterior de igual largo y cuenta activos en 30 días", async () => {
+  const r = await resumen(MKT, "2026-12-03", "2026-12-05");      // 3 días: 03, 04 y 05/12 (el anterior es 30/11 a 02/12)
+  assert.equal(r.dias, 3);
+  assert.ok(r.altas_anterior !== null);
+  const antes = await resumen(MKT, "2026-11-30", "2026-12-02");
+  assert.equal(r.altas_anterior, antes.altas);
+  assert.ok(r.activos_30 >= 1);
+  assert.ok(r.contactos >= r.altas);
+});
+
+test("resumen: otro cliente no se mezcla y el rol General no puede", async () => {
+  const r = await resumen(MKT, null, null, CLI2);
+  assert.equal(r.contactos, 1);
+  await assert.rejects(() => resumen(GEN), /solo para el rol Marketing/);
+});

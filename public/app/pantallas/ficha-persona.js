@@ -10,19 +10,19 @@ import { state } from '../nucleo/estado.js';
 const ESTADOS = { clic_en_grupo: 'Hizo clic para entrar al grupo', en_grupo: 'Está en el grupo' };
 export const etiquetaEstado = e => (e && ESTADOS[e]) || (e ? String(e).replace(/_/g, ' ') : 'Sin estado');
 const vacio = '<span style="opacity:.6">—</span>';
-const dato = (t, v) => `<div class="kpi"><div class="v" style="font-size:15px; word-break:break-word">${v}</div><div class="l">${esc(t)}</div></div>`;
+const tarjetaDato = (t, v) => `<div class="kpi"><div class="v" style="font-size:15px; word-break:break-word">${v}</div><div class="l">${esc(t)}</div></div>`;
 
 // Pura: arma el cuerpo de la ficha a partir de lo que devuelve ficha_persona.
 export function renderFicha(f){
   if (!f || !f.persona) return '<div class="sub">No se encontró a esta persona (puede que ya no tenga registros).</div>';
   const p = f.persona, est = f.estado || {}, linea = Array.isArray(f.linea_de_tiempo) ? f.linea_de_tiempo : [];
   const datos = `<div class="kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px">
-      ${dato('Nombre', p.nombre ? esc(p.nombre) : 'Sin nombre')}
-      ${dato('Contacto', p.telefono ? canalPill(p.telefono) + ' ' + esc(p.telefono) : vacio)}
-      ${dato('Email', p.email ? esc(p.email) : vacio)}
-      ${dato('Barrio donde vive', p.barrio_vive ? esc(p.barrio_vive) : vacio)}
-      ${dato('Comunidad atribuida (primer contacto del bot)', p.comunidad_atribuida ? esc(p.comunidad_atribuida) : vacio)}
-      ${dato('Sigue en el grupo', (p.en_grupo || []).length ? (p.en_grupo || []).map(esc).join(', ') : 'No figura en ninguna lista')}
+      ${tarjetaDato('Nombre', p.nombre ? esc(p.nombre) : 'Sin nombre')}
+      ${tarjetaDato('Contacto', p.telefono ? canalPill(p.telefono) + ' ' + esc(p.telefono) : vacio)}
+      ${tarjetaDato('Email', p.email ? esc(p.email) : vacio)}
+      ${tarjetaDato('Barrio donde vive', p.barrio_vive ? esc(p.barrio_vive) : vacio)}
+      ${tarjetaDato('Comunidad atribuida (primer contacto del bot)', p.comunidad_atribuida ? esc(p.comunidad_atribuida) : vacio)}
+      ${tarjetaDato('Sigue en el grupo', (p.en_grupo || []).length ? (p.en_grupo || []).map(esc).join(', ') : 'No figura en ninguna lista')}
     </div>`;
   const llegada = `<div class="card"><h3>De dónde llegó</h3>
       <div class="sub" style="margin:0 0 8px">Pasó por ${fmtInt((p.origenes || []).length)} origen(es). El primero fue <b>${esc(p.primer_origen || '—')}</b>, el ${fmtFecha(p.primera_fecha)}.</div>

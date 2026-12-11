@@ -2,6 +2,7 @@
 // Una pestaña = una ruta: cuando el panel migre a Next.js, cada clave de acá pasa a ser una carpeta de app/. Módulo nativo (PR 3).
 export const TABS = [
   { key:'overview', label:'Overview' },
+  { key:'resumen', label:'Resumen' },
   { key:'control', label:'Control_Comunidades' },
   { key:'atribucion', label:'Atribucion' },
   { key:'base_limpia', label:'Base_Limpia' },
@@ -14,6 +15,7 @@ export const TABS = [
 ];
 export const TAB_SUB = {
   overview:'Panel ejecutivo macro — KPIs globales y distribución por comunidad',
+  resumen:'Cómo crece la base de personas — altas por origen y por semana, personas activas y calidad de los datos',
   control:'Métricas de performance por plataforma (Meta Ads · ManyChat · WhatsApp)',
   atribucion:'Atribución: qué anuncio trajo a cada persona — qué se atribuye hoy, cómo y qué falta',
   base_limpia:'Gestor de usuarios nominados — vista de cliente',

@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-pestana-resumen', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'resumen',
+    titulo: 'Nueva pestaña: Resumen',
+    detalle: 'Muestra cómo crece la base de personas: cuántas hay, cuántas altas hubo en el período (comparadas con el período anterior), cuántas tuvieron actividad en los últimos 30 días, de dónde llegaron (por su primer origen), cómo fueron las altas semana a semana y qué tan completos están los datos (teléfono, nombre, email y barrio). Overview no cambia. Solo la ve el rol Marketing.' },
   { id: '2026-12-11-ficha-de-la-persona', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'contactos',
     titulo: 'Contactos: ficha de la persona',
     detalle: 'Tocá una fila de Contactos y se abre la ficha: sus datos (nombre, contacto, email, barrio donde vive), de dónde llegó, su estado con el historial de cambios y una línea de tiempo con todo lo que se registró de ella, de cualquier fuente. Es solo lectura. Solo la ve el rol Marketing.' },
