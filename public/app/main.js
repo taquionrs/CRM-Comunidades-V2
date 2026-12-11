@@ -22,6 +22,7 @@ import { renderUsuarios, wireUsuarios } from './pestanas/usuarios.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
 import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
+import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
 import { renderFuentes, fuentesDeDatos, loadFuentes } from './pestanas/integraciones.js';
 import { renderMiembrosSemanales } from './pestanas/miembros-semanales.js';
@@ -1566,9 +1567,12 @@ async function renderAll(opts = {}){
       state.repetidos = state.repetidos || { tipo: 'todos' };
       const fd = filtroDatos();
       const [eventos, intentos, comunidades, envios, repetidos, sinClasificar] = await Promise.all([loadEventoCrudo(fd), loadIntentosRechazados(fd), loadComunidades(), loadEnviosPlanilla(), loadContactosRepetidos(fd), loadSinClasificar(fd)]);
+      // Dato personal: solo Marketing lo pide. Sin permiso o sin db/058, la pestaña queda como siempre.
+      const registro = esMarketing() ? await loadRegistroUnificado(fd) : undefined;
       const byId = new Map(comunidades.map(c => [c.id, c.nombre]));
-      content.innerHTML = renderFiltrosDatos(fd, comunidades, 'Contactos repetidos, el registro y el CSV usan estos filtros.') + renderRepetidos(repetidos, comunidades, state.repetidos) + renderCrudo(eventos, intentos, byId, state.crudoFiltro || 'todos', envios, sinClasificar);
+      content.innerHTML = renderFiltrosDatos(fd, comunidades, 'Contactos repetidos, el registro y el CSV usan estos filtros.') + (registro === undefined ? '' : renderRegistroUnificado(registro, state.registroOrigen || 'todos')) + renderRepetidos(repetidos, comunidades, state.repetidos) + renderCrudo(eventos, intentos, byId, state.crudoFiltro || 'todos', envios, sinClasificar);
       wireFiltrosDatos(() => renderAll());
+      if (registro !== undefined) wireRegistroUnificado(() => renderAll());
       wireRepetidos(repetidos, () => renderAll());
       wireCrudo(() => renderAll());
 
