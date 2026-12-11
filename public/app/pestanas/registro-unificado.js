@@ -70,12 +70,12 @@ export function renderRegistroUnificado(filas, origenElegido = 'todos'){
     </tr>`).join('') || `<tr class="empty-row"><td colspan="5">${r.hechos ? 'Nada de este origen en el período.' : 'Sin registros en el período elegido.'}</td></tr>`;
   const nota = visibles.length > MAX_FILAS_REGISTRO ? `Mostrando los ${MAX_FILAS_REGISTRO} más recientes de ${fmtInt(visibles.length)}.` : '';
   return `<div class="card"><h3>Todas las fuentes, con su origen</h3>
-    <div class="sub">Lo que entró por el bot, por Instagram, por las listas de miembros y por los formularios de las landings, en una sola lista y con su <b>origen</b>. Es solo una vista para ordenar: no cambia la atribución ni ninguna métrica. Las personas se unen por los últimos 10 dígitos del teléfono (las de Instagram quedan aparte hasta que dejen uno). Usa el período de arriba; la comunidad no filtra esta lista porque los formularios no la traen.</div>
+    <div class="sub">Lo que entró por el bot, por Instagram, por las listas de miembros y por los formularios de las landings, en una sola lista y con su <b>origen</b>. Es solo una vista para ordenar: no cambia la atribución ni ninguna métrica. Las personas se unen por los últimos 10 dígitos del teléfono (las de Instagram se cuentan por su usuario y quedan aparte hasta que dejen un teléfono). Usa el período de arriba; la comunidad no filtra esta lista porque los formularios no la traen.</div>
     ${kpiGrid([
       [fmtInt(r.hechos), 'Registros (todas las fuentes)'],
-      [fmtInt(r.personas), 'Personas distintas (con teléfono)'],
+      [fmtInt(r.personas), 'Personas distintas (por teléfono o Instagram)'],
       [fmtInt(r.enVariosOrigenes), 'Personas en más de un origen'],
-      [fmtInt(r.sinClave), 'Registros sin teléfono (Instagram o formulario sin teléfono)'],
+      [fmtInt(r.sinClave), 'Registros sin identificar (formulario sin teléfono)'],
     ])}
     ${avisoLimite(filas.length, LIMITE_REGISTRO, 'Registros')}
     <div style="display:flex; gap:8px; margin:12px 0; flex-wrap:wrap; align-items:center">${chips}<span class="sub" style="margin:0">${esc(nota)}</span></div>
