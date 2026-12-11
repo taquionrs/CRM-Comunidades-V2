@@ -32,5 +32,8 @@ Suma de lo que la persona hizo: **alta 1** · **figurar en un grupo 2** (una vez
   - **Nuevos sin grupo** (prioridad 3): personas con alta de menos de 14 días que todavía no figuran en ningún grupo.
   El aviso por correo de n8n no cambia: sigue usando solo `acciones_pendientes`.
 
+## Retención por mes de alta
+En **Resumen**, la tabla «Retención por mes de alta» (db/066, función `retencion_por_alta`) agrupa a las personas por el mes de su primera actividad. De cada mes muestra las altas, cuántas **entraron a un grupo** (figuraron alguna vez en una lista de miembros), cuántas **siguen en un grupo** hoy, la **retención** (siguen ÷ entraron) y cuántas tuvieron **actividad en los últimos 30 días**. Es la versión por personas del CRR, que sigue calculándose por comunidad con las cargas de lista. Los meses recientes tienen poco recorrido.
+
 ## Cambiar las reglas
 Los plazos (14 y 60 días) y los puntos están en `db/064_etapas_y_puntaje.sql` y, con las mismas palabras, en `public/app/pestanas/etapas.js`. Se cambian en los dos lugares y en este documento, con una migración nueva que reemplace la función.

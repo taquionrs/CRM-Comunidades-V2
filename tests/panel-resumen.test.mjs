@@ -68,3 +68,12 @@ test("la asistencia a encuentros aparece en Resumen solo si hay marcas", () => {
   assert.ok(!renderResumen({ ...R, asistencia: { marcas: 0, asistieron: 0, personas: 0, encuentros: 0 } }, F).includes("Asistencia a encuentros"));
   assert.ok(!renderResumen(R, F).includes("Asistencia a encuentros"));   // sin db/063 no hay clave: no se dibuja
 });
+
+test("la retención por mes de alta aparece en Resumen con sus porcentajes, y no si falta la migración", () => {
+  const ret = [{ mes: "2026-10-01", personas: 100, entraron_grupo: 60, siguen_en_grupo: 45, salieron: 15, activos_30: 30 }, { mes: "2026-11-01", personas: 10, entraron_grupo: 0, siguen_en_grupo: 0, salieron: 0, activos_30: 10 }];
+  const con = renderResumen({ ...R, retencion: ret }, F);
+  assert.ok(con.includes("Retención por mes de alta") && con.includes("oct 2026") && con.includes("60 (60 %)") && con.includes("75 %") && con.includes("30 (30 %)"));
+  assert.ok(con.includes("—"));                                        // sin nadie en un grupo no hay retención que calcular
+  assert.ok(!renderResumen({ ...R, retencion: null }, F).includes("Retención por mes de alta"));
+  assert.ok(!renderResumen({ ...R, retencion: [] }, F).includes("Retención por mes de alta"));
+});

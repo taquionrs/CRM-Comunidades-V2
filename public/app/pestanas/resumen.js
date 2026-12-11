@@ -20,7 +20,10 @@ export async function loadResumen(f){
   if (error) { console.warn('resumen_crm:', error.message); return null; }
   // Etapas de las personas (db/064): si todavía no está aplicada, el resto del Resumen sigue igual.
   const etapas = data ? await loadEtapas() : null;
-  return data ? { ...data, etapas: etapas ? contarEtapas(etapas) : null } : null;
+  // Retención por mes de alta (db/066): igual, si falta, el resto sigue.
+  const ret = data ? await supabase.rpc('retencion_por_alta', { p_cliente: state.clienteId }) : null;
+  if (ret && ret.error) console.warn('retencion_por_alta:', ret.error.message);
+  return data ? { ...data, etapas: etapas ? contarEtapas(etapas) : null, retencion: ret && !ret.error ? ret.data || [] : null } : null;
 }
 
 const diaMes = iso => { const [, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}`; };
@@ -94,6 +97,12 @@ export function renderResumen(r, f){
     <div class="tbl-wrap"><table><thead><tr><th>Etapa</th><th class="num">Personas</th><th class="num">%</th><th style="width:40%"></th></tr></thead><tbody>${
       ETAPAS.map(([k, l, d]) => `<tr><td>${esc(l)}<div class="sub" style="margin:0">${esc(d)}</div></td><td class="num">${fmtInt(r.etapas[k] || 0)}</td><td class="num">${porcentaje(r.etapas[k] || 0, totalEt)} %</td><td>${barra([{ n: r.etapas[k] || 0, color: 'var(--accent)', titulo: `${l}: ${porcentaje(r.etapas[k] || 0, totalEt)} %` }], totalEt)}</td></tr>`).join('')}</tbody></table></div>
     ${textoReglas()}</div>` : '';
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const nombreMes = iso => { const [a, m] = String(iso).slice(0, 7).split('-'); return `${MESES[Number(m) - 1] || m} ${a}`; };
+  const retencion = Array.isArray(r.retencion) && r.retencion.length ? `<div class="card"><h3>Retención por mes de alta</h3>
+    <div class="sub" style="margin:0 0 8px">Las personas agrupadas por el mes en que aparecieron por primera vez. «Entraron a un grupo» son las que figuraron alguna vez en una lista de miembros; la <b>retención</b> es cuántas de ellas siguen en un grupo hoy. Es la mirada por personas del CRR (que mira las listas de cada comunidad). Los meses recientes todavía tienen poco recorrido.</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Mes de alta</th><th class="num">Altas</th><th class="num">Entraron a un grupo</th><th class="num">Siguen en un grupo</th><th class="num">Retención</th><th class="num">Con actividad (30 días)</th></tr></thead><tbody>${
+      r.retencion.map(x => `<tr><td>${esc(nombreMes(x.mes))}</td><td class="num">${fmtInt(x.personas)}</td><td class="num">${fmtInt(x.entraron_grupo)} (${porcentaje(x.entraron_grupo, x.personas)} %)</td><td class="num">${fmtInt(x.siguen_en_grupo)}</td><td class="num">${x.entraron_grupo ? porcentaje(x.siguen_en_grupo, x.entraron_grupo) + ' %' : '—'}</td><td class="num">${fmtInt(x.activos_30)} (${porcentaje(x.activos_30, x.personas)} %)</td></tr>`).join('')}</tbody></table></div></div>` : '';
   const fila = (t, n, ayuda) => `<tr><td>${esc(t)}<div class="sub" style="margin:0">${esc(ayuda)}</div></td><td class="num">${fmtInt(n)}</td><td class="num">${porcentaje(n, personas)} %</td><td>${barra([{ n, color: 'var(--accent)', titulo: `${t}: ${porcentaje(n, personas)} %` }], personas)}</td></tr>`;
   const calidad = `<div class="card"><h3>Calidad de la base</h3>
     <div class="sub" style="margin:0 0 8px">De las ${fmtInt(personas)} personas, cuántas tienen cada dato. Sirve para saber a cuántas se puede escribir y a cuántas ubicar en el mapa.</div>
@@ -105,7 +114,7 @@ export function renderResumen(r, f){
     </tbody></table></div></div>`;
   return filtros + `<div class="card"><h3>Crecimiento de la base de personas</h3>
     <div class="sub">Cuántas personas hay en el CRM, de cualquier fuente (bot, Instagram, listas de miembros y formularios), y cómo crece. Una <b>alta</b> es la primera vez que la persona apareció en alguna fuente. Es solo una vista: no cambia la atribución ni ninguna métrica. Los miembros nuevos por semana de cada grupo siguen en Overview.</div>
-    ${kpis}</div>` + porOrigen + semanal + etapas + asistencia + calidad;
+    ${kpis}</div>` + porOrigen + semanal + etapas + retencion + asistencia + calidad;
 }
 
 export function wireResumen(recargar){
