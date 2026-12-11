@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 63 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 64 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **29 tablas, 4 vistas y 67 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **29 tablas, 4 vistas y 68 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -499,6 +499,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `respuestas_formularios(p_cliente uuid, p_desde date, p_hasta date, p_limite integer)` 🔒 | 052 | Respuestas de los formularios de las landings de un cliente (landings.form_submissions donde landing = cliente.slug o la landing está asignada al cliente en landings.config con la clave crm_cliente:<landing>), de la más nueva a la más vieja, con el período en fechas de Argentina. Solo Marketing. |
 | `respuestas_formularios_todas(p_desde date, p_hasta date, p_limite integer)` 🔒 | 055 | Respuestas de los formularios de TODAS las páginas (landings.form_submissions), de la más nueva a la más vieja, con el período en fechas de Argentina. Solo Marketing. Solo lee. |
 | `resumen_crm(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 061 | Resumen del crecimiento de la base de personas (sobre Contactos): contactos, altas contra el período anterior, activos en 30 días, altas por primer origen y por semana, acumulado y calidad de datos (teléfono, email, barrio, nombre). Alta = primera actividad en cualquier fuente. Solo Marketing. Solo lee. |
+| `retencion_por_alta(p_cliente uuid, p_hoy date)` 🔒 | 066 | Por mes de alta de las personas: cuántas son, cuántas entraron a un grupo, cuántas siguen, cuántas salieron y cuántas tuvieron actividad en los últimos 30 días. Solo Marketing. Solo lee. |
 | `set_updated_at()` | 001 | — |
 | `sincronizar_meta_desde_windsor(p_tabla text)` | 015 | Convierte la tabla cruda que aterriza Windsor (windsor_raw) en meta_ads_metrica por comunidad, con comunidad_meta_origen. Idempotente. Deja el resultado en windsor_sync_log. |
 | `usuarios_crm()` 🔒 | 030 | — |

@@ -279,3 +279,24 @@ test("acciones de personas: se pueden posponer, otro cliente no las ve y General
   assert.deepEqual(Object.keys(await accP(GEN, "2026-12-10")), []);
   await assert.rejects(() => db.exec(`select ${S}.posponer_accion('${CLI}', 'no_existe', 7)`), /no existe/);
 });
+
+// ---- db/066: retención por mes de alta ----
+const ret = (ctx, hoy, cli = CLI) => como(db, ctx, (tx) => tx.query(`select * from ${S}.retencion_por_alta($1::uuid, $2::date)`, [cli, hoy])).then((r) => r.rows);
+
+test("retención por mes de alta: cuenta altas, quienes entraron a un grupo, siguen, salieron y están activos", async () => {
+  const r = await ret(MKT, "2026-12-10");
+  assert.equal(r.length, 1);                                          // todos dieron su primer paso en diciembre
+  assert.equal(String(r[0].mes.toISOString?.().slice(0, 10) ?? r[0].mes).slice(0, 10), "2026-12-01");
+  assert.equal(r[0].personas, (await cont(MKT)).length);
+  assert.equal(r[0].entraron_grupo, 2);                               // Ana (sigue) y la persona que salió el 06/12
+  assert.equal(r[0].siguen_en_grupo, 1);
+  assert.equal(r[0].salieron, 1);
+  assert.equal(r[0].activos_30, r[0].personas);                       // el 10/12 todos tuvieron actividad en los últimos 30 días
+  const tarde = await ret(MKT, "2027-03-01");
+  assert.equal(tarde[0].activos_30, 0);                               // tres meses después, nadie
+});
+
+test("retención por mes de alta: otro cliente no se mezcla y General no puede", async () => {
+  assert.equal((await ret(MKT, "2026-12-10", CLI2))[0].personas, 1);
+  await assert.rejects(() => ret(GEN, "2026-12-10"), /solo para el rol Marketing/);
+});
