@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 57 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 58 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **28 tablas, 4 vistas y 61 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **28 tablas, 4 vistas y 62 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -456,6 +456,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `es_admin_crm()` 🔒 | 030 | — |
 | `es_marketing()` 🔒 | 030 | — |
 | `es_usuario_crm()` 🔒 | 030 | — |
+| `ficha_persona(p_cliente uuid, p_clave text)` 🔒 | 060 | Ficha de una persona (clave de Contactos): sus datos, la línea de tiempo de todos sus registros de cualquier fuente y su estado con el historial de cambios. Sin consentimientos todavía. Solo Marketing. Solo lee. |
 | `frescura_miembros(p_cliente uuid)` 🔒 | 049 | Última carga de lista completa de cada comunidad visible y días transcurridos (null si nunca se cargó). Solo conteos y fechas. |
 | `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid)` 🔒 | 026 | — |
 | `guardar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 030 | — |

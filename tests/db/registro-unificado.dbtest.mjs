@@ -133,3 +133,32 @@ test("contactos: el período filtra por actividad pero cada fila conserva toda s
   assert.equal((await cont(MKT, null, null, CLI2)).length, 1);
   await assert.rejects(() => cont(GEN), /solo para el rol Marketing/);
 });
+
+// ---- db/060: ficha_persona ----
+const ficha = (ctx, clave, cli = CLI) =>
+  como(db, ctx, (tx) => tx.query(`select ${S}.ficha_persona($1::uuid, $2::text) as f`, [cli, clave])).then((r) => r.rows[0].f);
+
+test("ficha: datos de la persona, línea de tiempo de todas sus fuentes (nueva primero) y estado", async () => {
+  const f = await ficha(MKT, "1155551234");
+  assert.equal(f.persona.nombre, "Ana Pérez");
+  assert.equal(f.persona.barrio_vive, "Boedo");
+  assert.deepEqual(f.linea_de_tiempo.map((x) => x.origen), ["Formulario web", "Lista de miembros", "Bot de WhatsApp"]);
+  assert.equal(f.estado.actual, "clic_en_grupo");
+  assert.ok(Array.isArray(f.estado.etiquetas) && Array.isArray(f.estado.historial));
+});
+
+test("ficha: una persona de Instagram, una clave que no existe y otro cliente dan lo esperado", async () => {
+  const ig = await ficha(MKT, "ig:77777");
+  assert.equal(ig.linea_de_tiempo.length, 1);
+  assert.equal(await ficha(MKT, "0000000000"), null);
+  assert.equal(await ficha(MKT, ""), null);
+  assert.equal(await ficha(MKT, "1155551234", CLI2), null);   // no se mezcla con otro cliente
+});
+
+test("ficha: el cambio de estado queda en el historial, y el rol General no puede leerla", async () => {
+  await db.exec(`update ${S}.usuario_curado set estado = 'en_grupo' where cliente_id = '${CLI}' and telefono_id = '5491155551234'`);
+  const f = await ficha(MKT, "1155551234");
+  assert.equal(f.estado.actual, "en_grupo");
+  assert.ok(f.estado.historial.some((h) => h.a === "en_grupo"));
+  await assert.rejects(() => ficha(GEN, "1155551234"), /solo para el rol Marketing/);
+});

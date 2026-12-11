@@ -1,0 +1,76 @@
+// Ficha de la persona (se abre desde Contactos): sus datos, de dónde llegó, línea de tiempo de todos sus registros y su estado.
+// Lee ficha_persona (db/060). Solo lee: no se edita nada desde acá. Dato personal: solo rol Marketing. Sin consentimientos todavía.
+// Módulo nativo: no importa main.js.
+import { esc, fmtInt, fmtFecha, haceCuanto } from '../util/formato.js';
+import { canalPill } from '../util/canal.js';
+import { pillOrigen } from '../pestanas/registro-unificado.js';
+import { supabase } from '../datos/cliente.js';
+import { state } from '../nucleo/estado.js';
+
+const ESTADOS = { clic_en_grupo: 'Hizo clic para entrar al grupo', en_grupo: 'Está en el grupo' };
+export const etiquetaEstado = e => (e && ESTADOS[e]) || (e ? String(e).replace(/_/g, ' ') : 'Sin estado');
+const vacio = '<span style="opacity:.6">—</span>';
+const dato = (t, v) => `<div class="kpi"><div class="v" style="font-size:15px; word-break:break-word">${v}</div><div class="l">${esc(t)}</div></div>`;
+
+// Pura: arma el cuerpo de la ficha a partir de lo que devuelve ficha_persona.
+export function renderFicha(f){
+  if (!f || !f.persona) return '<div class="sub">No se encontró a esta persona (puede que ya no tenga registros).</div>';
+  const p = f.persona, est = f.estado || {}, linea = Array.isArray(f.linea_de_tiempo) ? f.linea_de_tiempo : [];
+  const datos = `<div class="kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px">
+      ${dato('Nombre', p.nombre ? esc(p.nombre) : 'Sin nombre')}
+      ${dato('Contacto', p.telefono ? canalPill(p.telefono) + ' ' + esc(p.telefono) : vacio)}
+      ${dato('Email', p.email ? esc(p.email) : vacio)}
+      ${dato('Barrio donde vive', p.barrio_vive ? esc(p.barrio_vive) : vacio)}
+      ${dato('Comunidad atribuida (primer contacto del bot)', p.comunidad_atribuida ? esc(p.comunidad_atribuida) : vacio)}
+      ${dato('Sigue en el grupo', (p.en_grupo || []).length ? (p.en_grupo || []).map(esc).join(', ') : 'No figura en ninguna lista')}
+    </div>`;
+  const llegada = `<div class="card"><h3>De dónde llegó</h3>
+      <div class="sub" style="margin:0 0 8px">Pasó por ${fmtInt((p.origenes || []).length)} origen(es). El primero fue <b>${esc(p.primer_origen || '—')}</b>, el ${fmtFecha(p.primera_fecha)}.</div>
+      <div>${(p.origenes || []).map(pillOrigen).join(' ')}</div>
+      <div class="sub" style="margin:8px 0 0">${fmtInt(p.registros)} registro(s) en total · última actividad ${fmtFecha(p.ultima_fecha)} (${esc(haceCuanto(p.ultima_fecha))}).</div>
+    </div>`;
+  const estado = `<div class="card"><h3>Estado</h3>
+      <div><span class="pill">${esc(etiquetaEstado(est.actual))}</span> ${(est.etiquetas || []).map(t => `<span class="pill">${esc(t)}</span>`).join(' ')}</div>
+      ${(est.historial || []).length ? `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Cuándo</th><th>De</th><th>A</th><th>Quién lo cambió</th></tr></thead><tbody>${
+        est.historial.map(h => `<tr><td class="mono">${fmtFecha(h.cuando)}</td><td>${esc(etiquetaEstado(h.de))}</td><td>${esc(etiquetaEstado(h.a))}</td><td>${esc(h.origen || '')}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="sub" style="margin:8px 0 0">Todavía no cambió de estado.</div>'}
+    </div>`;
+  const tiempo = `<div class="card"><h3>Línea de tiempo</h3>
+      <div class="sub" style="margin:0 0 8px">Todo lo que se registró de esta persona, de cualquier fuente, del más nuevo al más viejo.</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Origen</th><th>Comunidad</th><th>Detalle</th></tr></thead><tbody>${
+        linea.map(x => `<tr><td class="mono" style="white-space:nowrap">${fmtFecha(x.fecha)}</td><td>${pillOrigen(x.origen)}</td><td>${x.comunidad ? esc(x.comunidad) : vacio}</td><td>${esc(x.detalle || '')}</td></tr>`).join('')
+        || '<tr class="empty-row"><td colspan="4">Sin registros.</td></tr>'}</tbody></table></div>
+    </div>`;
+  return datos + llegada + estado + tiempo;
+}
+
+export function cerrarFicha(){
+  const m = document.getElementById('modalFicha');
+  if (m) m.remove();
+  document.body.style.overflow = '';
+  if (window.__fichaEsc) { document.removeEventListener('keydown', window.__fichaEsc); window.__fichaEsc = null; }
+}
+export async function abrirFicha(clave){
+  cerrarFicha();
+  const cont = document.createElement('div');
+  cont.id = 'modalFicha'; cont.className = 'modal-full';
+  cont.setAttribute('role', 'dialog'); cont.setAttribute('aria-modal', 'true'); cont.setAttribute('aria-label', 'Ficha de la persona');
+  cont.innerHTML = `<div class="modal-full-head">
+      <div><h2>Ficha de la persona</h2><div class="sub">Todo lo que el CRM sabe de ella. Es solo lectura: no se edita nada desde acá.</div></div>
+      <div class="modal-full-acciones"><button type="button" class="btn" id="btnFichaCerrar">Cerrar ✕</button></div>
+    </div>
+    <div class="modal-full-cuerpo" id="cuerpoFicha">Cargando…</div>`;
+  document.body.appendChild(cont);
+  document.body.style.overflow = 'hidden';
+  document.getElementById('btnFichaCerrar').onclick = cerrarFicha;
+  window.__fichaEsc = e => { if (e.key === 'Escape') cerrarFicha(); };
+  document.addEventListener('keydown', window.__fichaEsc);
+  const cuerpo = document.getElementById('cuerpoFicha');
+  try {
+    const { data, error } = await supabase.rpc('ficha_persona', { p_cliente: state.clienteId, p_clave: clave });
+    if (error) throw error;
+    if (cuerpo) cuerpo.innerHTML = renderFicha(data);
+  } catch (err) {
+    if (cuerpo) cuerpo.innerHTML = `<div class="sub" style="color:var(--danger)">No se pudo cargar la ficha (¿falta aplicar la migración db/060?): ${esc(err.message)}</div>`;
+  }
+}

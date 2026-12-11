@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-ficha-de-la-persona', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'contactos',
+    titulo: 'Contactos: ficha de la persona',
+    detalle: 'Tocá una fila de Contactos y se abre la ficha: sus datos (nombre, contacto, email, barrio donde vive), de dónde llegó, su estado con el historial de cambios y una línea de tiempo con todo lo que se registró de ella, de cualquier fuente. Es solo lectura. Solo la ve el rol Marketing.' },
   { id: '2026-12-11-pestana-contactos', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'contactos',
     titulo: 'Nueva pestaña: Contactos',
     detalle: 'Una fila por persona, con todos los orígenes por los que pasó (bot de WhatsApp, Instagram, listas de miembros y formularios), cuál fue el primero, su barrio, su comunidad y si sigue en algún grupo. Se puede buscar, filtrar por origen y exportar. Solo la ve el rol Marketing. Es solo una vista: no cambia la atribución ni ninguna métrica.' },
