@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-pestana-cruces', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'cruces',
+    titulo: 'Nueva pestaña: Cruces',
+    detalle: 'Muestra cuántas personas están en más de un grupo del mismo cliente (por ejemplo, Boedo y Palermo a la vez): una tabla con las personas en común entre cada par de grupos, el total de personas distintas y cuántas están en 2 o más grupos. Son solo cantidades, sin datos de personas, y no se cruza nada entre clientes. Solo la ve el rol Marketing.' },
   { id: '2026-12-11-segmentos-guardados', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'contactos',
     titulo: 'Contactos: segmentos guardados',
     detalle: 'Elegí filtros en Contactos (etapa, origen, «solo quienes siguen en un grupo» o una búsqueda), escribí un nombre y tocá «Guardar estos filtros»: queda un botón con la cantidad de personas, que aplica esa combinación con un clic. Los segmentos los ve todo el equipo de Marketing y se pueden borrar (solo se borra el atajo, no las personas).' },
