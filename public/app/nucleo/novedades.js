@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-segmentos-guardados', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'contactos',
+    titulo: 'Contactos: segmentos guardados',
+    detalle: 'Elegí filtros en Contactos (etapa, origen, «solo quienes siguen en un grupo» o una búsqueda), escribí un nombre y tocá «Guardar estos filtros»: queda un botón con la cantidad de personas, que aplica esa combinación con un clic. Los segmentos los ve todo el equipo de Marketing y se pueden borrar (solo se borra el atajo, no las personas).' },
   { id: '2026-12-11-retencion-por-mes-de-alta', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'resumen',
     titulo: 'Resumen: retención por mes de alta',
     detalle: 'Una tabla nueva en Resumen agrupa a las personas por el mes en que aparecieron por primera vez y muestra, de cada mes, cuántas entraron a un grupo, cuántas siguen en un grupo hoy (la retención), y cuántas tuvieron actividad en los últimos 30 días. Es la mirada por personas del CRR; el CRR de cada comunidad no cambia.' },
