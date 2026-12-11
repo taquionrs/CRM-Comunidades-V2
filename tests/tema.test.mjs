@@ -55,3 +55,11 @@ test("no quedan textos fijos en blanco sobre fondos de la página (usan el color
   const sueltos = css.split("\n").filter((l) => /(^|[;{ ])color:#fff/.test(l) && !/badge|sw-pista|tipFlotante|novedades-badge/.test(l));
   assert.deepEqual(sueltos, []);
 });
+
+test("etapa 2: verdes y violetas salen de variables que el tema claro oscurece", () => {
+  assert.doesNotMatch(main, /#5fd39a/i);
+  assert.match(html, /:root\{[^}]*--ok:#5fd39a; --violet:#B79CFF;/);
+  assert.match(html, /html\.tema-claro\{[^}]*--ok:#137A4B; --violet:#5B3FC4;/);
+  assert.match(html, /html\.tema-claro \.tabla-metricas \.th-gr-in\{color:color-mix\(in srgb, var\(--gc\) 55%, #000000\)\}/);
+  assert.match(html, /\.crr-flecha\.bien\{color:var\(--ok\)\}/);
+});

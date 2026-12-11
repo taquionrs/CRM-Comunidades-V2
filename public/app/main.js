@@ -998,7 +998,7 @@ function renderSemaforoCobertura(comunidades, totalConv, totalEnt, canalActivo){
 function renderRendimiento(filas, inversionTabla, filtroNombre, canalActivo){
   const boton = `<button class="btn" id="btnAnuncios" type="button" title="Consulta a Windsor ahora, para el rango de fechas elegido, el gasto, los clics y las conversaciones de cada anuncio">Traer anuncios de Meta</button>`;
   const am = state.anunciosMeta;
-  const estado = `<div class="sub" id="anunciosEstado" role="status" style="margin:6px 0 0; ${am && am.tipo === 'error' ? 'color:var(--danger)' : am && am.tipo === 'ok' ? 'color:#5fd39a' : ''}">${esc((am && am.texto) || '')}</div>`;
+  const estado = `<div class="sub" id="anunciosEstado" role="status" style="margin:6px 0 0; ${am && am.tipo === 'error' ? 'color:var(--danger)' : am && am.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((am && am.texto) || '')}</div>`;
   const cabecera = `<div class="rend-cab"><h3 style="margin:0">Rendimiento por anuncio</h3>${boton}</div>${estado}`;
   if (filas == null) return `<div class="card rendimiento">${cabecera}<div class="sub">No se pudo cargar el rendimiento por anuncio (¿está aplicada la migración db/041?). La tabla de arriba no cambia.</div></div>`;
   const g = agruparRendimiento(filas);
@@ -1172,8 +1172,8 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
       <button class="btn" id="btnMetaVivo" type="button" title="Consulta a Windsor ahora, para el rango de fechas elegido, y actualiza el gasto y las conversaciones de Meta">Traer de Meta ahora</button>
       <button class="btn" id="btnReporteSemanal" type="button" title="Descarga el reporte semanal en Excel (V + número de semana) con el período elegido, o con la última semana completa si no elegiste fechas. Los números los calcula el CRM">Reporte semanal (Excel)</button>` : ''}
     </div>
-    <div class="sub" id="metaVivoEstado" role="status" style="margin:0 0 10px; ${state.metaVivo && state.metaVivo.tipo === 'error' ? 'color:var(--danger)' : state.metaVivo && state.metaVivo.tipo === 'ok' ? 'color:#5fd39a' : ''}">${esc((state.metaVivo && state.metaVivo.texto) || '')}</div>
-    <div class="sub" id="reporteEstado" role="status" style="margin:0 0 10px; ${state.reporteSemanal && state.reporteSemanal.tipo === 'error' ? 'color:var(--danger)' : state.reporteSemanal && state.reporteSemanal.tipo === 'ok' ? 'color:#5fd39a' : ''}">${esc((state.reporteSemanal && state.reporteSemanal.texto) || '')}</div>
+    <div class="sub" id="metaVivoEstado" role="status" style="margin:0 0 10px; ${state.metaVivo && state.metaVivo.tipo === 'error' ? 'color:var(--danger)' : state.metaVivo && state.metaVivo.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((state.metaVivo && state.metaVivo.texto) || '')}</div>
+    <div class="sub" id="reporteEstado" role="status" style="margin:0 0 10px; ${state.reporteSemanal && state.reporteSemanal.tipo === 'error' ? 'color:var(--danger)' : state.reporteSemanal && state.reporteSemanal.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((state.reporteSemanal && state.reporteSemanal.texto) || '')}</div>
     <div class="card"><div class="tabla-cab"><h3 style="margin:0">Métricas por comunidad</h3><span class="tabla-botones"><button class="btn" id="btnTablaFlyer" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un PDF de una página con los números clave, el semáforo de cada comunidad y cómo leerlo, listo para mandar al cliente. Usa las fechas y la comunidad elegidas">Flyer del reporte (PDF)</button><button class="btn" id="btnTablaXlsx" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un Excel con formato profesional (etapas con color, números y monedas, semáforos, fila del total) de lo que ves en esta tabla: columnas visibles, comunidad, canal y fechas elegidos. Para elegir qué columnas salen, usá el botón Columnas">Exportar Excel</button><button class="btn" id="btnTablaCsv" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga en CSV lo que ves en esta tabla (columnas visibles, comunidad, canal y fechas elegidos), con formato para presentar a los clientes. Para elegir qué columnas salen, usá el botón Columnas">Exportar CSV</button></span></div>
       <div class="sub" id="tablaXlsxEstado" role="status" style="margin:0 0 6px"></div>
       <div class="sub">Etapas, de izquierda a derecha: Alcanzar · Intención · Control del tracking · Activación · Ingreso · Permanencia (incluye el CRR y el churn entre cargas de lista completa: Retención de miembros)</div>
@@ -1303,7 +1303,7 @@ async function descargarFlyerPdf(){
   const fc = state.flyerControl;
   if (!fc || !fc.filas.length) return;
   const estado = document.getElementById('tablaXlsxEstado'), boton = document.getElementById('btnTablaFlyer');
-  const poner = (tipo, texto) => { if (estado) { estado.textContent = texto; estado.style.color = tipo === 'error' ? 'var(--danger)' : tipo === 'ok' ? '#5fd39a' : ''; } };
+  const poner = (tipo, texto) => { if (estado) { estado.textContent = texto; estado.style.color = tipo === 'error' ? 'var(--danger)' : tipo === 'ok' ? 'var(--ok)' : ''; } };
   if (boton) boton.disabled = true;
   poner('info', 'Armando el flyer…');
   try {
@@ -1323,7 +1323,7 @@ async function descargarTablaXlsx(){
   const tc = state.tablaControl;
   if (!tc || !tc.filas.length) return;
   const estado = document.getElementById('tablaXlsxEstado'), boton = document.getElementById('btnTablaXlsx');
-  const poner = (tipo, texto) => { if (estado) { estado.textContent = texto; estado.style.color = tipo === 'error' ? 'var(--danger)' : tipo === 'ok' ? '#5fd39a' : ''; } };
+  const poner = (tipo, texto) => { if (estado) { estado.textContent = texto; estado.style.color = tipo === 'error' ? 'var(--danger)' : tipo === 'ok' ? 'var(--ok)' : ''; } };
   if (boton) boton.disabled = true;
   poner('info', 'Armando el Excel…');
   try {
@@ -1474,7 +1474,7 @@ async function descargarReporteSemanal(){
   const estado = document.getElementById('reporteEstado');
   const boton = document.getElementById('btnReporteSemanal');
   const sem = semanaReporte(hoyAR(), state.fechaDesde || '', state.fechaHasta || '');
-  const poner = (tipo, texto) => { state.reporteSemanal = { tipo, texto }; if (estado) { estado.textContent = texto; estado.style.color = tipo === 'error' ? 'var(--danger)' : tipo === 'ok' ? '#5fd39a' : ''; } };
+  const poner = (tipo, texto) => { state.reporteSemanal = { tipo, texto }; if (estado) { estado.textContent = texto; estado.style.color = tipo === 'error' ? 'var(--danger)' : tipo === 'ok' ? 'var(--ok)' : ''; } };
   if (boton) boton.disabled = true;
   poner('info', `Armando el reporte del ${fmtDia(sem.desde)} al ${fmtDia(sem.hasta)}…`);
   try {

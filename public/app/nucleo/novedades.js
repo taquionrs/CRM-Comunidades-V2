@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-tema-claro-etapa-2', fecha: '2026-12-11', tipo: 'mejora', area: 'general', marketing: false,
+    titulo: 'Tema claro: Inicio y Control más legibles',
+    detalle: 'Si probás el tema claro (Configuración), los verdes de «bien», los avisos y los títulos de grupo de la tabla de métricas ahora se leen sobre fondo blanco en Overview, Resumen y Control de comunidades. Siguen en prueba las demás pantallas.' },
   { id: '2026-12-11-tema-claro-etapa-1', fecha: '2026-12-11', tipo: 'nuevo', area: 'general', marketing: false,
     titulo: 'Podés probar el tema claro (en prueba)',
     detalle: 'En Configuración hay un interruptor «Tema claro»: marcos negros, fondo blanco y un degradé de la marca en el área donde estás. Lo estamos sumando por etapas, así que algunas pantallas todavía tienen detalles oscuros. Es solo para vos: si no lo prendés, no cambia nada.' },
