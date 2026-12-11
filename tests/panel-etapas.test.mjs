@@ -51,3 +51,18 @@ test("la ficha muestra etapa y la suma del puntaje solo si se pudo leer", () => 
   assert.ok(h.includes("Etapa y puntaje") && h.includes("14 punto(s)") && h.includes("Embajador") && h.includes("alta 1 + grupo 2 + 1 formulario(s) × 2 + 1 anotación(es) × 3 + 2 asistencia(s) × 5"));
   assert.ok(!renderFicha(f).includes("Etapa y puntaje"));
 });
+
+import { renderResumen } from "../public/app/pestanas/resumen.js";
+import { renderAcciones } from "../public/app/pestanas/acciones.js";
+
+test("Resumen muestra las personas por etapa solo si se pudieron leer", () => {
+  const R = { desde: "2026-11-01", hasta: "2026-12-10", dias: 40, contactos: 10, altas: 10, altas_anterior: null, activos_30: 5, por_origen: [], semanal: [], acumulado: [], calidad: { personas: 10 } };
+  const con = renderResumen({ ...R, etapas: { salio: 1, embajador: 0, en_riesgo: 2, participa: 1, nuevo: 1, en_grupo: 3, contacto: 2 } }, { comunidad: "", desde: "", hasta: "" });
+  assert.ok(con.includes("Personas por etapa") && con.includes("En riesgo") && con.includes("20 %") && con.includes("¿Cómo se calculan"));
+  assert.ok(!renderResumen({ ...R, etapas: null }, { comunidad: "", desde: "", hasta: "" }).includes("Personas por etapa"));
+});
+
+test("las acciones de personas se dibujan en «Para completar» con su botón", () => {
+  const h = renderAcciones([{ codigo: "personas_en_riesgo", prioridad: 2, mensaje: "3 personas siguen en un grupo pero hace 60 días o más que no tienen actividad.", boton: "Ver en Contactos", destino: "contactos_en_riesgo", comunidad_ids: null }]);
+  assert.ok(h.includes('data-accion-destino="contactos_en_riesgo"') && h.includes('data-posponer="personas_en_riesgo"') && h.includes("Ver en Contactos"));
+});

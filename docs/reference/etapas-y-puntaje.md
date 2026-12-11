@@ -24,5 +24,13 @@ Suma de lo que la persona hizo: **alta 1** · **figurar en un grupo 2** (una vez
 - **Contactos:** columnas Etapa y Puntaje, botones para filtrar por etapa y el texto «¿Cómo se calculan?». El CSV las incluye.
 - **Ficha de la persona:** sección «Etapa y puntaje» con la suma detallada.
 
+## Resumen y centro de acciones
+- **Resumen:** la tarjeta «Personas por etapa» muestra cuántas personas hay hoy en cada etapa (no depende del período).
+- **Para completar** (db/065, función `acciones_personas`, aparte de `acciones_pendientes`): tres avisos nuevos, con botón que abre Contactos ya filtrado y con «Posponer» como los demás:
+  - **En riesgo** (prioridad 2): personas que siguen en un grupo y llevan 60 días o más sin actividad.
+  - **Posibles embajadores** (prioridad 3): personas con exactamente 1 asistencia (a una de ser embajadoras).
+  - **Nuevos sin grupo** (prioridad 3): personas con alta de menos de 14 días que todavía no figuran en ningún grupo.
+  El aviso por correo de n8n no cambia: sigue usando solo `acciones_pendientes`.
+
 ## Cambiar las reglas
 Los plazos (14 y 60 días) y los puntos están en `db/064_etapas_y_puntaje.sql` y, con las mismas palabras, en `public/app/pestanas/etapas.js`. Se cambian en los dos lugares y en este documento, con una migración nueva que reemplace la función.

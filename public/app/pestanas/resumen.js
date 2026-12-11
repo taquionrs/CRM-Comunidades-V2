@@ -6,6 +6,7 @@ import { kpiGrid } from '../util/ui.js';
 import { filtroDatos, hayFiltroDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { hoyAR } from '../nucleo/periodo.js';
 import { ORIGENES } from './registro-unificado.js';
+import { ETAPAS, loadEtapas, contarEtapas, textoReglas } from './etapas.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
 
@@ -17,7 +18,9 @@ export const COLOR_ORIGEN = { 'Bot de WhatsApp': '#5b9cf5', 'Instagram': '#e879a
 export async function loadResumen(f){
   const { data, error } = await supabase.rpc('resumen_crm', { p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null });
   if (error) { console.warn('resumen_crm:', error.message); return null; }
-  return data || null;
+  // Etapas de las personas (db/064): si todavía no está aplicada, el resto del Resumen sigue igual.
+  const etapas = data ? await loadEtapas() : null;
+  return data ? { ...data, etapas: etapas ? contarEtapas(etapas) : null } : null;
 }
 
 const diaMes = iso => { const [, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}`; };
@@ -85,6 +88,12 @@ export function renderResumen(r, f){
     <div class="sub" style="margin:0 0 8px">Sobre lo marcado a mano en Encuentros (en todos los encuentros, no solo los del período). Lo que no se marcó no cuenta.</div>
     ${kpiGrid([[fmtInt(asis.asistieron) + ` de ${fmtInt(asis.marcas)}`, `Asistencias marcadas (${porcentaje(asis.asistieron, asis.marcas)} %)`], [fmtInt(asis.personas), 'Personas distintas que asistieron'], [fmtInt(asis.encuentros), 'Encuentros con asistencia marcada']])}
   </div>` : '';
+  const totalEt = r.etapas ? Object.values(r.etapas).reduce((n, v) => n + v, 0) : 0;
+  const etapas = r.etapas ? `<div class="card"><h3>Personas por etapa</h3>
+    <div class="sub" style="margin:0 0 8px">Cómo está hoy la base (no depende del período elegido). Cada persona está en una sola etapa.</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Etapa</th><th class="num">Personas</th><th class="num">%</th><th style="width:40%"></th></tr></thead><tbody>${
+      ETAPAS.map(([k, l, d]) => `<tr><td>${esc(l)}<div class="sub" style="margin:0">${esc(d)}</div></td><td class="num">${fmtInt(r.etapas[k] || 0)}</td><td class="num">${porcentaje(r.etapas[k] || 0, totalEt)} %</td><td>${barra([{ n: r.etapas[k] || 0, color: 'var(--accent)', titulo: `${l}: ${porcentaje(r.etapas[k] || 0, totalEt)} %` }], totalEt)}</td></tr>`).join('')}</tbody></table></div>
+    ${textoReglas()}</div>` : '';
   const fila = (t, n, ayuda) => `<tr><td>${esc(t)}<div class="sub" style="margin:0">${esc(ayuda)}</div></td><td class="num">${fmtInt(n)}</td><td class="num">${porcentaje(n, personas)} %</td><td>${barra([{ n, color: 'var(--accent)', titulo: `${t}: ${porcentaje(n, personas)} %` }], personas)}</td></tr>`;
   const calidad = `<div class="card"><h3>Calidad de la base</h3>
     <div class="sub" style="margin:0 0 8px">De las ${fmtInt(personas)} personas, cuántas tienen cada dato. Sirve para saber a cuántas se puede escribir y a cuántas ubicar en el mapa.</div>
@@ -96,7 +105,7 @@ export function renderResumen(r, f){
     </tbody></table></div></div>`;
   return filtros + `<div class="card"><h3>Crecimiento de la base de personas</h3>
     <div class="sub">Cuántas personas hay en el CRM, de cualquier fuente (bot, Instagram, listas de miembros y formularios), y cómo crece. Una <b>alta</b> es la primera vez que la persona apareció en alguna fuente. Es solo una vista: no cambia la atribución ni ninguna métrica. Los miembros nuevos por semana de cada grupo siguen en Overview.</div>
-    ${kpis}</div>` + porOrigen + semanal + asistencia + calidad;
+    ${kpis}</div>` + porOrigen + semanal + etapas + asistencia + calidad;
 }
 
 export function wireResumen(recargar){

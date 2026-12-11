@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 62 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 63 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **29 tablas, 4 vistas y 66 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **29 tablas, 4 vistas y 67 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -448,6 +448,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `_windsor_normalizar_json(p_filas jsonb)` | 027 | — |
 | `_windsor_registrar_entrega()` 🔒 | 018 | — |
 | `acciones_pendientes(p_cliente uuid)` 🔒 | 045 | Centro de acciones: lo que el CRM necesita que completes para sus propias métricas, con el mensaje ya escrito y a dónde lleva. Una fila por acción, por prioridad. Solo Marketing. |
+| `acciones_personas(p_cliente uuid, p_hoy date)` 🔒 | 065 | Acciones del centro de acciones que salen de las etapas de las personas (en riesgo, posibles embajadores, nuevos sin grupo). Mismas columnas que acciones_pendientes. Solo Marketing. Solo lee. |
 | `asegurar_usuario_curado()` | 001 | — |
 | `asistencia_encuentros()` 🔒 | 062 | Todas las marcas de asistencia a encuentros (página, encuentro, persona, asistió, quién y cuándo). Solo Marketing. Solo lee. |
 | `bajas_reales_comunidad(p_comunidad uuid, p_desde date, p_hasta date)` 🔒 | 021 | Cantidad de salidas registradas al cargar la lista completa del grupo. NULL hasta la segunda carga de lista completa. Solo devuelve un número. |

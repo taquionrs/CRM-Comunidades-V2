@@ -46,6 +46,10 @@ async function ejecutarAccion(destino, ids, recargar, traerMetaEnVivo){
   if (destino === 'cargar_miembros') return abrirCargaMiembros({ comunidadId: comunidadParaCarga(ids) });
   if (destino === 'consultas') return abrirConsultasWindsor();
   if (destino === 'campanas') return abrirCampanas();
+  if (destino.startsWith('contactos_')) {   // acciones de personas (db/065): se abre Contactos ya filtrado por esa etapa
+    const est = state.contactos || (state.contactos = { busqueda: '', origen: 'todos', soloGrupo: false, etapa: 'todas', pagina: 1 });
+    est.etapa = destino.slice('contactos_'.length); est.pagina = 1; state.tab = 'contactos'; return recargar();
+  }
   if (destino === 'data_cruda') { state.tab = 'crudo'; return recargar(); }
   if (destino === 'traer_meta') { state.tab = 'control'; await recargar(); return traerMetaEnVivo(); }
 }
