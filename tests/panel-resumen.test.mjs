@@ -61,3 +61,10 @@ test("en main.js la pestaña pide los datos y los cablea", () => {
   const src = readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8");
   assert.ok(src.includes("state.tab === 'resumen'") && src.includes("wireResumen(() => renderAll())"));
 });
+
+test("la asistencia a encuentros aparece en Resumen solo si hay marcas", () => {
+  const con = renderResumen({ ...R, asistencia: { marcas: 10, asistieron: 7, personas: 6, encuentros: 3 } }, F);
+  assert.ok(con.includes("Asistencia a encuentros") && con.includes("7 de 10") && con.includes("(70 %)") && con.includes("Personas distintas que asistieron"));
+  assert.ok(!renderResumen({ ...R, asistencia: { marcas: 0, asistieron: 0, personas: 0, encuentros: 0 } }, F).includes("Asistencia a encuentros"));
+  assert.ok(!renderResumen(R, F).includes("Asistencia a encuentros"));   // sin db/063 no hay clave: no se dibuja
+});

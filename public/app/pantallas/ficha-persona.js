@@ -1,5 +1,5 @@
 // Ficha de la persona (se abre desde Contactos): sus datos, de dónde llegó, línea de tiempo de todos sus registros y su estado.
-// Lee ficha_persona (db/060). Solo lee: no se edita nada desde acá. Dato personal: solo rol Marketing. Sin consentimientos todavía.
+// Lee ficha_persona (db/060; encuentros desde db/063). Solo lee: no se edita nada desde acá. Dato personal: solo rol Marketing. Sin consentimientos todavía.
 // Módulo nativo: no importa main.js.
 import { esc, fmtInt, fmtFecha, haceCuanto } from '../util/formato.js';
 import { canalPill } from '../util/canal.js';
@@ -41,7 +41,14 @@ export function renderFicha(f){
         linea.map(x => `<tr><td class="mono" style="white-space:nowrap">${fmtFecha(x.fecha)}</td><td>${pillOrigen(x.origen)}</td><td>${x.comunidad ? esc(x.comunidad) : vacio}</td><td>${esc(x.detalle || '')}</td></tr>`).join('')
         || '<tr class="empty-row"><td colspan="4">Sin registros.</td></tr>'}</tbody></table></div>
     </div>`;
-  return datos + llegada + estado + tiempo;
+  const enc = Array.isArray(f.encuentros) ? f.encuentros : [];
+  const encuentros = `<div class="card"><h3>Encuentros</h3>
+      <div class="sub" style="margin:0 0 8px">Asistencia que se marcó a mano en la pestaña Encuentros. Si no figura un encuentro, todavía no se marcó (no quiere decir que faltó).</div>
+      ${enc.length ? `<div class="tbl-wrap"><table><thead><tr><th>Encuentro</th><th>Fecha</th><th>Barrio</th><th>¿Asistió?</th></tr></thead><tbody>${
+        enc.map(e => `<tr><td>${esc(e.titulo || 'Encuentro')}</td><td class="mono">${esc(String(e.fecha || '').slice(0, 10).split('-').reverse().join('/'))}</td><td>${e.barrio ? esc(e.barrio) : vacio}</td><td>${e.asistio ? '<span class="pill">Sí</span>' : '<span class="pill">No</span>'}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="sub" style="margin:0">Sin asistencia marcada.</div>'}
+    </div>`;
+  return datos + llegada + estado + encuentros + tiempo;
 }
 
 export function cerrarFicha(){

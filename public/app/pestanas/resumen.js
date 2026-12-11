@@ -80,6 +80,11 @@ export function renderResumen(r, f){
       || '<tr class="empty-row"><td colspan="4">Sin semanas en el período.</td></tr>'}</tbody></table></div>
     <div class="sub" style="margin:10px 0 0">Crecimiento de la base: de ${fmtInt((semanas[0] || {}).acumulado ?? 0)} a ${fmtInt((semanas[semanas.length - 1] || {}).acumulado ?? 0)} personas en estas semanas. ${barra([{ n: (semanas[semanas.length - 1] || {}).acumulado || 0, color: 'var(--accent)', titulo: 'Personas en la base' }], maxAcum)}</div>
   </div>`;
+  const asis = r.asistencia;
+  const asistencia = asis && asis.marcas > 0 ? `<div class="card"><h3>Asistencia a encuentros</h3>
+    <div class="sub" style="margin:0 0 8px">Sobre lo marcado a mano en Encuentros (en todos los encuentros, no solo los del período). Lo que no se marcó no cuenta.</div>
+    ${kpiGrid([[fmtInt(asis.asistieron) + ` de ${fmtInt(asis.marcas)}`, `Asistencias marcadas (${porcentaje(asis.asistieron, asis.marcas)} %)`], [fmtInt(asis.personas), 'Personas distintas que asistieron'], [fmtInt(asis.encuentros), 'Encuentros con asistencia marcada']])}
+  </div>` : '';
   const fila = (t, n, ayuda) => `<tr><td>${esc(t)}<div class="sub" style="margin:0">${esc(ayuda)}</div></td><td class="num">${fmtInt(n)}</td><td class="num">${porcentaje(n, personas)} %</td><td>${barra([{ n, color: 'var(--accent)', titulo: `${t}: ${porcentaje(n, personas)} %` }], personas)}</td></tr>`;
   const calidad = `<div class="card"><h3>Calidad de la base</h3>
     <div class="sub" style="margin:0 0 8px">De las ${fmtInt(personas)} personas, cuántas tienen cada dato. Sirve para saber a cuántas se puede escribir y a cuántas ubicar en el mapa.</div>
@@ -91,7 +96,7 @@ export function renderResumen(r, f){
     </tbody></table></div></div>`;
   return filtros + `<div class="card"><h3>Crecimiento de la base de personas</h3>
     <div class="sub">Cuántas personas hay en el CRM, de cualquier fuente (bot, Instagram, listas de miembros y formularios), y cómo crece. Una <b>alta</b> es la primera vez que la persona apareció en alguna fuente. Es solo una vista: no cambia la atribución ni ninguna métrica. Los miembros nuevos por semana de cada grupo siguen en Overview.</div>
-    ${kpis}</div>` + porOrigen + semanal + calidad;
+    ${kpis}</div>` + porOrigen + semanal + asistencia + calidad;
 }
 
 export function wireResumen(recargar){

@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-asistencia-en-ficha-y-resumen', fecha: '2026-12-11', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'resumen',
+    titulo: 'La asistencia a encuentros, en la ficha y en Resumen',
+    detalle: 'En la ficha de cada persona hay una sección nueva «Encuentros» con los encuentros donde se marcó si asistió o no. En Resumen aparece «Asistencia a encuentros»: cuántas asistencias se marcaron, cuántas personas distintas asistieron y en cuántos encuentros se marcó. Lo que no se marcó no cuenta como falta.' },
   { id: '2026-12-11-asistencia-a-encuentros', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'encuentros',
     titulo: 'Encuentros: marcar quién asistió',
     detalle: 'En la lista de anotados de cada encuentro hay una columna nueva «¿Asistió?» con los botones Sí y No (tocar de nuevo el que está elegido borra la marca). Cada encuentro muestra cuántos de los marcados asistieron, y arriba aparece el porcentaje de asistencia total. Queda guardado quién marcó y cuándo. Solo lo ve el rol Marketing.' },
