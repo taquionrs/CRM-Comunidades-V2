@@ -22,6 +22,7 @@ import { renderUsuarios, wireUsuarios } from './pestanas/usuarios.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
 import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
+import { loadResumen, renderResumen, wireResumen } from './pestanas/resumen.js';
 import { loadContactos, renderContactos, wireContactos } from './pestanas/contactos.js';
 import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
@@ -1557,6 +1558,10 @@ async function renderAll(opts = {}){
       const [lista, comunidades] = await Promise.all([loadBaseLimpia(filtroDatos()), loadComunidadesPerformance()]);
       content.innerHTML = renderBaseLimpia(lista.filas, comunidades, state.baseLimpiaFiltro, lista.total, filtroDatos());
       wireBaseLimpia(() => renderAll());
+
+    } else if (state.tab === 'resumen') {
+      content.innerHTML = renderResumen(await loadResumen(filtroDatos()), filtroDatos());
+      wireResumen(() => renderAll());
 
     } else if (state.tab === 'contactos') {
       state.contactos = state.contactos || { busqueda: '', origen: 'todos', soloGrupo: false, pagina: 1 };
