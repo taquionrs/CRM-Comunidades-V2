@@ -6,6 +6,7 @@ import { kpiGrid } from '../util/ui.js';
 import { filtroDatos, hayFiltroDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { hoyAR } from '../nucleo/periodo.js';
 import { ORIGENES } from './registro-unificado.js';
+import { loadResumenIntereses, renderTarjetaIntereses } from './intereses.js';
 import { ETAPAS, loadEtapas, contarEtapas, textoReglas } from './etapas.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
@@ -23,7 +24,9 @@ export async function loadResumen(f){
   // Retención por mes de alta (db/066): igual, si falta, el resto sigue.
   const ret = data ? await supabase.rpc('retencion_por_alta', { p_cliente: state.clienteId }) : null;
   if (ret && ret.error) console.warn('retencion_por_alta:', ret.error.message);
-  return data ? { ...data, etapas: etapas ? contarEtapas(etapas) : null, retencion: ret && !ret.error ? ret.data || [] : null } : null;
+  // Intereses (db/070): igual, si falta, el resto sigue.
+  const intereses = data ? await loadResumenIntereses() : null;
+  return data ? { ...data, etapas: etapas ? contarEtapas(etapas) : null, retencion: ret && !ret.error ? ret.data || [] : null, intereses } : null;
 }
 
 const diaMes = iso => { const [, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}`; };
@@ -114,7 +117,7 @@ export function renderResumen(r, f){
     </tbody></table></div></div>`;
   return filtros + `<div class="card"><h3>Crecimiento de la base de personas</h3>
     <div class="sub">Cuántas personas hay en el CRM, de cualquier fuente (bot, Instagram, listas de miembros y formularios), y cómo crece. Una <b>alta</b> es la primera vez que la persona apareció en alguna fuente. Es solo una vista: no cambia la atribución ni ninguna métrica. Los miembros nuevos por semana de cada grupo siguen en Overview.</div>
-    ${kpis}</div>` + porOrigen + semanal + etapas + retencion + asistencia + calidad;
+    ${kpis}</div>` + porOrigen + semanal + etapas + retencion + asistencia + renderTarjetaIntereses(r.intereses, personas) + calidad;
 }
 
 export function wireResumen(recargar){

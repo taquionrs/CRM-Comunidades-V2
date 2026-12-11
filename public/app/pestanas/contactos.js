@@ -8,6 +8,7 @@ import { canalPill } from '../util/canal.js';
 import { renderFiltrosDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { pillOrigen, ORIGENES } from './registro-unificado.js';
 import { abrirFicha } from '../pantallas/ficha-persona.js';
+import { loadIntereses, unirIntereses, textoIntereses } from './intereses.js';
 import { renderSegmentos, loadSegmentos, guardarSegmento, borrarSegmento, aplicarSegmento, filtrosDe, hayFiltros } from './segmentos.js';
 import { ETAPAS, etiquetaEtapa, pillEtapa, loadEtapas, unirEtapas, contarEtapas, textoReglas } from './etapas.js';
 import { supabase } from '../datos/cliente.js';
@@ -26,7 +27,8 @@ export async function loadContactos(f){
   const lista = Array.isArray(data) ? data : [];
   const etapas = await loadEtapas();
   state.segmentos = await loadSegmentos();   // null si falta db/067: la lista sigue igual, sin segmentos
-  return etapas ? unirEtapas(lista, etapas) : lista;
+  const conEtapas = etapas ? unirEtapas(lista, etapas) : lista;
+  return unirIntereses(conEtapas, await loadIntereses());   // sin db/070 queda igual, sin la columna Intereses
 }
 
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -37,7 +39,7 @@ export function filtrarContactos(filas, { busqueda = '', origen = 'todos', soloG
     (origen === 'todos' || (c.origenes || []).includes(origen)) &&
     (!soloGrupo || (c.en_grupo || []).length > 0) &&
     (etapa === 'todas' || c.etapa === etapa) &&
-    (!q || norm([c.nombre, c.email, c.telefono, c.barrio_vive, c.comunidad_atribuida].join(' ')).includes(q)));
+    (!q || norm([c.nombre, c.email, c.telefono, c.barrio_vive, textoIntereses(c), c.comunidad_atribuida].join(' ')).includes(q)));
 }
 export function resumenContactos(filas){
   const l = Array.isArray(filas) ? filas : [];
@@ -55,12 +57,14 @@ const vacio = '<span style="opacity:.6">—</span>';
 export function renderListaContactos(filas, est){
   const vis = filtrarContactos(filas, est);
   const conEtapas = (Array.isArray(filas) ? filas : []).some(c => c.etapa);
+  const conIntereses = (Array.isArray(filas) ? filas : []).some(c => (c.intereses || []).length);
   const paginas = Math.max(1, Math.ceil(vis.length / POR_PAGINA));
   const pagina = Math.min(Math.max(1, est.pagina || 1), paginas);
   const cuerpo = vis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map(c => `<tr data-cont-ficha="${esc(c.persona_clave)}" style="cursor:pointer" title="Abrir la ficha">
       <td>${esc(c.nombre || '') || '<span style="opacity:.6">Sin nombre</span>'}<div class="sub mono" style="margin:0">${canalPill(c.telefono)} ${esc(c.telefono || '')}</div></td>
       <td>${c.email ? esc(c.email) : vacio}</td>
       <td>${c.barrio_vive ? esc(c.barrio_vive) : vacio}</td>
+      ${conIntereses ? `<td>${(c.intereses || []).length ? esc(textoIntereses(c)) : vacio}</td>` : ''}
       <td>${(c.origenes || []).map(pillOrigen).join(' ')}<div class="sub" style="margin:0">Primero: ${esc(c.primer_origen || '')}</div></td>
       ${conEtapas ? `<td>${c.etapa ? pillEtapa(c.etapa) : vacio}</td><td class="num">${c.puntaje ?? '—'}</td>` : ''}
       <td>${c.comunidad_atribuida ? esc(c.comunidad_atribuida) : vacio}</td>
@@ -68,8 +72,8 @@ export function renderListaContactos(filas, est){
       <td class="mono" style="white-space:nowrap">${fmtFecha(c.primera_fecha)}</td>
       <td class="mono" style="white-space:nowrap">${fmtFecha(c.ultima_fecha)}</td>
       <td class="num">${fmtInt(c.registros)}</td>
-    </tr>`).join('') || `<tr class="empty-row"><td colspan="11">${filas.length ? 'Nadie coincide con la búsqueda.' : 'Sin personas en el período elegido.'}</td></tr>`;
-  return `<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Email</th><th>Barrio donde vive</th><th>Orígenes</th>${conEtapas ? '<th>Etapa</th><th class="num">Puntaje</th>' : ''}<th>Comunidad atribuida</th><th>Sigue en el grupo</th><th>Primera actividad</th><th>Última actividad</th><th class="num">Registros</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
+    </tr>`).join('') || `<tr class="empty-row"><td colspan="12">${filas.length ? 'Nadie coincide con la búsqueda.' : 'Sin personas en el período elegido.'}</td></tr>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Email</th><th>Barrio donde vive</th>${conIntereses ? '<th>Intereses</th>' : ''}<th>Orígenes</th>${conEtapas ? '<th>Etapa</th><th class="num">Puntaje</th>' : ''}<th>Comunidad atribuida</th><th>Sigue en el grupo</th><th>Primera actividad</th><th>Última actividad</th><th class="num">Registros</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; color:var(--text-muted)">
       <span>${fmtInt(vis.length)} persona(s) — página ${pagina} de ${paginas}</span>
       <div style="display:flex; gap:6px">
@@ -112,9 +116,9 @@ export function renderContactos(filas, comunidades, f, est){
 }
 
 export function csvContactos(filas, sep = ';'){
-  const cab = ['nombre', 'telefono', 'email', 'barrio_donde_vive', 'origenes', 'primer_origen', 'etapa', 'puntaje', 'comunidad_atribuida', 'sigue_en_grupo', 'primera_actividad_ar', 'ultima_actividad_ar', 'registros'];
+  const cab = ['nombre', 'telefono', 'email', 'barrio_donde_vive', 'intereses', 'origenes', 'primer_origen', 'etapa', 'puntaje', 'comunidad_atribuida', 'sigue_en_grupo', 'primera_actividad_ar', 'ultima_actividad_ar', 'registros'];
   const lineas = filas.map(c => [
-    celdaCsv(c.nombre), celdaContacto(c.telefono), celdaCsv(c.email), celdaCsv(c.barrio_vive), celdaCsv((c.origenes || []).join(' | ')), celdaCsv(c.primer_origen), celdaCsv(c.etapa ? etiquetaEtapa(c.etapa) : ''), celdaCsv(c.puntaje),
+    celdaCsv(c.nombre), celdaContacto(c.telefono), celdaCsv(c.email), celdaCsv(c.barrio_vive), celdaCsv((c.intereses || []).join(' | ')), celdaCsv((c.origenes || []).join(' | ')), celdaCsv(c.primer_origen), celdaCsv(c.etapa ? etiquetaEtapa(c.etapa) : ''), celdaCsv(c.puntaje),
     celdaCsv(c.comunidad_atribuida), celdaCsv((c.en_grupo || []).join(' | ')), celdaCsv(fechaAr(c.primera_fecha)), celdaCsv(fechaAr(c.ultima_fecha)), celdaCsv(c.registros),
   ].join(sep));
   return [cab.map(celdaCsv).join(sep), ...lineas].join('\r\n') + '\r\n';

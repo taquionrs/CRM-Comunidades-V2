@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-intereses', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'resumen',
+    titulo: 'Intereses de las personas (base lista)',
+    detalle: 'El CRM ya puede guardar y mostrar lo que le gusta hacer a cada persona (música, gastronomía, plazas y paseos…). Aparece en Resumen («Intereses») y como columna en Contactos apenas alguien los declare. Ningún formulario lo pide todavía: el campo «Intereses» (opcional) se agrega a mano desde el editor de formularios cuando se quiera.' },
   { id: '2026-12-11-pestana-mapa', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'mapa',
     titulo: 'Nueva pestaña: Mapa',
     detalle: 'Dibuja los grupos del cliente sobre el mapa de la Ciudad: cada grupo es un barrio y se pinta de un color. Al pasar el mouse por una zona se ve cuántos integrantes tiene, cuántos están también en otro grupo y cómo se reparten por etapa. Son solo cantidades, sin nombres ni teléfonos. Solo la ve el rol Marketing.' },
