@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 65 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 66 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **30 tablas, 4 vistas y 71 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **30 tablas, 4 vistas y 72 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -474,6 +474,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `contactos_unificados(p_cliente uuid, p_desde date, p_hasta date, p_limite integer)` 🔒 | 059 | Una fila por persona (clave = últimos 10 dígitos del teléfono, o ig:<id>) con todos los orígenes por los que pasó, el primero, primera/última actividad, comunidad atribuida y grupos en los que sigue. Nombre/email/barrio de usuario_curado. Solo Marketing. Solo lee: no cambia atribución ni métricas. |
 | `crr_por_carga(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 043 | CRR = (miembros al final − nuevos) ÷ miembros al inicio × 100, entre dos cargas de lista completa de cada comunidad. Churn = 100 − CRR. Solo conteos. |
 | `crr_por_carga_con_inversion(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 046 | CRR por intervalo entre cargas de lista completa (db/043) más la inversión de Meta del intervalo, para el costo por miembro neto. La inversión (plata) solo la ve Marketing; para el resto es null. |
+| `cruces_grupos(p_cliente uuid)` 🔒 | 068 | Cruces entre los grupos de un cliente, solo cantidades: integrantes actuales de cada grupo, personas que están en cada par de grupos, personas distintas y personas en 2 o más grupos. Solo Marketing. Solo lee. |
 | `datos_comunidad_planilla(p_comunidad uuid)` 🔒 | 030 | Para n8n: nombre de la comunidad y del cliente de un evento. Exige el encabezado x-crm-secret (o webhook-crm-secret), igual que registrar_envio_planilla. |
 | `desglose_campanas(p_cliente uuid, p_desde date, p_hasta date, p_comunidad uuid)` | 029 | Desglose por medio, campaña y conjunto de las campañas que cuentan. Incluye clics e impresiones del enlace (solo días con dato) para el CTR del enlace. Solo Marketing. |
 | `encuentros_publicados()` 🔒 | 056 | Encuentros publicados por página (clave __encuentros de la última versión de landings.content_versions). Solo lee. Solo Marketing. |
