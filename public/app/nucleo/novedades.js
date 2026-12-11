@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-celular', fecha: '2026-12-11', tipo: 'mejora', area: 'datos', marketing: false, ruta: 'overview',
+    titulo: 'El CRM se adapta mejor al celular',
+    detalle: 'En pantallas chicas el menú pasa arriba y se desliza de costado, el contenido ocupa todo el ancho, los números se ordenan de a dos, las tablas se desplazan con el dedo y los botones y campos son más cómodos de tocar. Se ajustó pensando en Overview y Resumen; si algo se ve mal en tu teléfono, avisá qué pantalla y desde qué teléfono.' },
   { id: '2026-12-11-crudo-paginado', fecha: '2026-12-11', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'crudo',
     titulo: 'Data_Cruda: ahora se ve por páginas',
     detalle: 'El registro de eventos de ManyChat se muestra de a 50 filas (se puede elegir 25, 50 o 100) con botones para ir a la página anterior o siguiente. Así la pantalla abre más liviana. Los totales de los botones («Todos», «Aceptados»…) y la exportación a CSV siguen incluyendo todos los eventos.' },
