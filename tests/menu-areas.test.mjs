@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { AREAS, areaDe, agruparMenu, migasDe, areasAbiertas } from "../public/app/nucleo/areas.js";
+import { AREAS, areaDe, agruparMenu, migasDe } from "../public/app/nucleo/areas.js";
 import { TABS } from "../public/app/nucleo/tabs.js";
 
 test("toda pestaña del CRM (y Usuarios, Configuración) está en exactamente un área", () => {
@@ -21,18 +21,22 @@ test("agrupar respeta el orden de la persona, omite áreas vacías y no pierde p
   assert.deepEqual(agruparMenu([]), []);
   assert.deepEqual(agruparMenu(null), []);
 });
-test("migas de pan y áreas abiertas", () => {
+test("migas de pan y descripción de cada área", () => {
   assert.equal(migasDe("contactos", "Contactos"), "Personas › Contactos");
   assert.equal(migasDe("configuracion", "Configuración"), "Datos y ajustes › Configuración");
-  assert.deepEqual([...areasAbiertas(["personas"], "mapa")].sort(), ["comunidades", "personas"]);
-  assert.deepEqual([...areasAbiertas(null, "overview")], ["inicio"]);
+  for (const a of AREAS) assert.ok(a.sub && a.sub.length > 10, a.key);
 });
-test("main.js y index.html usan el menú por áreas y el celular lo aplana", () => {
+test("main.js y index.html usan la barra superior de áreas con el lateral del área, y el celular lo aplana", () => {
   const main = fs.readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8");
   const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(main, /agruparMenu\(tabsEnMenu\(\)\)/);
   assert.match(main, /hMigas/);
   assert.match(html, /id="hMigas"/);
-  assert.match(html, /\.nav-area-b\.cerrada\{display:none\}/);
-  assert.match(html, /\.nav-area, \.nav-area-b, \.nav-area-b\.cerrada\{display:contents\}/);
+  assert.match(main, /topAreas/);
+  assert.match(main, /areaTitulo/);
+  assert.match(main, /clienteMarca/);
+  assert.match(html, /id="topAreas"/);
+  assert.match(html, /\.nav-area:not\(\.activa\)\{display:none\}/);
+  assert.match(html, /\.nav-area, \.nav-area:not\(\.activa\)\{display:contents\}/);
+  assert.match(html, /id="selCliente"/);
 });

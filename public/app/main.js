@@ -34,7 +34,7 @@ import { renderMiembrosSemanales } from './pestanas/miembros-semanales.js';
 import { state } from './nucleo/estado.js';
 import { TABS, TAB_SUB, tabValida, tituloDeTab } from './nucleo/tabs.js';
 import { esMarketingDe, esAdminDe, tabsVisiblesDe, ROL_LABEL, TABS_SOLO_MARKETING } from './nucleo/roles.js';
-import { agruparMenu, areasAbiertas, migasDe } from './nucleo/areas.js';
+import { agruparMenu, areaDe, migasDe } from './nucleo/areas.js';
 import { leerMenuGuardado, guardarMenuGuardado, ordenarClaves, moverClave, menuNormalizado, tabsDelMenu, menuIgual, renderMenuConfig } from './nucleo/menu.js';
 
 
@@ -160,18 +160,18 @@ function renderSelectorCliente(){
 
 function renderNav(){
   const nav = document.getElementById('nav');
-  // Menú en áreas (Opción A): cada área se abre y se cierra; la de la pantalla actual siempre está abierta.
-  const abiertas = areasAbiertas(state.areasAbiertas, state.tab);
-  nav.innerHTML = agruparMenu(tabsEnMenu()).map(a => {
-    const abierta = abiertas.has(a.key);
-    return `<div class="nav-area"><button type="button" class="nav-area-h" data-a="${a.key}" aria-expanded="${abierta}"><span>${a.label}</span><span class="nav-area-flecha" aria-hidden="true">${abierta ? '▾' : '▸'}</span></button>`
-      + `<div class="nav-area-b${abierta ? '' : ' cerrada'}">${a.tabs.map(t => `<button class="nav-item ${state.tab===t.key?'active':''}" data-t="${t.key}">${t.label}</button>`).join('')}</div></div>`;
-  }).join('');
-  nav.querySelectorAll('.nav-area-h').forEach(h => h.onclick = () => {
-    const k = h.dataset.a, s = new Set(state.areasAbiertas || []);
-    if (s.has(k)) s.delete(k); else s.add(k);
-    state.areasAbiertas = [...s]; renderNav();
+  // Opción F: las áreas van en la barra superior y el lateral muestra solo las pantallas del área elegida (en el celular se ven todas, en una fila).
+  const grupos = agruparMenu(tabsEnMenu()), activa = areaDe(state.tab);
+  const top = document.getElementById('topAreas');
+  top.innerHTML = grupos.map(a => `<button type="button" class="top-area${a.key===activa.key?' activa':''}" data-a="${a.key}" ${a.key===activa.key?'aria-current="page"':''}>${a.label}</button>`).join('');
+  top.querySelectorAll('.top-area').forEach(b => b.onclick = () => {
+    const g = grupos.find(x => x.key === b.dataset.a);
+    if (g && g.tabs[0]) { state.tab = g.tabs[0].key; renderAll(); }
   });
+  document.getElementById('areaTitulo').innerHTML = `<b>${esc(activa.label)}</b><div class="sub">${esc(activa.sub || '')}</div>`;
+  const selC = document.getElementById('selCliente'), opcion = selC && selC.selectedOptions && selC.selectedOptions[0];
+  document.getElementById('clienteMarca').textContent = opcion ? opcion.textContent : '';
+  nav.innerHTML = grupos.map(a => `<div class="nav-area${a.key===activa.key?' activa':''}">${a.tabs.map(t => `<button class="nav-item ${state.tab===t.key?'active':''}" data-t="${t.key}">${t.label}</button>`).join('')}</div>`).join('');
   const fijo = document.getElementById('navFijo');
   fijo.innerHTML = `<button class="nav-item ${state.tab==='configuracion'?'active':''}" data-t="configuracion">⚙ Configuración</button>`;
   [...nav.querySelectorAll('.nav-item'), ...fijo.querySelectorAll('.nav-item')].forEach(btn => btn.onclick = () => { state.tab = btn.dataset.t; renderAll(); });
