@@ -35,6 +35,7 @@ import { state } from './nucleo/estado.js';
 import { TABS, TAB_SUB, tabValida, tituloDeTab } from './nucleo/tabs.js';
 import { esMarketingDe, esAdminDe, tabsVisiblesDe, ROL_LABEL, TABS_SOLO_MARKETING } from './nucleo/roles.js';
 import { agruparMenu, areaDe, migasDe } from './nucleo/areas.js';
+import { leerTema, guardarTema, aplicarTema, renderTemaConfig } from './nucleo/tema.js';
 import { leerMenuGuardado, guardarMenuGuardado, ordenarClaves, moverClave, menuNormalizado, tabsDelMenu, menuIgual, renderMenuConfig } from './nucleo/menu.js';
 
 
@@ -47,12 +48,22 @@ function tabsVisibles(){ return tabsVisiblesDe(TABS, state.acceso); }
 /* ROLES:FIN */
 // Pestañas que van al menú de ESTA persona: las de su rol, en su orden y sin las que apagó.
 const tabsEnMenu = () => tabsDelMenu(tabsVisibles(), leerMenuGuardado());
+function wireTema(){
+  const sw = document.getElementById('temaClaro');
+  if (!sw) return;
+  sw.onchange = () => {
+    const t = sw.checked ? 'claro' : 'oscuro', ok = guardarTema(t);
+    aplicarTema(t);
+    document.getElementById('temaEstado').textContent = (sw.checked ? 'Prendido.' : 'Apagado: se ve el tema oscuro de siempre.') + (ok ? '' : ' (Este navegador no deja guardar: vale hasta cerrar la pestaña.)');
+  };
+}
 function wireMenuConfig(){
   const tabs = tabsVisibles();
   const borrador = () => state.menuBorrador || menuNormalizado(tabs, leerMenuGuardado());
   const redibujar = (foco, mensaje) => {
-    document.getElementById('content').innerHTML = renderMenuConfig(tabs, borrador(), leerMenuGuardado(), TAB_SUB, { mensaje });
+    document.getElementById('content').innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabs, borrador(), leerMenuGuardado(), TAB_SUB, { mensaje });
     wireMenuConfig();
+    wireTema();
     if (foco) { const el = document.querySelector(`[data-mc-foco="${foco}"]`); if (el && !el.disabled) el.focus(); }
   };
   const c = document.getElementById('content');
@@ -1509,8 +1520,9 @@ async function renderAll(opts = {}){
   content.innerHTML = '<div class="card"><h3>Cargando…</h3></div>';
 
   if (state.tab === 'configuracion') {
-    content.innerHTML = renderMenuConfig(tabsVisibles(), state.menuBorrador || leerMenuGuardado(), leerMenuGuardado(), TAB_SUB);
+    content.innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabsVisibles(), state.menuBorrador || leerMenuGuardado(), leerMenuGuardado(), TAB_SUB);
     wireMenuConfig();
+    wireTema();
     return;
   }
 

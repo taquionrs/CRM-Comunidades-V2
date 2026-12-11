@@ -1,0 +1,57 @@
+// Tema claro (etapa 1): preferencia guardada, interruptor en Configuración y reglas de color. Correr: npm test
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import * as tema from "../public/app/nucleo/tema.js";
+
+const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const main = fs.readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8");
+const conStorage = (storage, fn) => { const antes = globalThis.localStorage; if (storage === undefined) delete globalThis.localStorage; else globalThis.localStorage = storage; tema.olvidarTemaEnMemoria(); try { return fn(); } finally { if (antes === undefined) delete globalThis.localStorage; else globalThis.localStorage = antes; } };
+const memStorage = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
+
+test("sin nada guardado el tema es el oscuro de siempre; guardar y leer funciona", () => {
+  const s = memStorage();
+  conStorage(s, () => {
+    assert.equal(tema.leerTema(), "oscuro");
+    assert.equal(tema.guardarTema("claro"), true);
+    assert.equal(tema.leerTema(), "claro");
+    tema.guardarTema("cualquier cosa");
+    assert.equal(tema.leerTema(), "oscuro");
+  });
+  assert.equal(s.getItem(tema.CLAVE_TEMA), "oscuro");
+});
+test("si el navegador no deja guardar, la preferencia vale hasta cerrar la pestaña", () => {
+  const roto = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); } };
+  conStorage(roto, () => { assert.equal(tema.leerTema(), "oscuro"); assert.equal(tema.guardarTema("claro"), false); assert.equal(tema.leerTema(), "claro"); });
+  conStorage(undefined, () => assert.equal(tema.leerTema(), "oscuro"));
+});
+test("aplicar el tema marca el documento", () => {
+  const doc = { documentElement: { classList: { _s: new Set(), toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); }, contains(c) { return this._s.has(c); } } } };
+  tema.aplicarTema("claro", doc); assert.ok(doc.documentElement.classList.contains("tema-claro"));
+  tema.aplicarTema("oscuro", doc); assert.ok(!doc.documentElement.classList.contains("tema-claro"));
+});
+test("la tarjeta de Configuración refleja el estado", () => {
+  assert.match(tema.renderTemaConfig("claro"), /id="temaClaro"[^>]* checked/);
+  assert.doesNotMatch(tema.renderTemaConfig("oscuro"), /id="temaClaro"[^>]* checked/);
+  assert.match(tema.renderTemaConfig("oscuro"), /En prueba/);
+});
+test("Configuración muestra el tema y no lo pierde al editar el menú; el claro se aplica sin parpadeo", () => {
+  assert.equal((main.match(/renderTemaConfig\(leerTema\(\)\)/g) || []).length, 2);
+  assert.equal((main.match(/wireTema\(\);/g) || []).length, 2);
+  assert.match(html, /<script>try\{if\(localStorage\.getItem\('crm_v2_tema'\)==='claro'\)document\.documentElement\.classList\.add\('tema-claro'\)\}catch\(e\)\{\}<\/script>/);
+});
+test("reglas del tema claro: lienzo blanco, marcos negros y degradé en el área activa", () => {
+  assert.match(html, /html\.tema-claro\{[^}]*--bg:#FFFFFF[^}]*--accent:#0026FF/);
+  assert.match(html, /html\.tema-claro \.topbar, html\.tema-claro \.sidebar\{[^}]*--text-strong:#FFFFFF/);
+  assert.match(html, /html\.tema-claro \.top-area\.activa\{background:linear-gradient\(90deg,#FF00B8,#FFA900\); color:#000000\}/);
+  assert.match(html, /html\.tema-claro \.sidebar\{background:#141414/);
+});
+test("el tema oscuro sigue igual: los valores de siempre en :root", () => {
+  assert.match(html, /:root\{\s*--bg:#0B0D12; --panel:#12151C;/);
+  assert.match(html, /--text-strong:#FFFFFF; --text-body:#C7CBD4;/);
+});
+test("no quedan textos fijos en blanco sobre fondos de la página (usan el color de texto del tema)", () => {
+  const css = html.slice(0, html.indexOf("</style>"));
+  const sueltos = css.split("\n").filter((l) => /(^|[;{ ])color:#fff/.test(l) && !/badge|sw-pista|tipFlotante|novedades-badge/.test(l));
+  assert.deepEqual(sueltos, []);
+});
