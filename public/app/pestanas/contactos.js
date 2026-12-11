@@ -7,6 +7,7 @@ import { celdaCsv, celdaContacto } from '../util/csv.js';
 import { canalPill } from '../util/canal.js';
 import { renderFiltrosDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { pillOrigen, ORIGENES } from './registro-unificado.js';
+import { abrirFicha } from '../pantallas/ficha-persona.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
 
@@ -48,7 +49,7 @@ export function renderListaContactos(filas, est){
   const vis = filtrarContactos(filas, est);
   const paginas = Math.max(1, Math.ceil(vis.length / POR_PAGINA));
   const pagina = Math.min(Math.max(1, est.pagina || 1), paginas);
-  const cuerpo = vis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map(c => `<tr>
+  const cuerpo = vis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map(c => `<tr data-cont-ficha="${esc(c.persona_clave)}" style="cursor:pointer" title="Abrir la ficha">
       <td>${esc(c.nombre || '') || '<span style="opacity:.6">Sin nombre</span>'}<div class="sub mono" style="margin:0">${canalPill(c.telefono)} ${esc(c.telefono || '')}</div></td>
       <td>${c.email ? esc(c.email) : vacio}</td>
       <td>${c.barrio_vive ? esc(c.barrio_vive) : vacio}</td>
@@ -76,7 +77,7 @@ export function renderContactos(filas, comunidades, f, est){
   const chips = [['todos', 'Todos', r.personas], ...ORIGENES.map(([k]) => [k, k, r.porOrigen[k]])]
     .map(([k, label, n]) => `<button class="btn${est.origen === k ? ' btn-on' : ''}" type="button" data-cont-origen="${esc(k)}">${esc(label)} (${fmtInt(n)})</button>`).join('');
   return filtros + `<div class="card"><h3>Contactos</h3>
-    <div class="sub">Una fila por persona, con todos los orígenes por los que pasó y cuál fue el primero. Las personas se unen por los últimos 10 dígitos del teléfono (las de Instagram quedan aparte hasta que dejen uno). Es solo una vista: no cambia la atribución ni ninguna métrica. El barrio es <b>donde vive</b> la persona (lo que declaró en un formulario); no es la comunidad de la campaña.</div>
+    <div class="sub">Una fila por persona, con todos los orígenes por los que pasó y cuál fue el primero. <b>Tocá una fila para abrir su ficha.</b> Las personas se unen por los últimos 10 dígitos del teléfono (las de Instagram quedan aparte hasta que dejen uno). Es solo una vista: no cambia la atribución ni ninguna métrica. El barrio es <b>donde vive</b> la persona (lo que declaró en un formulario); no es la comunidad de la campaña.</div>
     ${kpiGrid([
       [fmtInt(r.personas), 'Personas'],
       [fmtInt(r.enVarios), 'Pasaron por más de un origen'],
@@ -131,6 +132,11 @@ export function wireContactos(filas, recargar){
     const a = document.createElement('a'); a.href = url; a.download = nombre;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  const lista = document.getElementById('contactosLista');
+  if (lista) lista.onclick = e => {
+    const tr = e.target.closest('[data-cont-ficha]');
+    if (tr && !e.target.closest('button')) abrirFicha(tr.dataset.contFicha);
   };
   ligarPaginas();
 }
