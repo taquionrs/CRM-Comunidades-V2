@@ -165,7 +165,7 @@ export async function abrirCampanas(){
 
     cuerpo.innerHTML = `
       <div class="kpi-grid" style="margin-bottom:12px">${tarjeta('Cuentan', res.cuenta)}${tarjeta('No cuentan', res.no_cuenta)}${tarjeta('Sin asignar', res.sin_asignar)}${tarjeta('Total de los últimos ' + dias + ' días', res.total)}</div>
-      ${aviso ? `<div class="sub" style="color:${hayCambios ? 'var(--warn)' : '#5fd39a'}; margin-bottom:10px">${esc(aviso)}</div>` : ''}
+      ${aviso ? `<div class="sub" style="color:${hayCambios ? 'var(--warn)' : 'var(--ok)'}; margin-bottom:10px">${esc(aviso)}</div>` : ''}
       <div class="filters" style="align-items:flex-end; margin-bottom:10px">
         <label>Período<select id="cpDias">${[30, 60, 90, 180, 365].map((d) => `<option value="${d}" ${d === dias ? 'selected' : ''}>Últimos ${d} días</option>`).join('')}</select></label>
         <label>Cliente<select id="cpCliente"><option value="">Todos los clientes</option>${clientes.map((c) => `<option value="${c.id}" ${cliente === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>

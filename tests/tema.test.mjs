@@ -63,3 +63,10 @@ test("etapa 2: verdes y violetas salen de variables que el tema claro oscurece",
   assert.match(html, /html\.tema-claro \.tabla-metricas \.th-gr-in\{color:color-mix\(in srgb, var\(--gc\) 55%, #000000\)\}/);
   assert.match(html, /\.crr-flecha\.bien\{color:var\(--ok\)\}/);
 });
+
+test("etapa 3: etiquetas de Personas y mensajes de éxito legibles en claro", () => {
+  for (const f of ["pantallas/campanas.js", "pantallas/carga-miembros.js", "pestanas/usuarios.js"]) assert.doesNotMatch(fs.readFileSync(new URL(`../public/app/${f}`, import.meta.url), "utf8"), /#5fd39a/i, f);
+  assert.match(html, /html\.tema-claro \.pill-ig\{color:#A3215F/);
+  assert.match(html, /html\.tema-claro \.pill-ok\{color:#137A4B/);
+  assert.match(html, /html\.tema-claro \.pill-warn\{color:#8A5A00/);
+});

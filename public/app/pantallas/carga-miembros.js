@@ -323,14 +323,14 @@ export async function abrirCargaMiembros(opciones = {}){
       });
       if (error) {
         const pendientes = lote.slice(i).map(x => x.g.comunidad.nombre).join(', ');
-        msg(`${hechas.length ? `<div style="color:#5fd39a">Ya guardadas: ${esc(hechas.join('; '))}.</div>` : ''}${rojo('Se detuvo en ' + g.comunidad.nombre + ': ' + errorClave(error))}<div class="sub">Sin guardar: ${esc(pendientes)}. Corregí y volvé a tocar Vista previa (lo ya guardado se mostrará como duplicado).</div>`);
+        msg(`${hechas.length ? `<div style="color:var(--ok)">Ya guardadas: ${esc(hechas.join('; '))}.</div>` : ''}${rojo('Se detuvo en ' + g.comunidad.nombre + ': ' + errorClave(error))}<div class="sub">Sin guardar: ${esc(pendientes)}. Corregí y volvé a tocar Vista previa (lo ya guardado se mostrará como duplicado).</div>`);
         vistas = null; leido = null; return;
       }
       const r = (data && data[0]) || {};
       hechas.push(`${g.comunidad.nombre}: ${fmtInt(r.activos)} miembros (${fmtInt(r.nuevos)} nuevos${r.reingresos ? ', ' + fmtInt(r.reingresos) + ' vuelven' : ''}${r.salidas ? ', ' + fmtInt(r.salidas) + ' salidas' : ''})`);
     }
     vistas = null; leido = null;
-    msg(`<span style="color:#5fd39a">Listo. ${hechas.map(esc).join(' · ')}. Quedó registrado en Consultas.</span>`);
+    msg(`<span style="color:var(--ok)">Listo. ${hechas.map(esc).join(' · ')}. Quedó registrado en Consultas.</span>`);
   };
   el('cmVer').onclick = async () => {
     const { clave } = credenciales();
