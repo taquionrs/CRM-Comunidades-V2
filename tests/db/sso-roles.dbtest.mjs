@@ -36,6 +36,7 @@ before(async () => {
       values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', '5491100000001');
     insert into miembro_comunidad (comunidad_id, cliente_id, telefono_id, fecha)
       values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1', '5491100000001', '2026-10-01');
+    insert into encuentro_asistencia (landing, encuentro_id, persona_clave, asistio) values ('cortado-home', 'e1', '1155551234', true);
     insert into webhook_intento_sin_cliente (slug_recibido, estado, motivo, payload) values ('desconocido', 404, 'Cliente inexistente', '{"contact":{"name":"Ana"}}');
     insert into windsor_entrega_log (tabla, operacion, filas) values ('windsor_raw.facebook_ads', 'insert', 1);
     insert into windsor_sync_log (tabla) values ('windsor_raw.facebook_ads');
