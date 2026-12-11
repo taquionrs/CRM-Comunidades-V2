@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-crudo-paginado', fecha: '2026-12-11', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'crudo',
+    titulo: 'Data_Cruda: ahora se ve por páginas',
+    detalle: 'El registro de eventos de ManyChat se muestra de a 50 filas (se puede elegir 25, 50 o 100) con botones para ir a la página anterior o siguiente. Así la pantalla abre más liviana. Los totales de los botones («Todos», «Aceptados»…) y la exportación a CSV siguen incluyendo todos los eventos.' },
   { id: '2026-12-11-pestana-ingresos', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'ingresos',
     titulo: 'Nueva pestaña: Ingresos (sponsors por barrio)',
     detalle: 'Cada barrio puede tener un sponsor: se carga la marca, lo que paga por mes (en dólares o pesos), desde y hasta cuándo, y qué incluye (portada, newsletter, grupo de WhatsApp). La pestaña muestra qué barrios tienen sponsor y cuáles están libres, y el total por mes de los activos. No trae ningún sponsor ni precio cargado de antemano. Solo la ve el rol Marketing.' },

@@ -91,6 +91,29 @@ export function filaSinClasificar(s){
     <td>${p ? `<details><summary class="pill" style="cursor:pointer">Ver JSON</summary><div class="codeblock" style="margin-top:6px">${esc(JSON.stringify(p, null, 2))}</div></details>` : ''}</td>
   </tr>`;
 }
+// Paginación del registro: se dibujan pocas filas a la vez (antes eran miles de golpe). El CSV y los conteos siguen usando todo.
+export const POR_PAGINA_CRUDO = [25, 50, 100];
+export const POR_PAGINA_CRUDO_INICIAL = 50;
+export function paginarCrudo(items, pagina, porPagina){
+  const total = Array.isArray(items) ? items.length : 0;
+  const por = POR_PAGINA_CRUDO.includes(Number(porPagina)) ? Number(porPagina) : POR_PAGINA_CRUDO_INICIAL;
+  const paginas = Math.max(1, Math.ceil(total / por));
+  const pag = Math.min(Math.max(1, Number(pagina) || 1), paginas);
+  const desde = (pag - 1) * por;
+  return { visibles: total ? items.slice(desde, desde + por) : [], total, pagina: pag, paginas, por, desde: total ? desde + 1 : 0, hasta: Math.min(total, desde + por) };
+}
+export function renderPagerCrudo(p){
+  if (!p.total) return '';
+  return `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; font-size:12px; color:var(--text-muted)">
+    <span>Mostrando ${fmtInt(p.desde)}–${fmtInt(p.hasta)} de ${fmtInt(p.total)} — página ${fmtInt(p.pagina)} de ${fmtInt(p.paginas)}</span>
+    <div style="display:flex; gap:6px; align-items:center">
+      <label style="display:flex; gap:6px; align-items:center">Filas por página
+        <select id="crudoPorPag" style="background:var(--panel-raised); border:1px solid var(--border-strong); color:#fff; font-size:12px; padding:5px 8px; border-radius:var(--r-in)">${POR_PAGINA_CRUDO.map(n => `<option value="${n}"${n === p.por ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <button class="btn" id="crudoPagPrev" type="button" ${p.pagina <= 1 ? 'disabled' : ''} style="padding:5px 10px" aria-label="Página anterior">←</button>
+      <button class="btn" id="crudoPagNext" type="button" ${p.pagina >= p.paginas ? 'disabled' : ''} style="padding:5px 10px" aria-label="Página siguiente">→</button>
+    </div></div>`;
+}
+let itemsCrudo = [];   // las filas del último dibujo, para cambiar de página sin volver a pedir datos
 export const FILTROS_CRUDO = [['todos','Todos'], ['aceptados','Aceptados'], ['rechazados','Rechazados'], ['sin_clasificar','Sin clasificar'], ['planilla_error','Error en planilla']];
 export function renderCrudo(eventos, intentos, comunidadesById, filtro, envios = new Map(), sinClasificar = []){
   const conErrorPlanilla = eventos.filter(e => (envios.get(e.id) || {}).estado === 'error');
@@ -107,7 +130,9 @@ export function renderCrudo(eventos, intentos, comunidadesById, filtro, envios =
     : filtro === 'planilla_error'
     ? 'Sin errores al escribir en la planilla — es lo esperado si todo funciona.'
     : 'Sin eventos todavía — necesita el webhook de ManyChat configurado (ver docs/how-to/configurar-webhook-manychat.md).';
-  const rows = items.length ? items.map(x => x.html).join('') : `<tr class="empty-row"><td colspan="8">${vacio}</td></tr>`;
+  itemsCrudo = items;
+  const pag = paginarCrudo(items, (state.crudoPag || {}).pagina, (state.crudoPag || {}).porPagina);
+  const rows = items.length ? pag.visibles.map(x => x.html).join('') : `<tr class="empty-row"><td colspan="8">${vacio}</td></tr>`;
   const conteo = { todos: eventos.length + intentos.length + sinClasificar.length, aceptados: eventos.length, rechazados: intentos.length, sin_clasificar: sinClasificar.length, planilla_error: conErrorPlanilla.length };
   const chips = FILTROS_CRUDO.map(([k, label]) =>
     `<button class="btn${filtro === k ? ' btn-on' : ''}" type="button" data-crudo-filtro="${k}">${label} (${conteo[k]})</button>`).join('');
@@ -130,7 +155,8 @@ export function renderCrudo(eventos, intentos, comunidadesById, filtro, envios =
         </select></label>
       <span class="sub" id="crudoExportEstado" style="margin:0"></span>
     </div>
-    <div class="tbl-wrap"><table><thead><tr><th>Recibido</th><th>Resultado</th><th>Planilla <span class="hint" title="Resultado de enviar el contacto a la planilla de Google (n8n): Registrado, Ignorado (Instagram) o Error. Sin registro = n8n no avisó.">ⓘ</span></th><th>Contacto</th>${thNombre}<th>Comunidad asignada</th><th>Texto recibido</th><th>Detalle</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Recibido</th><th>Resultado</th><th>Planilla <span class="hint" title="Resultado de enviar el contacto a la planilla de Google (n8n): Registrado, Ignorado (Instagram) o Error. Sin registro = n8n no avisó.">ⓘ</span></th><th>Contacto</th>${thNombre}<th>Comunidad asignada</th><th>Texto recibido</th><th>Detalle</th></tr></thead><tbody id="crudoCuerpo">${rows}</tbody></table></div>
+    <div id="crudoPager">${renderPagerCrudo(pag)}</div>
   </div>`;
 }
 /* ---------- Contactos repetidos (db/032) ---------- */
@@ -270,11 +296,29 @@ let crudoTimer = null;
 // main.js lo llama al cambiar de pantalla: apaga el refresco automático de Data_Cruda.
 export function detenerRefrescoCrudo(){ clearInterval(crudoTimer); }
 // El refresco automático se salta mientras hay una exportación en curso.
+// Cambia de página (o de cantidad por página) sin volver a pedir datos: redibuja solo el cuerpo de la tabla y los botones.
+function cablearPagerCrudo(){
+  const mover = cambio => {
+    state.crudoPag = { pagina: 1, porPagina: POR_PAGINA_CRUDO_INICIAL, ...(state.crudoPag || {}), ...cambio };
+    const p = paginarCrudo(itemsCrudo, state.crudoPag.pagina, state.crudoPag.porPagina);
+    state.crudoPag.pagina = p.pagina;
+    const cuerpo = document.getElementById('crudoCuerpo'), pager = document.getElementById('crudoPager');
+    if (cuerpo) cuerpo.innerHTML = p.visibles.map(x => x.html).join('');
+    if (pager) pager.innerHTML = renderPagerCrudo(p);
+    cablearPagerCrudo();
+  };
+  const cur = () => paginarCrudo(itemsCrudo, (state.crudoPag || {}).pagina, (state.crudoPag || {}).porPagina);
+  const prev = document.getElementById('crudoPagPrev'), next = document.getElementById('crudoPagNext'), por = document.getElementById('crudoPorPag');
+  if (prev) prev.onclick = () => mover({ pagina: cur().pagina - 1 });
+  if (next) next.onclick = () => mover({ pagina: cur().pagina + 1 });
+  if (por) por.onchange = () => mover({ porPagina: Number(por.value), pagina: 1 });
+}
 export function wireCrudo(recargar){
   const refrescarCrudo = () => { if (!state.exportando) recargar(); };
   document.querySelectorAll('[data-crudo-filtro]').forEach(b => {
-    b.onclick = () => { state.crudoFiltro = b.dataset.crudoFiltro; recargar(); };
+    b.onclick = () => { state.crudoFiltro = b.dataset.crudoFiltro; state.crudoPag = { ...(state.crudoPag || {}), pagina: 1 }; recargar(); };
   });
+  cablearPagerCrudo();
   document.getElementById('crudoRefresh').onclick = () => recargar();
   document.getElementById('crudoExport').onclick = exportarCsvCrudo;
   const sepSel = document.getElementById('crudoSep');
