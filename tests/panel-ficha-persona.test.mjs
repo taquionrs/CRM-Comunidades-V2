@@ -40,3 +40,12 @@ test("las filas de Contactos se pueden tocar para abrir la ficha, con la clave d
   const src = readFileSync(new URL("../public/app/pestanas/contactos.js", import.meta.url), "utf8");
   assert.ok(src.includes("abrirFicha(tr.dataset.contFicha)"));
 });
+
+test("la ficha muestra los encuentros con asistencia marcada, y lo explica si no hay", async () => {
+  const { renderFicha } = await import("../public/app/pantallas/ficha-persona.js");
+  const base = { persona: { nombre: "Ana", origenes: [], registros: 0 }, estado: {}, linea_de_tiempo: [] };
+  const con = renderFicha({ ...base, encuentros: [{ titulo: "Picnic <b>", fecha: "2026-12-12T17:00", barrio: "Boedo", asistio: true }, { titulo: "Ronda", fecha: "2026-11-20T19:30", barrio: null, asistio: false }] });
+  assert.ok(con.includes("Encuentros") && con.includes("12/12/2026") && con.includes("Boedo") && con.includes("Picnic &lt;b&gt;") && !con.includes("Picnic <b>"));
+  assert.ok(con.includes("Sí") && con.includes("No"));
+  assert.ok(renderFicha(base).includes("Sin asistencia marcada"));
+});

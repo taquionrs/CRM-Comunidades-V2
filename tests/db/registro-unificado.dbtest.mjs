@@ -198,3 +198,25 @@ test("resumen: otro cliente no se mezcla y el rol General no puede", async () =>
   assert.equal(r.contactos, 1);
   await assert.rejects(() => resumen(GEN), /solo para el rol Marketing/);
 });
+
+// ---- db/063: asistencia a encuentros en la ficha y en el resumen ----
+test("la ficha trae los encuentros con asistencia marcada y el resumen cuenta las marcas de las personas del cliente", async () => {
+  await db.exec(`
+    create table if not exists landings.content_versions (landing text, created_at timestamptz default now(), state jsonb);
+    insert into landings.content_versions (landing, state) values ('cortado-home', '{"__encuentros":[{"id":"e1","titulo":"Picnic","fecha":"2026-12-12T17:00","barrio":"Boedo"},{"id":"e2","titulo":"Ronda","fecha":"2026-11-20T19:30","barrio":"Palermo"}]}');
+  `);
+  await db.exec(`
+    select ${S}.marcar_asistencia('cortado-home','e1','1155551234', true);
+    select ${S}.marcar_asistencia('cortado-home','e2','1155551234', false);
+    select ${S}.marcar_asistencia('cortado-home','e1','1144440000', true);
+    select ${S}.marcar_asistencia('cortado-home','e1','1100999999', true);`);   // la última es de alguien que no es de este cliente
+  const f = await ficha(MKT, "1155551234");
+  assert.deepEqual(f.encuentros.map((e) => [e.titulo, e.asistio]), [["Picnic", true], ["Ronda", false]]);   // el más nuevo primero
+  assert.equal(f.encuentros[0].barrio, "Boedo");
+  assert.ok(f.persona && Array.isArray(f.linea_de_tiempo) && f.estado);                                   // lo anterior sigue igual
+  const sin = await ficha(MKT, "1144440000");
+  assert.equal(sin.encuentros.length, 1);
+  const r = await resumen(MKT, null, "2026-12-31");
+  assert.deepEqual([r.asistencia.marcas, r.asistencia.asistieron, r.asistencia.personas, r.asistencia.encuentros], [3, 2, 2, 2]);   // la de otro cliente no cuenta
+  assert.equal(r.contactos, (await cont(MKT)).length);
+});
