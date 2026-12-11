@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 61 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 62 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **29 tablas, 4 vistas y 65 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **29 tablas, 4 vistas y 66 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -484,6 +484,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `miembros_nuevos_por_semana(p_cliente uuid, p_semanas integer)` 🔒 | 057 | Miembros nuevos por comunidad y por semana (lunes a domingo, hora de Buenos Aires), desde la fecha de ingreso de miembro_comunidad. Solo conteos, sin teléfonos. |
 | `normalizar_nombre(t text)` | 010 | Normaliza un nombre de Meta para compararlo: recorta, quita tildes, colapsa espacios, minúsculas. Igual a normalizarNombre() de scripts/lib/windsor-mapeo.mjs. |
 | `numero_anuncio(p_nombre text)` | 042 | — |
+| `personas_etapa(p_cliente uuid, p_hoy date, p_clave text)` 🔒 | 064 | Etapa (salio, embajador, en_riesgo, participa, nuevo, en_grupo, contacto) y puntaje de participación de cada persona, calculados al leer sobre Contactos, el registro unificado y la asistencia a encuentros. Solo Marketing. Solo lee. |
 | `posponer_accion(p_cliente uuid, p_codigo text, p_dias integer, p_motivo text)` 🔒 | 045 | Pone una acción del centro de acciones en silencio de 1 a 30 días, con un motivo. Solo Marketing. |
 | `prefijo_zona(p_nombre text)` | 042 | — |
 | `quitar_usuario_crm(p_email text)` 🔒 | 030 | — |

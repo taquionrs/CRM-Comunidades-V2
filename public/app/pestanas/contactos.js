@@ -8,6 +8,7 @@ import { canalPill } from '../util/canal.js';
 import { renderFiltrosDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { pillOrigen, ORIGENES } from './registro-unificado.js';
 import { abrirFicha } from '../pantallas/ficha-persona.js';
+import { ETAPAS, etiquetaEtapa, pillEtapa, loadEtapas, unirEtapas, contarEtapas, textoReglas } from './etapas.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
 
@@ -20,16 +21,20 @@ export async function loadContactos(f){
     p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: LIMITE_CONTACTOS,
   });
   if (error) { console.warn('contactos_unificados:', error.message); return null; }
-  return Array.isArray(data) ? data : [];
+  // Etapa y puntaje (db/064): si todavía no está aplicada, la lista sigue igual, sin esas columnas.
+  const lista = Array.isArray(data) ? data : [];
+  const etapas = await loadEtapas();
+  return etapas ? unirEtapas(lista, etapas) : lista;
 }
 
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Filtro en pantalla: texto (nombre, email, teléfono, barrio), origen por el que pasó y, opcional, solo quienes siguen en algún grupo.
-export function filtrarContactos(filas, { busqueda = '', origen = 'todos', soloGrupo = false } = {}){
+export function filtrarContactos(filas, { busqueda = '', origen = 'todos', soloGrupo = false, etapa = 'todas' } = {}){
   const q = norm(busqueda).trim();
   return (Array.isArray(filas) ? filas : []).filter(c =>
     (origen === 'todos' || (c.origenes || []).includes(origen)) &&
     (!soloGrupo || (c.en_grupo || []).length > 0) &&
+    (etapa === 'todas' || c.etapa === etapa) &&
     (!q || norm([c.nombre, c.email, c.telefono, c.barrio_vive, c.comunidad_atribuida].join(' ')).includes(q)));
 }
 export function resumenContactos(filas){
@@ -47,6 +52,7 @@ const vacio = '<span style="opacity:.6">—</span>';
 // La tabla con su paginación (lo único que cambia al buscar): se redibuja sola, sin volver a pedir datos.
 export function renderListaContactos(filas, est){
   const vis = filtrarContactos(filas, est);
+  const conEtapas = (Array.isArray(filas) ? filas : []).some(c => c.etapa);
   const paginas = Math.max(1, Math.ceil(vis.length / POR_PAGINA));
   const pagina = Math.min(Math.max(1, est.pagina || 1), paginas);
   const cuerpo = vis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map(c => `<tr data-cont-ficha="${esc(c.persona_clave)}" style="cursor:pointer" title="Abrir la ficha">
@@ -54,13 +60,14 @@ export function renderListaContactos(filas, est){
       <td>${c.email ? esc(c.email) : vacio}</td>
       <td>${c.barrio_vive ? esc(c.barrio_vive) : vacio}</td>
       <td>${(c.origenes || []).map(pillOrigen).join(' ')}<div class="sub" style="margin:0">Primero: ${esc(c.primer_origen || '')}</div></td>
+      ${conEtapas ? `<td>${c.etapa ? pillEtapa(c.etapa) : vacio}</td><td class="num">${c.puntaje ?? '—'}</td>` : ''}
       <td>${c.comunidad_atribuida ? esc(c.comunidad_atribuida) : vacio}</td>
       <td>${(c.en_grupo || []).length ? (c.en_grupo || []).map(esc).join(', ') : vacio}</td>
       <td class="mono" style="white-space:nowrap">${fmtFecha(c.primera_fecha)}</td>
       <td class="mono" style="white-space:nowrap">${fmtFecha(c.ultima_fecha)}</td>
       <td class="num">${fmtInt(c.registros)}</td>
-    </tr>`).join('') || `<tr class="empty-row"><td colspan="9">${filas.length ? 'Nadie coincide con la búsqueda.' : 'Sin personas en el período elegido.'}</td></tr>`;
-  return `<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Email</th><th>Barrio donde vive</th><th>Orígenes</th><th>Comunidad atribuida</th><th>Sigue en el grupo</th><th>Primera actividad</th><th>Última actividad</th><th class="num">Registros</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
+    </tr>`).join('') || `<tr class="empty-row"><td colspan="11">${filas.length ? 'Nadie coincide con la búsqueda.' : 'Sin personas en el período elegido.'}</td></tr>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Email</th><th>Barrio donde vive</th><th>Orígenes</th>${conEtapas ? '<th>Etapa</th><th class="num">Puntaje</th>' : ''}<th>Comunidad atribuida</th><th>Sigue en el grupo</th><th>Primera actividad</th><th>Última actividad</th><th class="num">Registros</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; color:var(--text-muted)">
       <span>${fmtInt(vis.length)} persona(s) — página ${pagina} de ${paginas}</span>
       <div style="display:flex; gap:6px">
@@ -76,6 +83,11 @@ export function renderContactos(filas, comunidades, f, est){
   const r = resumenContactos(filas);
   const chips = [['todos', 'Todos', r.personas], ...ORIGENES.map(([k]) => [k, k, r.porOrigen[k]])]
     .map(([k, label, n]) => `<button class="btn${est.origen === k ? ' btn-on' : ''}" type="button" data-cont-origen="${esc(k)}">${esc(label)} (${fmtInt(n)})</button>`).join('');
+  const conEtapas = filas.some(c => c.etapa);
+  const porEtapa = contarEtapas(filas.map(c => ({ etapa: c.etapa })));
+  const chipsEtapa = conEtapas ? `<div style="display:flex; gap:8px; margin:8px 0 0; flex-wrap:wrap; align-items:center"><span class="sub" style="margin:0">Etapa:</span>${
+    [['todas', 'Todas', filas.length], ...ETAPAS.map(([k, l]) => [k, l, porEtapa[k]])]
+      .map(([k, label, n]) => `<button class="btn${(est.etapa || 'todas') === k ? ' btn-on' : ''}" type="button" data-cont-etapa="${esc(k)}">${esc(label)} (${fmtInt(n)})</button>`).join('')}</div>${textoReglas()}` : '';
   return filtros + `<div class="card"><h3>Contactos</h3>
     <div class="sub">Una fila por persona, con todos los orígenes por los que pasó y cuál fue el primero. <b>Tocá una fila para abrir su ficha.</b> Las personas se unen por los últimos 10 dígitos del teléfono (las de Instagram quedan aparte hasta que dejen uno). Es solo una vista: no cambia la atribución ni ninguna métrica. El barrio es <b>donde vive</b> la persona (lo que declaró en un formulario); no es la comunidad de la campaña.</div>
     ${kpiGrid([
@@ -86,6 +98,7 @@ export function renderContactos(filas, comunidades, f, est){
     ])}
     ${avisoLimite(filas.length, LIMITE_CONTACTOS, 'Contactos')}
     <div style="display:flex; gap:8px; margin:12px 0 0; flex-wrap:wrap">${chips}</div>
+    ${chipsEtapa}
     <div class="filters">
       <label>Buscar<input type="text" id="inpBuscarContactos" placeholder="Nombre, email, teléfono o barrio" value="${esc(est.busqueda || '')}"></label>
       <label style="display:flex; gap:6px; align-items:center"><input type="checkbox" id="chkContSoloGrupo" ${est.soloGrupo ? 'checked' : ''}> Solo quienes siguen en un grupo</label>
@@ -96,16 +109,16 @@ export function renderContactos(filas, comunidades, f, est){
 }
 
 export function csvContactos(filas, sep = ';'){
-  const cab = ['nombre', 'telefono', 'email', 'barrio_donde_vive', 'origenes', 'primer_origen', 'comunidad_atribuida', 'sigue_en_grupo', 'primera_actividad_ar', 'ultima_actividad_ar', 'registros'];
+  const cab = ['nombre', 'telefono', 'email', 'barrio_donde_vive', 'origenes', 'primer_origen', 'etapa', 'puntaje', 'comunidad_atribuida', 'sigue_en_grupo', 'primera_actividad_ar', 'ultima_actividad_ar', 'registros'];
   const lineas = filas.map(c => [
-    celdaCsv(c.nombre), celdaContacto(c.telefono), celdaCsv(c.email), celdaCsv(c.barrio_vive), celdaCsv((c.origenes || []).join(' | ')), celdaCsv(c.primer_origen),
+    celdaCsv(c.nombre), celdaContacto(c.telefono), celdaCsv(c.email), celdaCsv(c.barrio_vive), celdaCsv((c.origenes || []).join(' | ')), celdaCsv(c.primer_origen), celdaCsv(c.etapa ? etiquetaEtapa(c.etapa) : ''), celdaCsv(c.puntaje),
     celdaCsv(c.comunidad_atribuida), celdaCsv((c.en_grupo || []).join(' | ')), celdaCsv(fechaAr(c.primera_fecha)), celdaCsv(fechaAr(c.ultima_fecha)), celdaCsv(c.registros),
   ].join(sep));
   return [cab.map(celdaCsv).join(sep), ...lineas].join('\r\n') + '\r\n';
 }
 
 export function wireContactos(filas, recargar){
-  const est = state.contactos || (state.contactos = { busqueda: '', origen: 'todos', soloGrupo: false, pagina: 1 });
+  const est = state.contactos || (state.contactos = { busqueda: '', origen: 'todos', soloGrupo: false, etapa: 'todas', pagina: 1 });
   wireFiltrosDatos(recargar, () => { est.pagina = 1; });
   const pintar = () => {
     const el = document.getElementById('contactosLista');
@@ -118,6 +131,7 @@ export function wireContactos(filas, recargar){
     if (prev) prev.onclick = () => { est.pagina = Math.max(1, (est.pagina || 1) - 1); pintar(); };
     if (next) next.onclick = () => { est.pagina = (est.pagina || 1) + 1; pintar(); };
   };
+  document.querySelectorAll('[data-cont-etapa]').forEach(b => { b.onclick = () => { est.etapa = b.dataset.contEtapa; est.pagina = 1; recargar(); }; });
   document.querySelectorAll('[data-cont-origen]').forEach(b => { b.onclick = () => { est.origen = b.dataset.contOrigen; est.pagina = 1; recargar(); }; });
   const inp = document.getElementById('inpBuscarContactos');
   if (inp) inp.oninput = () => { est.busqueda = inp.value; est.pagina = 1; pintar(); };

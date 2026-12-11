@@ -220,3 +220,36 @@ test("la ficha trae los encuentros con asistencia marcada y el resumen cuenta la
   assert.deepEqual([r.asistencia.marcas, r.asistencia.asistieron, r.asistencia.personas, r.asistencia.encuentros], [3, 2, 2, 2]);   // la de otro cliente no cuenta
   assert.equal(r.contactos, (await cont(MKT)).length);
 });
+
+// ---- db/064: etapas y puntaje ----
+const etapas = (ctx, hoy, clave = null, cli = CLI) =>
+  como(db, ctx, (tx) => tx.query(`select * from ${S}.personas_etapa($1::uuid, $2::date, $3::text)`, [cli, hoy, clave])).then((r) => Object.fromEntries(r.rows.map((x) => [x.persona_clave, x])));
+
+test("etapas y puntaje: cada persona cae en su etapa con las reglas acordadas", async () => {
+  const e = await etapas(MKT, "2026-12-10");
+  assert.equal(e["1155551234"].etapa, "participa");            // está en un grupo, completó un formulario y asistió a un encuentro
+  assert.equal(e["1155551234"].puntaje, 1 + 2 + 2 + 5);        // alta + grupo + 1 formulario + 1 asistencia (marcada en la prueba de db/063)
+  assert.equal(e["1166667777"].etapa, "salio");                // estuvo en una lista y ya no figura
+  assert.equal(e["1166667777"].puntaje, 1);
+  assert.equal(e["ig:77777"].etapa, "nuevo");                  // alta del 02/12: menos de 14 días
+  assert.equal(e["1144440000"].etapa, "participa");            // se anotó a un encuentro y asistió a uno (marcado en la prueba de db/063)
+  assert.equal(e["1144440000"].puntaje, 1 + 3 + 5);
+  assert.equal(Object.keys(e).length, (await cont(MKT)).length);
+  assert.equal(Object.keys(await etapas(MKT, "2026-12-10", "1144440000")).length, 1);   // p_clave limita a una persona
+});
+
+test("etapas: con el paso del tiempo pasa a contacto y a en riesgo; dos asistencias hacen embajador y suman 5 cada una", async () => {
+  const tarde = await etapas(MKT, "2027-03-01");
+  assert.equal(tarde["ig:77777"].etapa, "contacto");           // más de 14 días, sin grupo ni participación
+  assert.equal(tarde["1155551234"].etapa, "en_riesgo");        // sigue en el grupo pero sin actividad hace más de 60 días
+  await db.exec(`select ${S}.marcar_asistencia('cortado-home','e2','1144440000', true);`);          // ya tenía la de e1 (db/063)
+  const emb = await etapas(MKT, "2026-12-10", "1144440000");
+  assert.equal(emb["1144440000"].etapa, "embajador");
+  assert.equal(emb["1144440000"].asistencias, 2);
+  assert.equal(emb["1144440000"].puntaje, 1 + 3 + 5 * 2);
+});
+
+test("etapas: otro cliente no se mezcla y General no puede", async () => {
+  assert.equal(Object.keys(await etapas(MKT, null, null, CLI2)).length, 1);
+  await assert.rejects(() => etapas(GEN, null), /solo para el rol Marketing/);
+});

@@ -1,0 +1,28 @@
+# Etapas y puntaje de participación
+
+Cada persona de **Contactos** tiene una **etapa** y un **puntaje**. Se calculan **al leer** con la función `personas_etapa` (db/064), a partir de Contactos (db/059), el registro unificado (db/058) y la asistencia a encuentros (db/062). No se guardan, no tocan ningún camino de carga y no cambian la atribución ni las métricas. Reglas decididas por Juan el 11/12/2026. Solo las ve el rol Marketing.
+
+## Etapas
+Se evalúan **en este orden** y gana la primera que se cumple:
+
+| Etapa | Cuándo |
+|---|---|
+| Salió | Alguna vez estuvo en una lista de miembros y hoy ya no figura en ningún grupo |
+| Embajador | Asistió a 2 o más encuentros |
+| En riesgo | Sigue en un grupo pero hace 60 días o más que no tiene ninguna actividad |
+| Participa | Se anotó a un encuentro, completó un formulario web o asistió a un encuentro |
+| Nuevo | Su primera actividad fue hace menos de 14 días |
+| En el grupo | Figura en algún grupo |
+| Contacto | El resto: habló con el bot o con Instagram y todavía no entró a un grupo ni participó |
+
+«Contacto» no estaba en la propuesta original: se agregó para las personas que no encajan en ninguna de las otras seis.
+
+## Puntaje
+Suma de lo que la persona hizo: **alta 1** · **figurar en un grupo 2** (una vez) · **cada formulario web completado 2** · **cada anotación a un encuentro 3** · **cada asistencia 5**.
+
+## Dónde se ve
+- **Contactos:** columnas Etapa y Puntaje, botones para filtrar por etapa y el texto «¿Cómo se calculan?». El CSV las incluye.
+- **Ficha de la persona:** sección «Etapa y puntaje» con la suma detallada.
+
+## Cambiar las reglas
+Los plazos (14 y 60 días) y los puntos están en `db/064_etapas_y_puntaje.sql` y, con las mismas palabras, en `public/app/pestanas/etapas.js`. Se cambian en los dos lugares y en este documento, con una migración nueva que reemplace la función.
