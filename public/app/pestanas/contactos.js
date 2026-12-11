@@ -8,6 +8,7 @@ import { canalPill } from '../util/canal.js';
 import { renderFiltrosDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { pillOrigen, ORIGENES } from './registro-unificado.js';
 import { abrirFicha } from '../pantallas/ficha-persona.js';
+import { renderSegmentos, loadSegmentos, guardarSegmento, borrarSegmento, aplicarSegmento, filtrosDe, hayFiltros } from './segmentos.js';
 import { ETAPAS, etiquetaEtapa, pillEtapa, loadEtapas, unirEtapas, contarEtapas, textoReglas } from './etapas.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
@@ -24,6 +25,7 @@ export async function loadContactos(f){
   // Etapa y puntaje (db/064): si todavía no está aplicada, la lista sigue igual, sin esas columnas.
   const lista = Array.isArray(data) ? data : [];
   const etapas = await loadEtapas();
+  state.segmentos = await loadSegmentos();   // null si falta db/067: la lista sigue igual, sin segmentos
   return etapas ? unirEtapas(lista, etapas) : lista;
 }
 
@@ -99,6 +101,7 @@ export function renderContactos(filas, comunidades, f, est){
     ${avisoLimite(filas.length, LIMITE_CONTACTOS, 'Contactos')}
     <div style="display:flex; gap:8px; margin:12px 0 0; flex-wrap:wrap">${chips}</div>
     ${chipsEtapa}
+    ${renderSegmentos(state.segmentos, est, f => filtrarContactos(filas, f).length)}
     <div class="filters">
       <label>Buscar<input type="text" id="inpBuscarContactos" placeholder="Nombre, email, teléfono o barrio" value="${esc(est.busqueda || '')}"></label>
       <label style="display:flex; gap:6px; align-items:center"><input type="checkbox" id="chkContSoloGrupo" ${est.soloGrupo ? 'checked' : ''}> Solo quienes siguen en un grupo</label>
@@ -130,6 +133,30 @@ export function wireContactos(filas, recargar){
     const prev = document.getElementById('contPagPrev'), next = document.getElementById('contPagNext');
     if (prev) prev.onclick = () => { est.pagina = Math.max(1, (est.pagina || 1) - 1); pintar(); };
     if (next) next.onclick = () => { est.pagina = (est.pagina || 1) + 1; pintar(); };
+  };
+  const segEstado = t => { const el = document.getElementById('segEstado'); if (el) el.textContent = t; };
+  document.querySelectorAll('[data-seg-aplicar]').forEach(b => { b.onclick = () => {
+    const seg = (state.segmentos || []).find(s => s.id === b.dataset.segAplicar);
+    if (seg) { aplicarSegmento(est, seg); recargar(); }
+  }; });
+  document.querySelectorAll('[data-seg-borrar]').forEach(b => { b.onclick = async () => {
+    const seg = (state.segmentos || []).find(s => s.id === b.dataset.segBorrar);
+    if (!seg || !confirm(`¿Borrar el segmento «${seg.nombre}»? Las personas no se tocan: solo se borra el atajo.`)) return;
+    b.disabled = true;
+    const err = await borrarSegmento(seg.id);
+    if (err) { b.disabled = false; segEstado('No se pudo borrar: ' + err); return; }
+    recargar();
+  }; });
+  const btnSeg = document.getElementById('btnSegGuardar');
+  if (btnSeg) btnSeg.onclick = async () => {
+    const nombre = (document.getElementById('inpSegNombre').value || '').trim();
+    const filtros = filtrosDe(est);
+    if (!hayFiltros(filtros)) return segEstado('Elegí algún filtro (etapa, origen, búsqueda…) para poder guardarlo como segmento.');
+    if (!nombre) return segEstado('Escribí un nombre para el segmento.');
+    btnSeg.disabled = true;
+    const err = await guardarSegmento(nombre, filtros);
+    if (err) { btnSeg.disabled = false; segEstado('No se pudo guardar: ' + err); return; }
+    recargar();
   };
   document.querySelectorAll('[data-cont-etapa]').forEach(b => { b.onclick = () => { est.etapa = b.dataset.contEtapa; est.pagina = 1; recargar(); }; });
   document.querySelectorAll('[data-cont-origen]').forEach(b => { b.onclick = () => { est.origen = b.dataset.contOrigen; est.pagina = 1; recargar(); }; });

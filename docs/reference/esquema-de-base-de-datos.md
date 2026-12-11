@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 64 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 65 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **29 tablas, 4 vistas y 68 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **30 tablas, 4 vistas y 71 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -303,6 +303,18 @@ Números de teléfono (solo dígitos, con código de país) de cada carga: la fo
 | `comunidad_id` | uuid | no nulo |
 | `telefono_id` | text | PK · no nulo |
 
+### `segmento_guardado` (067)
+Segmentos de Contactos guardados con nombre (combinación de filtros), por cliente. Solo se lee y escribe con las funciones de Marketing.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | uuid | PK · no nulo · por defecto gen_random_uuid() |
+| `cliente_id` | uuid | no nulo |
+| `nombre` | text | no nulo |
+| `filtros` | jsonb | no nulo · por defecto '{}'::jsonb |
+| `creado_por` | text | no nulo · por defecto 'sin usuario'::text |
+| `creado_en` | timestamp with time zone | no nulo · por defecto now() |
+
 ### `trigger_entregado` (011)
 Avisos "se entregó el primer mensaje del flow" que manda ManyChat al empezar. No son contactos: no entran a evento_crudo ni a la atribución.
 
@@ -453,6 +465,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `asistencia_encuentros()` 🔒 | 062 | Todas las marcas de asistencia a encuentros (página, encuentro, persona, asistió, quién y cuándo). Solo Marketing. Solo lee. |
 | `bajas_reales_comunidad(p_comunidad uuid, p_desde date, p_hasta date)` 🔒 | 021 | Cantidad de salidas registradas al cargar la lista completa del grupo. NULL hasta la segunda carga de lista completa. Solo devuelve un número. |
 | `borrar_respuesta_formulario(p_id uuid)` 🔒 | 055 | Borra UNA respuesta de formulario (landings.form_submissions) por su id. Irreversible. Solo Marketing. Devuelve cuántas filas borró (0 o 1). |
+| `borrar_segmento(p_cliente uuid, p_id uuid)` 🔒 | 067 | Borra un segmento guardado de ese cliente. Devuelve si había algo para borrar. Solo Marketing. |
 | `campanas_windsor(p_dias integer, p_tabla text)` 🔒 | 026 | Campañas y conjuntos de anuncios que llegan de Windsor (últimos N días) con su gasto y estado (cuenta / no cuenta / sin asignar). Una campaña sin regla NO suma. |
 | `cargar_miembros_grupo(p_clave text, p_comunidad uuid, p_archivo text, p_filas jsonb, p_cargada_por text, p_filas_leidas integer, p_repetidos integer, p_invalidos integer, p_sin_fecha integer, p_lista_completa boolean, p_duplicados text, p_confirmo_salidas boolean, p_usar_como_mi boolean)` 🔒 | 019 | — |
 | `comunidad_performance_rango(p_cliente uuid, p_desde date, p_hasta date, p_canal text)` 🔒 | 006 | — |
@@ -473,6 +486,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `ficha_persona(p_cliente uuid, p_clave text)` 🔒 | 060 | Ficha de una persona (clave de Contactos): sus datos, la línea de tiempo de todos sus registros de cualquier fuente y su estado con el historial de cambios. Más la asistencia a encuentros. Sin consentimientos todavía. Solo Marketing. Solo lee. |
 | `frescura_miembros(p_cliente uuid)` 🔒 | 049 | Última carga de lista completa de cada comunidad visible y días transcurridos (null si nunca se cargó). Solo conteos y fechas. |
 | `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid)` 🔒 | 026 | — |
+| `guardar_segmento(p_cliente uuid, p_nombre text, p_filtros jsonb)` 🔒 | 067 | Guarda (o reemplaza, si el nombre ya existe) un segmento de Contactos: nombre y filtros validados. Hasta 30 por cliente. Solo Marketing. |
 | `guardar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 030 | — |
 | `lista_en_texto(p_items text[])` | 045 | — |
 | `marcar_asistencia(p_landing text, p_encuentro text, p_clave text, p_asistio boolean)` 🔒 | 062 | Marca si una persona (clave de Contactos) asistió a un encuentro publicado: true/false, o null para borrar la marca. Guarda quién y cuándo. Solo Marketing. |
@@ -500,6 +514,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `respuestas_formularios_todas(p_desde date, p_hasta date, p_limite integer)` 🔒 | 055 | Respuestas de los formularios de TODAS las páginas (landings.form_submissions), de la más nueva a la más vieja, con el período en fechas de Argentina. Solo Marketing. Solo lee. |
 | `resumen_crm(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 061 | Resumen del crecimiento de la base de personas (sobre Contactos): contactos, altas contra el período anterior, activos en 30 días, altas por primer origen y por semana, acumulado y calidad de datos (teléfono, email, barrio, nombre). Alta = primera actividad en cualquier fuente. Solo Marketing. Solo lee. |
 | `retencion_por_alta(p_cliente uuid, p_hoy date)` 🔒 | 066 | Por mes de alta de las personas: cuántas son, cuántas entraron a un grupo, cuántas siguen, cuántas salieron y cuántas tuvieron actividad en los últimos 30 días. Solo Marketing. Solo lee. |
+| `segmentos_guardados(p_cliente uuid)` 🔒 | 067 | Lista los segmentos guardados de un cliente, del más nuevo al más viejo. Solo Marketing. Solo lee. |
 | `set_updated_at()` | 001 | — |
 | `sincronizar_meta_desde_windsor(p_tabla text)` | 015 | Convierte la tabla cruda que aterriza Windsor (windsor_raw) en meta_ads_metrica por comunidad, con comunidad_meta_origen. Idempotente. Deja el resultado en windsor_sync_log. |
 | `usuarios_crm()` 🔒 | 030 | — |

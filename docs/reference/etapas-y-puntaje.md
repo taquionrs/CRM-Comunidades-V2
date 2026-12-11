@@ -35,5 +35,8 @@ Suma de lo que la persona hizo: **alta 1** · **figurar en un grupo 2** (una vez
 ## Retención por mes de alta
 En **Resumen**, la tabla «Retención por mes de alta» (db/066, función `retencion_por_alta`) agrupa a las personas por el mes de su primera actividad. De cada mes muestra las altas, cuántas **entraron a un grupo** (figuraron alguna vez en una lista de miembros), cuántas **siguen en un grupo** hoy, la **retención** (siguen ÷ entraron) y cuántas tuvieron **actividad en los últimos 30 días**. Es la versión por personas del CRR, que sigue calculándose por comunidad con las cargas de lista. Los meses recientes tienen poco recorrido.
 
+## Segmentos guardados
+En **Contactos**, una combinación de filtros (etapa, origen, «solo quienes siguen en un grupo» y búsqueda) se puede guardar con un nombre («Guardar estos filtros», db/067). Queda como un botón con la cantidad de personas que cumplen ese filtro hoy; al tocarlo se aplican los filtros. Se guardan por cliente, los ve todo el equipo de Marketing, hay hasta 30 y guardar otro con el mismo nombre reemplaza los filtros. Borrar un segmento solo borra el atajo. Tablas y funciones: `segmento_guardado`, `guardar_segmento`, `segmentos_guardados`, `borrar_segmento`.
+
 ## Cambiar las reglas
 Los plazos (14 y 60 días) y los puntos están en `db/064_etapas_y_puntaje.sql` y, con las mismas palabras, en `public/app/pestanas/etapas.js`. Se cambian en los dos lugares y en este documento, con una migración nueva que reemplace la función.
