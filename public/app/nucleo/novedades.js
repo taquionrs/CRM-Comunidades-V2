@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-tema-claro-etapa-3', fecha: '2026-12-11', tipo: 'mejora', area: 'general', marketing: false,
+    titulo: 'Tema claro: Personas más legible',
+    detalle: 'Con el tema claro (Configuración), las etiquetas de origen y de estado (Instagram, ok, atención) y los mensajes de «guardado» se leen sobre fondo blanco en Contactos, Respuestas de formularios, Cruces, Base limpia y la carga de miembros.' },
   { id: '2026-12-11-tema-claro-etapa-2', fecha: '2026-12-11', tipo: 'mejora', area: 'general', marketing: false,
     titulo: 'Tema claro: Inicio y Control más legibles',
     detalle: 'Si probás el tema claro (Configuración), los verdes de «bien», los avisos y los títulos de grupo de la tabla de métricas ahora se leen sobre fondo blanco en Overview, Resumen y Control de comunidades. Siguen en prueba las demás pantallas.' },

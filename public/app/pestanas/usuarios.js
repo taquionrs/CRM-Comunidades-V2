@@ -45,7 +45,7 @@ export function wireUsuarios(recargar){
   // Se busca el elemento cada vez: después de guardar, la pestaña se vuelve a dibujar.
   const avisar = (texto, error) => {
     const r = document.getElementById('usuarioResultado');
-    if (r) { r.textContent = texto; r.style.color = error ? 'var(--danger)' : '#5fd39a'; }
+    if (r) { r.textContent = texto; r.style.color = error ? 'var(--danger)' : 'var(--ok)'; }
   };
   const guardar = async (email, rol, admin) => {
     const { error } = await supabase.rpc('guardar_usuario_crm', { p_email: email, p_rol: rol, p_admin: admin });
