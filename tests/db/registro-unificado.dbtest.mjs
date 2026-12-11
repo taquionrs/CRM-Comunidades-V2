@@ -96,3 +96,40 @@ test("con formularios: se suman con su origen, su teléfono limpio, y respetan l
 test("el rol General no puede leerlo (es dato personal)", async () => {
   await assert.rejects(() => reg(GEN), /solo para el rol Marketing/);
 });
+
+// ---- db/059: contactos_unificados (una fila por persona) ----
+const cont = (ctx, d = null, h = null, cli = CLI) =>
+  como(db, ctx, (tx) => tx.query(`select * from ${S}.contactos_unificados($1::uuid, $2::date, $3::date, 500)`, [cli, d, h])).then((r) => r.rows);
+
+test("contactos: una fila por persona, con todos los orígenes, el primero y la comunidad atribuida", async () => {
+  await db.exec(`update ${S}.usuario_curado set nombre = 'Ana Pérez', email = 'ana@mail.com', barrio_vive = 'Boedo' where cliente_id = '${CLI}' and telefono_id = '5491155551234'`);
+  const c = await cont(MKT);
+  const ana = c.find((x) => x.persona_clave === "1155551234");
+  assert.deepEqual(ana.origenes, ["Bot de WhatsApp", "Formulario web", "Lista de miembros"]);
+  assert.equal(ana.primer_origen, "Bot de WhatsApp");
+  assert.equal(ana.registros, 3);
+  assert.equal(ana.comunidad_atribuida, "Boedo");
+  assert.deepEqual(ana.en_grupo, ["Boedo"]);
+  assert.equal(ana.nombre, "Ana Pérez");
+  assert.equal(ana.email, "ana@mail.com");
+  assert.equal(ana.barrio_vive, "Boedo");
+});
+
+test("contactos: Instagram queda con su ig:<id>, quien salió del grupo no figura en en_grupo, y el formulario sin teléfono no aparece", async () => {
+  const c = await cont(MKT);
+  assert.ok(c.find((x) => x.persona_clave === "ig:77777"));
+  const salio = c.find((x) => x.persona_clave === "5491166667777".slice(-10));
+  assert.deepEqual(salio.en_grupo, []);
+  assert.ok(!c.some((x) => x.persona_clave === null));
+  assert.equal(new Set(c.map((x) => x.persona_clave)).size, c.length);
+});
+
+test("contactos: el período filtra por actividad pero cada fila conserva toda su historia; otro cliente no se mezcla; General no puede", async () => {
+  const c = await cont(MKT, "2026-12-06", "2026-12-06");     // solo la salida de la lista del 06/12 no cuenta (el ingreso fue el 04/12): nadie tuvo registros ese día
+  assert.equal(c.length, 0);
+  const d = await cont(MKT, "2026-12-05", "2026-12-05");     // el día de los formularios
+  assert.equal(d.length, 2);                                  // 1155551234 y 1144440000
+  assert.equal(d.find((x) => x.persona_clave === "1155551234").registros, 3);
+  assert.equal((await cont(MKT, null, null, CLI2)).length, 1);
+  await assert.rejects(() => cont(GEN), /solo para el rol Marketing/);
+});
