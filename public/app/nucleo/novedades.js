@@ -8,6 +8,12 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-11-pestana-contactos', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'contactos',
+    titulo: 'Nueva pestaña: Contactos',
+    detalle: 'Una fila por persona, con todos los orígenes por los que pasó (bot de WhatsApp, Instagram, listas de miembros y formularios), cuál fue el primero, su barrio, su comunidad y si sigue en algún grupo. Se puede buscar, filtrar por origen y exportar. Solo la ve el rol Marketing. Es solo una vista: no cambia la atribución ni ninguna métrica.' },
+  { id: '2026-12-11-data-cruda-origen', fecha: '2026-12-11', tipo: 'nuevo', area: 'datos', marketing: true, ruta: 'crudo',
+    titulo: 'Data_Cruda: todas las fuentes con su origen',
+    detalle: 'Arriba de los contactos repetidos hay una tarjeta nueva que junta lo que entró por el bot, Instagram, las listas de miembros y los formularios, con una columna Origen y botones para filtrar por origen. Muestra cuántas personas pasaron por más de un origen. Solo la ve el rol Marketing.' },
   { id: '2026-12-10-miembros-nuevos-por-semana', fecha: '2026-12-10', tipo: 'nuevo', area: 'datos', ruta: 'overview',
     titulo: 'Overview: miembros nuevos por semana',
     detalle: 'Nueva tabla chica en Overview con cuántas personas entraron cada semana a cada comunidad. Al lado de cada número hay un + si entraron más que la semana anterior, un − si entraron menos y un = si igual. La última semana todavía no terminó.' },

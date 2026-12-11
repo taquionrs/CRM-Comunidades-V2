@@ -22,6 +22,7 @@ import { renderUsuarios, wireUsuarios } from './pestanas/usuarios.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
 import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
+import { loadContactos, renderContactos, wireContactos } from './pestanas/contactos.js';
 import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
 import { renderFuentes, fuentesDeDatos, loadFuentes } from './pestanas/integraciones.js';
@@ -1556,6 +1557,12 @@ async function renderAll(opts = {}){
       const [lista, comunidades] = await Promise.all([loadBaseLimpia(filtroDatos()), loadComunidadesPerformance()]);
       content.innerHTML = renderBaseLimpia(lista.filas, comunidades, state.baseLimpiaFiltro, lista.total, filtroDatos());
       wireBaseLimpia(() => renderAll());
+
+    } else if (state.tab === 'contactos') {
+      state.contactos = state.contactos || { busqueda: '', origen: 'todos', soloGrupo: false, pagina: 1 };
+      const [filas, comunidades] = await Promise.all([loadContactos(filtroDatos()), loadComunidades()]);
+      content.innerHTML = renderContactos(filas, comunidades, filtroDatos(), state.contactos);
+      wireContactos(filas, () => renderAll());
 
     } else if (state.tab === 'dedup') {
       const [lista, comunidades] = await Promise.all([loadEventoDeduplicado(filtroDatos()), loadComunidades()]);

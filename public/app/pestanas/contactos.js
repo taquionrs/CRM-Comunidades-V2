@@ -1,0 +1,136 @@
+// Pestaña Contactos: una fila por PERSONA, con todos los orígenes por los que pasó (bot, Instagram, listas de miembros, formularios).
+// Lee contactos_unificados (db/059). Solo lee: no cambia la atribución ni ninguna métrica. Dato personal: solo rol Marketing.
+// Módulo nativo: no importa main.js; wireContactos recibe `recargar`. Buscar y paginar se hacen en pantalla, sin volver a pedir datos.
+import { esc, fmtInt, fmtFecha, fechaAr } from '../util/formato.js';
+import { kpiGrid, avisoLimite } from '../util/ui.js';
+import { celdaCsv, celdaContacto } from '../util/csv.js';
+import { canalPill } from '../util/canal.js';
+import { renderFiltrosDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
+import { pillOrigen, ORIGENES } from './registro-unificado.js';
+import { supabase } from '../datos/cliente.js';
+import { state } from '../nucleo/estado.js';
+
+export const LIMITE_CONTACTOS = 5000;
+export const POR_PAGINA = 25;
+
+// null = no se pudo leer (por ejemplo, db/059 sin aplicar): la pantalla lo explica.
+export async function loadContactos(f){
+  const { data, error } = await supabase.rpc('contactos_unificados', {
+    p_cliente: state.clienteId, p_desde: f.desde || null, p_hasta: f.hasta || null, p_limite: LIMITE_CONTACTOS,
+  });
+  if (error) { console.warn('contactos_unificados:', error.message); return null; }
+  return Array.isArray(data) ? data : [];
+}
+
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Filtro en pantalla: texto (nombre, email, teléfono, barrio), origen por el que pasó y, opcional, solo quienes siguen en algún grupo.
+export function filtrarContactos(filas, { busqueda = '', origen = 'todos', soloGrupo = false } = {}){
+  const q = norm(busqueda).trim();
+  return (Array.isArray(filas) ? filas : []).filter(c =>
+    (origen === 'todos' || (c.origenes || []).includes(origen)) &&
+    (!soloGrupo || (c.en_grupo || []).length > 0) &&
+    (!q || norm([c.nombre, c.email, c.telefono, c.barrio_vive, c.comunidad_atribuida].join(' ')).includes(q)));
+}
+export function resumenContactos(filas){
+  const l = Array.isArray(filas) ? filas : [];
+  return {
+    personas: l.length,
+    enVarios: l.filter(c => (c.origenes || []).length > 1).length,
+    enGrupo: l.filter(c => (c.en_grupo || []).length > 0).length,
+    conBarrio: l.filter(c => c.barrio_vive).length,
+    porOrigen: Object.fromEntries(ORIGENES.map(([k]) => [k, l.filter(c => (c.origenes || []).includes(k)).length])),
+  };
+}
+
+const vacio = '<span style="opacity:.6">—</span>';
+// La tabla con su paginación (lo único que cambia al buscar): se redibuja sola, sin volver a pedir datos.
+export function renderListaContactos(filas, est){
+  const vis = filtrarContactos(filas, est);
+  const paginas = Math.max(1, Math.ceil(vis.length / POR_PAGINA));
+  const pagina = Math.min(Math.max(1, est.pagina || 1), paginas);
+  const cuerpo = vis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map(c => `<tr>
+      <td>${esc(c.nombre || '') || '<span style="opacity:.6">Sin nombre</span>'}<div class="sub mono" style="margin:0">${canalPill(c.telefono)} ${esc(c.telefono || '')}</div></td>
+      <td>${c.email ? esc(c.email) : vacio}</td>
+      <td>${c.barrio_vive ? esc(c.barrio_vive) : vacio}</td>
+      <td>${(c.origenes || []).map(pillOrigen).join(' ')}<div class="sub" style="margin:0">Primero: ${esc(c.primer_origen || '')}</div></td>
+      <td>${c.comunidad_atribuida ? esc(c.comunidad_atribuida) : vacio}</td>
+      <td>${(c.en_grupo || []).length ? (c.en_grupo || []).map(esc).join(', ') : vacio}</td>
+      <td class="mono" style="white-space:nowrap">${fmtFecha(c.primera_fecha)}</td>
+      <td class="mono" style="white-space:nowrap">${fmtFecha(c.ultima_fecha)}</td>
+      <td class="num">${fmtInt(c.registros)}</td>
+    </tr>`).join('') || `<tr class="empty-row"><td colspan="9">${filas.length ? 'Nadie coincide con la búsqueda.' : 'Sin personas en el período elegido.'}</td></tr>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Email</th><th>Barrio donde vive</th><th>Orígenes</th><th>Comunidad atribuida</th><th>Sigue en el grupo</th><th>Primera actividad</th><th>Última actividad</th><th class="num">Registros</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; color:var(--text-muted)">
+      <span>${fmtInt(vis.length)} persona(s) — página ${pagina} de ${paginas}</span>
+      <div style="display:flex; gap:6px">
+        <button class="btn" id="contPagPrev" type="button" ${pagina <= 1 ? 'disabled' : ''} style="padding:5px 10px">←</button>
+        <button class="btn" id="contPagNext" type="button" ${pagina >= paginas ? 'disabled' : ''} style="padding:5px 10px">→</button>
+      </div>
+    </div>`;
+}
+
+export function renderContactos(filas, comunidades, f, est){
+  const filtros = renderFiltrosDatos(f, comunidades, 'Se filtra por actividad: aparece quien tuvo algún registro en el período (la fila muestra toda su historia). La comunidad no filtra esta lista.');
+  if (!filas) return filtros + `<div class="card"><h3>Contactos</h3><div class="sub">No se pudo cargar (¿falta aplicar la migración db/059?). El resto del CRM no cambia.</div></div>`;
+  const r = resumenContactos(filas);
+  const chips = [['todos', 'Todos', r.personas], ...ORIGENES.map(([k]) => [k, k, r.porOrigen[k]])]
+    .map(([k, label, n]) => `<button class="btn${est.origen === k ? ' btn-on' : ''}" type="button" data-cont-origen="${esc(k)}">${esc(label)} (${fmtInt(n)})</button>`).join('');
+  return filtros + `<div class="card"><h3>Contactos</h3>
+    <div class="sub">Una fila por persona, con todos los orígenes por los que pasó y cuál fue el primero. Las personas se unen por los últimos 10 dígitos del teléfono (las de Instagram quedan aparte hasta que dejen uno). Es solo una vista: no cambia la atribución ni ninguna métrica. El barrio es <b>donde vive</b> la persona (lo que declaró en un formulario); no es la comunidad de la campaña.</div>
+    ${kpiGrid([
+      [fmtInt(r.personas), 'Personas'],
+      [fmtInt(r.enVarios), 'Pasaron por más de un origen'],
+      [fmtInt(r.enGrupo), 'Siguen en algún grupo'],
+      [fmtInt(r.conBarrio), 'Con barrio donde viven'],
+    ])}
+    ${avisoLimite(filas.length, LIMITE_CONTACTOS, 'Contactos')}
+    <div style="display:flex; gap:8px; margin:12px 0 0; flex-wrap:wrap">${chips}</div>
+    <div class="filters">
+      <label>Buscar<input type="text" id="inpBuscarContactos" placeholder="Nombre, email, teléfono o barrio" value="${esc(est.busqueda || '')}"></label>
+      <label style="display:flex; gap:6px; align-items:center"><input type="checkbox" id="chkContSoloGrupo" ${est.soloGrupo ? 'checked' : ''}> Solo quienes siguen en un grupo</label>
+      <button class="btn" id="btnContExport" type="button">Exportar CSV (lo que se ve)</button>
+    </div>
+    <div id="contactosLista">${renderListaContactos(filas, est)}</div>
+  </div>`;
+}
+
+export function csvContactos(filas, sep = ';'){
+  const cab = ['nombre', 'telefono', 'email', 'barrio_donde_vive', 'origenes', 'primer_origen', 'comunidad_atribuida', 'sigue_en_grupo', 'primera_actividad_ar', 'ultima_actividad_ar', 'registros'];
+  const lineas = filas.map(c => [
+    celdaCsv(c.nombre), celdaContacto(c.telefono), celdaCsv(c.email), celdaCsv(c.barrio_vive), celdaCsv((c.origenes || []).join(' | ')), celdaCsv(c.primer_origen),
+    celdaCsv(c.comunidad_atribuida), celdaCsv((c.en_grupo || []).join(' | ')), celdaCsv(fechaAr(c.primera_fecha)), celdaCsv(fechaAr(c.ultima_fecha)), celdaCsv(c.registros),
+  ].join(sep));
+  return [cab.map(celdaCsv).join(sep), ...lineas].join('\r\n') + '\r\n';
+}
+
+export function wireContactos(filas, recargar){
+  const est = state.contactos || (state.contactos = { busqueda: '', origen: 'todos', soloGrupo: false, pagina: 1 });
+  wireFiltrosDatos(recargar, () => { est.pagina = 1; });
+  const pintar = () => {
+    const el = document.getElementById('contactosLista');
+    if (!el) return;
+    el.innerHTML = renderListaContactos(filas || [], est);
+    ligarPaginas();
+  };
+  const ligarPaginas = () => {
+    const prev = document.getElementById('contPagPrev'), next = document.getElementById('contPagNext');
+    if (prev) prev.onclick = () => { est.pagina = Math.max(1, (est.pagina || 1) - 1); pintar(); };
+    if (next) next.onclick = () => { est.pagina = (est.pagina || 1) + 1; pintar(); };
+  };
+  document.querySelectorAll('[data-cont-origen]').forEach(b => { b.onclick = () => { est.origen = b.dataset.contOrigen; est.pagina = 1; recargar(); }; });
+  const inp = document.getElementById('inpBuscarContactos');
+  if (inp) inp.oninput = () => { est.busqueda = inp.value; est.pagina = 1; pintar(); };
+  const chk = document.getElementById('chkContSoloGrupo');
+  if (chk) chk.onchange = () => { est.soloGrupo = chk.checked; est.pagina = 1; pintar(); };
+  const exp = document.getElementById('btnContExport');
+  if (exp) exp.onclick = () => {
+    const vis = filtrarContactos(filas || [], est);
+    const cliente = state.clientes.find(c => c.id === state.clienteId);
+    const nombre = `contactos_${cliente ? cliente.slug : 'cliente'}_${fechaAr(new Date()).slice(0, 10)}.csv`;
+    const url = URL.createObjectURL(new Blob(['﻿' + csvContactos(vis, state.crudoSep || ';')], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  ligarPaginas();
+}
