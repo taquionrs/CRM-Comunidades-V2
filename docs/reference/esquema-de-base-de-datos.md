@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 59 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 60 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **28 tablas, 4 vistas y 63 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **29 tablas, 4 vistas y 65 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -178,6 +178,18 @@ Hash (sha256) del secreto que n8n manda en el encabezado x-crm-secret. El valor 
 | `id` | boolean | PK · no nulo · por defecto true |
 | `clave_hash` | text | no nulo |
 | `cambiada_en` | timestamp with time zone | no nulo · por defecto now() |
+
+### `encuentro_asistencia` (062)
+Asistencia a encuentros marcada a mano: una fila por (página, encuentro, persona) con asistió sí/no, quién lo marcó y cuándo. Persona = clave de Contactos (últimos 10 dígitos del teléfono). Dato personal: solo se lee y escribe con las funciones de Marketing.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `landing` | text | PK · no nulo |
+| `encuentro_id` | text | PK · no nulo |
+| `persona_clave` | text | PK · no nulo |
+| `asistio` | boolean | no nulo |
+| `marcado_por` | text | no nulo · por defecto 'sin usuario'::text |
+| `marcado_en` | timestamp with time zone | no nulo · por defecto now() |
 
 ### `envio_planilla` (023)
 Resultado de enviar cada evento_crudo a la planilla de Google (n8n). Una fila por evento; si n8n reintenta, se actualiza.
@@ -437,6 +449,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `_windsor_registrar_entrega()` 🔒 | 018 | — |
 | `acciones_pendientes(p_cliente uuid)` 🔒 | 045 | Centro de acciones: lo que el CRM necesita que completes para sus propias métricas, con el mensaje ya escrito y a dónde lleva. Una fila por acción, por prioridad. Solo Marketing. |
 | `asegurar_usuario_curado()` | 001 | — |
+| `asistencia_encuentros()` 🔒 | 062 | Todas las marcas de asistencia a encuentros (página, encuentro, persona, asistió, quién y cuándo). Solo Marketing. Solo lee. |
 | `bajas_reales_comunidad(p_comunidad uuid, p_desde date, p_hasta date)` 🔒 | 021 | Cantidad de salidas registradas al cargar la lista completa del grupo. NULL hasta la segunda carga de lista completa. Solo devuelve un número. |
 | `borrar_respuesta_formulario(p_id uuid)` 🔒 | 055 | Borra UNA respuesta de formulario (landings.form_submissions) por su id. Irreversible. Solo Marketing. Devuelve cuántas filas borró (0 o 1). |
 | `campanas_windsor(p_dias integer, p_tabla text)` 🔒 | 026 | Campañas y conjuntos de anuncios que llegan de Windsor (últimos N días) con su gasto y estado (cuenta / no cuenta / sin asignar). Una campaña sin regla NO suma. |
@@ -461,6 +474,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid)` 🔒 | 026 | — |
 | `guardar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 030 | — |
 | `lista_en_texto(p_items text[])` | 045 | — |
+| `marcar_asistencia(p_landing text, p_encuentro text, p_clave text, p_asistio boolean)` 🔒 | 062 | Marca si una persona (clave de Contactos) asistió a un encuentro publicado: true/false, o null para borrar la marca. Guarda quién y cuándo. Solo Marketing. |
 | `meta_anuncios_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 040 | Guarda en meta_ads_anuncio_metrica las filas por anuncio que la función meta-anuncios trajo de Windsor, con las reglas de comunidad_meta_origen. Reemplaza los días del rango. Solo service_role. |
 | `meta_anuncios_cuadre(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 040 | Suma de los anuncios contra meta_ads_metrica por comunidad (gasto, conversaciones y clics en el enlace). Debe coincidir salvo redondeo. Solo Marketing. |
 | `meta_en_vivo_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 027 | Aplica a meta_ads_metrica las filas que la función del servidor trajo de Windsor para un rango (hasta 31 días), con las reglas de comunidad_meta_origen. Solo service_role. |

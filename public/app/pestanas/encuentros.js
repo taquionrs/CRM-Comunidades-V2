@@ -24,7 +24,8 @@ export function anotadosDe(encuentro, filas){
     const k = soloDigitos(whatsapp).slice(-10) || f.id;
     if (vistos.has(k)) continue;
     vistos.add(k);
-    res.push({ nombre: valorRespuesta(f, /nombre/i) || 'Sin nombre', whatsapp, fecha: f.creado_en });
+    const digitos = soloDigitos(whatsapp);
+    res.push({ nombre: valorRespuesta(f, /nombre/i) || 'Sin nombre', whatsapp, fecha: f.creado_en, clave: digitos.length >= 8 ? digitos.slice(-10) : '' });
   }
   return res;
 }
@@ -56,10 +57,31 @@ export function ordenarEncuentros(items, hoy){
   return { proximos: asc.filter(e => e.fecha >= hoy), pasados: asc.filter(e => e.fecha < hoy).reverse() };
 }
 export const hoyAr = (ahora = Date.now()) => new Date(ahora - 3 * 3600000).toISOString().slice(0, 16);
+// Asistencia marcada a mano (db/062). `marcas` = Map 'pagina|encuentro|clave' → true/false; null = la migración todavía no está aplicada.
+export const claveAsistencia = (landing, encuentroId, clave) => `${landing}|${encuentroId}|${clave}`;
+export function mapaAsistencia(filas){
+  return new Map((filas || []).map(a => [claveAsistencia(a.landing, a.encuentro_id, a.persona_clave), a.asistio === true]));
+}
+// De los anotados de un encuentro: cuántos asistieron, cuántos no y cuántos faltan marcar. Sin marcas (null) no hay resumen.
+export function resumenAsistencia(landing, encuentro, anotados, marcas){
+  if (!marcas) return null;
+  let si = 0, no = 0;
+  for (const a of anotados) { const v = a.clave ? marcas.get(claveAsistencia(landing, encuentro.id, a.clave)) : undefined; if (v === true) si++; else if (v === false) no++; }
+  const marcados = si + no;
+  return { si, no, sinMarcar: anotados.length - marcados, marcados, tasa: marcados ? Math.round(si / marcados * 100) : null };
+}
 export function resumenEncuentros(items, filas, hoy){
   const o = ordenarEncuentros(items, hoy);
   let anotados = 0; for (const e of items || []) anotados += anotadosDe(e, filas).length;
   return { total: (items || []).length, proximos: o.proximos.length, anotados };
+}
+export const porcentajeAsistencia = (si, total) => total ? Math.round(si / total * 100) : 0;
+// Botones Sí / No de cada anotado; tocar el que ya está activo borra la marca. Sin teléfono válido no se puede marcar.
+export function botonesAsistencia(landing, encuentroId, a, marcas){
+  if (!a.clave) return '<span class="sub" title="Sin un teléfono válido no se puede marcar">—</span>';
+  const v = marcas.get(claveAsistencia(landing, encuentroId, a.clave));
+  const b = (valor, texto) => `<button class="btn${v === valor ? ' btn-on' : ''}" type="button" data-enc-asiste="${esc(landing)}|${esc(encuentroId)}|${esc(a.clave)}|${valor}" aria-pressed="${v === valor}" style="padding:4px 10px">${texto}</button>`;
+  return `<span style="display:inline-flex; gap:4px">${b(true, 'Sí')}${b(false, 'No')}</span>`;
 }
 export function renderEncuentros(data, ui = {}, hoy = hoyAr()){
   const paginas = data.paginas || [];
@@ -67,6 +89,9 @@ export function renderEncuentros(data, ui = {}, hoy = hoyAr()){
   const slug = paginas.some(p => p.landing === ui.pagina) ? ui.pagina : paginas[0].landing;
   const items = (paginas.find(p => p.landing === slug) || { encuentros: [] }).encuentros;
   const r = resumenEncuentros(items, data.filas, hoy);
+  const marcas = data.asistencia || null;
+  let asis = 0, noAsis = 0;
+  if (marcas) for (const e of items) { const x = resumenAsistencia(slug, e, anotadosDe(e, data.filas), marcas); asis += x.si; noAsis += x.no; }
   const abiertos = new Set(ui.abiertos || []);
   const { proximos, pasados } = ordenarEncuentros(items, hoy);
   const tarjeta = (e, pasado) => {
@@ -74,14 +99,16 @@ export function renderEncuentros(data, ui = {}, hoy = hoyAr()){
     const cupo = Number(e.cupo) || 0;
     const pct = cupo ? Math.min(100, Math.round(an.length / cupo * 100)) : 0;
     const msg = mensajeRecordatorio(e);
+    const asist = resumenAsistencia(slug, e, an, marcas);
     const abierto = abiertos.has(e.id);
-    const tabla = abierto && an.length ? `<div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Se anotó</th><th>Recordatorio</th></tr></thead><tbody>${an.map(a => `<tr><td><b>${esc(a.nombre)}</b></td><td>${esc(a.whatsapp)}</td><td class="sub">${fmtFecha(a.fecha)}</td><td><a class="btn" href="${esc(linkWhatsApp(a.whatsapp, msg))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></td></tr>`).join('')}</tbody></table></div>` : '';
+    const tabla = abierto && an.length ? `<div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Se anotó</th>${marcas ? '<th>¿Asistió?</th>' : ''}<th>Recordatorio</th></tr></thead><tbody>${an.map(a => `<tr><td><b>${esc(a.nombre)}</b></td><td>${esc(a.whatsapp)}</td><td class="sub">${fmtFecha(a.fecha)}</td>${marcas ? `<td>${botonesAsistencia(slug, e.id, a, marcas)}</td>` : ''}<td><a class="btn" href="${esc(linkWhatsApp(a.whatsapp, msg))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></td></tr>`).join('')}</tbody></table></div>` : '';
     return `<div class="card" style="${pasado ? 'opacity:.75' : ''}">
       ${e.barrio ? `<span class="pill">${esc(e.barrio)}</span>` : ''}
       <h3 style="margin:6px 0 2px">${esc(e.titulo || 'Encuentro sin título')}</h3>
       <div class="sub">${esc(fechaLargaEncuentro(e.fecha))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</div>
       <div style="height:10px; border:1px solid var(--border); border-radius:6px; margin:12px 0 4px; overflow:hidden"><div style="width:${pct}%; height:100%; background:var(--accent)"></div></div>
       <div class="sub" style="margin:0"><b>${fmtInt(an.length)} de ${fmtInt(cupo)} lugares</b>${cupo && an.length >= cupo ? ' · completo' : ''}</div>
+      ${asist && asist.marcados ? `<div class="sub" style="margin:4px 0 0"><b>Asistieron ${fmtInt(asist.si)} de ${fmtInt(asist.marcados)} marcados (${asist.tasa} %)</b>${asist.sinMarcar ? ` · ${fmtInt(asist.sinMarcar)} sin marcar` : ''}</div>` : ''}
       ${an.length === 0 ? '<div class="sub">Todavía no se anotó nadie.</div>' : `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px">
         <button class="btn" type="button" data-enc-abrir="${esc(e.id)}">${abierto ? 'Ocultar anotados' : `Ver los ${an.length} anotados`}</button>
         <button class="btn" type="button" data-enc-csv="${esc(e.id)}">Exportar lista</button>
@@ -96,21 +123,23 @@ export function renderEncuentros(data, ui = {}, hoy = hoyAr()){
       <div style="display:flex; gap:14px; align-items:center; margin:10px 0 0; flex-wrap:wrap">${selector}<button class="btn" id="encRefresh" type="button">Actualizar</button><span class="sub" id="encEstado" style="margin:0">cargado ${fmtFecha(new Date())}</span></div>
     </div>
     ${data.truncado ? `<div class="card"><div class="sub" style="color:var(--warn); margin:0">⚠ Se leyeron las ${fmtInt(LIMITE_ENCUENTROS)} respuestas más nuevas de todas las páginas: los anotados más viejos pueden no figurar.</div></div>` : ''}
-    ${kpiGrid([[fmtInt(r.total), 'Encuentros publicados'], [fmtInt(r.proximos), 'Próximos'], [fmtInt(r.anotados), 'Anotados en total']])}
+    ${kpiGrid([[fmtInt(r.total), 'Encuentros publicados'], [fmtInt(r.proximos), 'Próximos'], [fmtInt(r.anotados), 'Anotados en total'], ...(marcas ? [[asis + noAsis ? `${porcentajeAsistencia(asis, asis + noAsis)} %` : '—', `Asistencia (de ${fmtInt(asis + noAsis)} marcados)`]] : [])])}
     ${proximos.length ? proximos.map(e => tarjeta(e, false)).join('') : '<div class="card"><div class="sub">No hay encuentros próximos.</div></div>'}
     ${pasados.length ? '<h3 style="margin:18px 0 8px">Ya pasaron</h3>' + pasados.map(e => tarjeta(e, true)).join('') : ''}`;
 }
 export async function loadEncuentros(){
-  const [pub, resp] = await Promise.all([
+  const [pub, resp, asis] = await Promise.all([
     supabase.rpc('encuentros_publicados'),
     supabase.rpc('respuestas_formularios_todas', { p_desde: null, p_hasta: null, p_limite: LIMITE_ENCUENTROS }),
+    supabase.rpc('asistencia_encuentros'),
   ]);
   const falta = (e) => e && (e.code === 'PGRST202' || /Could not find the function/i.test(e.message || ''));
   if (falta(pub.error) || falta(resp.error)) return { falta: true };
   if (pub.error) throw pub.error;
   if (resp.error) throw resp.error;
   const filas = (resp.data || []).filter(f => String(f.form_id || '').startsWith(PREFIJO_ENCUENTRO));
-  return { paginas: pub.data || [], filas, truncado: (resp.data || []).length >= LIMITE_ENCUENTROS };
+  // Sin db/062 (la función no existe) la pestaña sigue igual, sin la columna de asistencia.
+  return { paginas: pub.data || [], filas, truncado: (resp.data || []).length >= LIMITE_ENCUENTROS, asistencia: asis.error ? null : mapaAsistencia(asis.data) };
 }
 export function wireEncuentros(data, recargar){
   const estado = (t) => { const el = document.getElementById('encEstado'); if (el) el.textContent = t; };
@@ -118,6 +147,17 @@ export function wireEncuentros(data, recargar){
   const buscar = (id) => { for (const p of data.paginas) { const e = (p.encuentros || []).find(x => x.id === id); if (e) return e; } return null; };
   const sel = document.getElementById('encPagina'); if (sel) sel.onchange = () => { ui().pagina = sel.value; recargar(); };
   document.getElementById('encRefresh').onclick = () => recargar();
+  document.querySelectorAll('[data-enc-asiste]').forEach(b => { b.onclick = async () => {
+    const [landing, enc, clave, valor] = b.dataset.encAsiste.split('|');
+    const ya = (data.asistencia || new Map()).get(claveAsistencia(landing, enc, clave));
+    const quiere = valor === 'true';
+    b.disabled = true;
+    try {
+      const { error } = await supabase.rpc('marcar_asistencia', { p_landing: landing, p_encuentro: enc, p_clave: clave, p_asistio: ya === quiere ? null : quiere });
+      if (error) throw error;
+      recargar();
+    } catch (err) { b.disabled = false; estado('No se pudo guardar la asistencia: ' + err.message); }
+  }; });
   document.querySelectorAll('[data-enc-abrir]').forEach(b => { b.onclick = () => { const a = new Set(ui().abiertos); const id = b.dataset.encAbrir; if (a.has(id)) a.delete(id); else a.add(id); ui().abiertos = [...a]; recargar(); }; });
   document.querySelectorAll('[data-enc-csv]').forEach(b => { b.onclick = () => {
     const e = buscar(b.dataset.encCsv); if (!e) return;
