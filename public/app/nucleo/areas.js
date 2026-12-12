@@ -5,7 +5,7 @@ export const AREAS = [
   { key:'inicio', label:'Inicio', sub:'Qué pasó y cómo viene la base', tabs:['overview', 'resumen'] },
   { key:'personas', label:'Personas', sub:'Quiénes son y de dónde vienen', tabs:['contactos', 'formularios', 'cruces', 'base_limpia'] },
   { key:'comunidades', label:'Comunidades', sub:'Cómo está cada barrio y cada grupo', tabs:['control', 'mapa', 'encuentros'] },
-  { key:'crecimiento', label:'Crecimiento', sub:'De dónde llega la gente y qué ingresa', tabs:['atribucion', 'ingresos'] },
+  { key:'crecimiento', label:'Crecimiento', sub:'De dónde llega la gente y qué ingresa', tabs:['atribucion', 'ingresos', 'destacadas'] },
   { key:'datos', label:'Datos y ajustes', sub:'Para quien administra el CRM', tabs:['crudo', 'dedup', 'integraciones', 'usuarios', 'configuracion'] },
 ];
 // Área de una pestaña; una pestaña que no figura (una nueva) cae en la última, así nunca desaparece del menú.

@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-12-destacadas-en-el-crm', fecha: '2026-12-12', tipo: 'nuevo', area: 'general', marketing: true, ruta: 'destacadas',
+    titulo: 'Destacadas de la semana, ahora en Crecimiento',
+    detalle: 'La pantalla que elegía las historias de la semana para la home pasó de Norte-KPI al CRM (Crecimiento › Destacadas). Junta las publicaciones de Instagram y YouTube de la semana, ordenadas por vistas; elegís hasta 3, revisás el título, el resumen y el barrio (con IA o sin IA) y aprobás para publicarlas en la home. Necesita que se carguen las claves de Instagram, YouTube y OpenRouter; si falta alguna, la pantalla avisa cuál.' },
   { id: '2026-12-12-menu-por-area-y-del-equipo', fecha: '2026-12-12', tipo: 'nuevo', area: 'general', marketing: false,
     titulo: 'Armá tu menú por área, y un menú del equipo',
     detalle: 'En Configuración ahora ordenás las pantallas dentro de cada área (↑ ↓) y las áreas entre sí (← →). Un administrador puede guardar su orden como predeterminado del equipo: lo ve quien todavía no armó el suyo. Si armás el tuyo, tiene prioridad; con «Usar el del equipo» volvés al del equipo.' },
