@@ -14,8 +14,15 @@ export function areaDe(clave){
   return a || AREAS[AREAS.length - 1];
 }
 // Agrupa las pestañas que la persona ve (ya con su orden y sin las que apagó) en áreas; las áreas vacías no se muestran.
-export function agruparMenu(tabs){
-  return AREAS.map(a => ({ key:a.key, label:a.label, tabs:(tabs || []).filter(t => areaDe(t.key).key === a.key) })).filter(a => a.tabs.length);
+// ordenAreas (opcional): claves de las áreas en el orden elegido; las que no figuran quedan en su lugar de siempre, después.
+export function areasEnOrden(ordenAreas){
+  const vistas = new Set(), res = [];
+  for (const k of ordenAreas || []) { const a = AREAS.find(x => x.key === k); if (a && !vistas.has(k)) { vistas.add(k); res.push(a); } }
+  for (const a of AREAS) if (!vistas.has(a.key)) res.push(a);
+  return res;
+}
+export function agruparMenu(tabs, ordenAreas){
+  return areasEnOrden(ordenAreas).map(a => ({ key:a.key, label:a.label, tabs:(tabs || []).filter(t => areaDe(t.key).key === a.key) })).filter(a => a.tabs.length);
 }
 // Migas de pan del encabezado: "Personas › Contactos".
 export function migasDe(clave, titulo){

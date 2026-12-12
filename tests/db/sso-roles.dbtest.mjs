@@ -30,6 +30,7 @@ before(async () => {
     -- Tablas sin política (solo se usan desde funciones o con la clave de servicio): con datos, para probar que no se leen.
     insert into usuario_crm_auditoria (por, accion, email, rol, admin) values ('seed', 'alta', 'x@taquion.com.ar', 'general', false);
     insert into config_carga_miembros (clave_hash) values ('hash-de-prueba');
+    insert into menu_predeterminado (config) values ('{"areas":[],"orden":[],"ocultas":[]}');
     insert into segmento_guardado (cliente_id, nombre, filtros) values ('00000000-0000-0000-0000-0000000000c1', 'prueba', '{}');
     insert into sponsor (cliente_id, comunidad_id, marca, precio_mensual, moneda, desde) values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', 'prueba', 1, 'USD', '2026-12-01');
     insert into carga_miembros (id, cliente_id, comunidad_id, numeros_validos)
