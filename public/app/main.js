@@ -36,7 +36,7 @@ import { TABS, TAB_SUB, tabValida, tituloDeTab } from './nucleo/tabs.js';
 import { esMarketingDe, esAdminDe, tabsVisiblesDe, ROL_LABEL, TABS_SOLO_MARKETING } from './nucleo/roles.js';
 import { agruparMenu, areaDe, migasDe } from './nucleo/areas.js';
 import { leerTema, guardarTema, aplicarTema, renderTemaConfig } from './nucleo/tema.js';
-import { leerMenuGuardado, guardarMenuGuardado, ordenarClaves, moverClave, menuNormalizado, tabsDelMenu, menuIgual, renderMenuConfig } from './nucleo/menu.js';
+import { guardarMenuGuardado, hayMenuPersonal, borrarMenuPersonal, menuVigente, moverClaveEnArea, moverArea, menuNormalizado, tabsDelMenu, renderMenuConfig } from './nucleo/menu.js';
 
 
 /* ---------- estado + navegación ---------- */
@@ -47,7 +47,22 @@ const esAdmin = () => esAdminDe(state.acceso);
 function tabsVisibles(){ return tabsVisiblesDe(TABS, state.acceso); }
 /* ROLES:FIN */
 // Pestañas que van al menú de ESTA persona: las de su rol, en su orden y sin las que apagó.
-const tabsEnMenu = () => tabsDelMenu(tabsVisibles(), leerMenuGuardado());
+// El menú que vale: el propio, si la persona armó el suyo; si no, el predeterminado del equipo (state.menuPredeterminado); si tampoco, el de siempre.
+const vigente = () => menuVigente(state.menuPredeterminado);
+const tabsEnMenu = () => tabsDelMenu(tabsVisibles(), vigente());
+const gruposMenu = () => agruparMenu(tabsEnMenu(), vigente().areas);
+// Predeterminado del equipo (db/072): se pide una vez por visita; si falla (o falta la migración), se sigue con el menú de siempre.
+async function cargarMenuPredeterminado(){
+  if (state.menuPredeterminadoCargado) return;
+  state.menuPredeterminadoCargado = true;
+  try {
+    const { data, error } = await supabase.rpc('menu_predeterminado');
+    const ok = !error && data && data.config && typeof data.config === 'object';
+    state.menuPredeterminado = ok ? data.config : null;
+    state.menuPredeterminadoMeta = ok ? { actualizado_por: data.actualizado_por, actualizado_en: data.actualizado_en } : null;
+  } catch (_) { state.menuPredeterminado = null; state.menuPredeterminadoMeta = null; }
+}
+const opcionesMenu = (extra = {}) => ({ admin: esAdmin(), equipo: state.menuPredeterminadoMeta || (state.menuPredeterminado ? {} : null), hayPersonal: hayMenuPersonal(), ...extra });
 function wireTema(){
   const sw = document.getElementById('temaClaro');
   if (!sw) return;
@@ -59,9 +74,9 @@ function wireTema(){
 }
 function wireMenuConfig(){
   const tabs = tabsVisibles();
-  const borrador = () => state.menuBorrador || menuNormalizado(tabs, leerMenuGuardado());
-  const redibujar = (foco, mensaje) => {
-    document.getElementById('content').innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabs, borrador(), leerMenuGuardado(), TAB_SUB, { mensaje });
+  const borrador = () => state.menuBorrador || menuNormalizado(tabs, vigente());
+  const redibujar = (foco, mensaje, error) => {
+    document.getElementById('content').innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabs, borrador(), vigente(), TAB_SUB, opcionesMenu({ mensaje, error }));
     wireMenuConfig();
     wireTema();
     if (foco) { const el = document.querySelector(`[data-mc-foco="${foco}"]`); if (el && !el.disabled) el.focus(); }
@@ -69,23 +84,52 @@ function wireMenuConfig(){
   const c = document.getElementById('content');
   c.querySelectorAll('[data-mc-vis]').forEach(inp => inp.onchange = () => {
     const b = menuNormalizado(tabs, borrador()), k = inp.dataset.mcVis;
-    state.menuBorrador = { orden: b.orden, ocultas: inp.checked ? b.ocultas.filter(x => x !== k) : [...b.ocultas, k] };
+    state.menuBorrador = { areas: b.areas, orden: b.orden, ocultas: inp.checked ? b.ocultas.filter(x => x !== k) : [...b.ocultas, k] };
     redibujar('vis-' + k);
   });
   c.querySelectorAll('[data-mc-mover]').forEach(btn => btn.onclick = () => {
     const b = menuNormalizado(tabs, borrador()), k = btn.dataset.mcMover, dir = btn.dataset.dir;
-    const nuevo = moverClave(b.orden, k, dir), i = nuevo.indexOf(k);
-    state.menuBorrador = { orden: nuevo, ocultas: b.ocultas };
-    // si el botón que tocó quedó sin lugar (llegó al borde), el foco pasa al otro para seguir moviendo con el teclado
-    redibujar((dir === 'arriba' && i === 0 ? 'abajo-' : dir === 'abajo' && i === nuevo.length - 1 ? 'arriba-' : dir + '-') + k);
+    const nuevo = moverClaveEnArea(b.orden, k, dir);
+    state.menuBorrador = { areas: b.areas, orden: nuevo, ocultas: b.ocultas };
+    // si el botón que tocó quedó sin lugar (llegó al borde de su área), el foco pasa al otro para seguir moviendo con el teclado
+    const lugar = nuevo.filter(x => areaDe(x).key === areaDe(k).key), i = lugar.indexOf(k);
+    redibujar((dir === 'arriba' && i === 0 ? 'abajo-' : dir === 'abajo' && i === lugar.length - 1 ? 'arriba-' : dir + '-') + k);
   });
-  document.getElementById('mcTodo').onclick = () => { const b = menuNormalizado(tabs, borrador()); state.menuBorrador = { orden: b.orden, ocultas: [] }; redibujar('mcTodo'); };
-  document.getElementById('mcOrden').onclick = () => { const b = menuNormalizado(tabs, borrador()); state.menuBorrador = { orden: tabs.map(t => t.key), ocultas: b.ocultas }; redibujar('mcOrden'); };
+  c.querySelectorAll('[data-mc-area]').forEach(btn => btn.onclick = () => {
+    const b = menuNormalizado(tabs, borrador()), k = btn.dataset.mcArea, dir = btn.dataset.dir;
+    const nuevas = moverArea(b.areas, k, dir), i = nuevas.indexOf(k);
+    state.menuBorrador = { areas: nuevas, orden: b.orden, ocultas: b.ocultas };
+    redibujar((dir === 'arriba' && i === 0 ? 'area-abajo-' : dir === 'abajo' && i === nuevas.length - 1 ? 'area-arriba-' : 'area-' + dir + '-') + k);
+  });
+  document.getElementById('mcTodo').onclick = () => { const b = menuNormalizado(tabs, borrador()); state.menuBorrador = { areas: b.areas, orden: b.orden, ocultas: [] }; redibujar('mcTodo'); };
+  document.getElementById('mcOrden').onclick = () => { const b = menuNormalizado(tabs, borrador()); state.menuBorrador = { areas: [], orden: tabs.map(t => t.key), ocultas: b.ocultas }; redibujar('mcOrden'); };
   document.getElementById('mcDescartar').onclick = () => { state.menuBorrador = null; redibujar(null, 'Descartamos los cambios.'); };
   document.getElementById('mcGuardar').onclick = () => {
     const ok = guardarMenuGuardado(menuNormalizado(tabs, borrador()));
     state.menuBorrador = null; renderNav();
     redibujar(null, ok ? 'Listo, guardamos tu menú.' : 'Guardado solo hasta que cierres esta pestaña: este navegador no deja guardar preferencias.');
+  };
+  const usarEquipo = document.getElementById('mcUsarEquipo');
+  if (usarEquipo) usarEquipo.onclick = () => { borrarMenuPersonal(); state.menuBorrador = null; renderNav(); redibujar(null, 'Listo: ahora ves el menú del equipo. Tu orden anterior se borró de este navegador.'); };
+  const falla = (e) => /42883|PGRST202|does not exist|Could not find/i.test(`${e && e.code} ${e && e.message}`) ? 'Falta aplicar la migración db/072 en Supabase (la tabla del menú del equipo).' : `No se pudo guardar: ${(e && e.message) || 'error desconocido'}`;
+  const guardarEquipo = document.getElementById('mcEquipoGuardar');
+  if (guardarEquipo) guardarEquipo.onclick = async () => {
+    guardarEquipo.disabled = true;
+    const cfg = menuNormalizado(tabs, borrador());
+    const { error } = await supabase.rpc('guardar_menu_predeterminado', { p_config: { areas: cfg.areas, orden: cfg.orden, ocultas: cfg.ocultas } });
+    if (error) { redibujar(null, falla(error), true); return; }
+    state.menuPredeterminado = cfg;
+    state.menuPredeterminadoMeta = { actualizado_por: state.acceso && state.acceso.email, actualizado_en: new Date().toISOString() };
+    borrarMenuPersonal(); state.menuBorrador = null; renderNav();
+    redibujar(null, 'Listo: quedó como el menú predeterminado del equipo. Tu menú personal se borró, así que ves el mismo que el resto.');
+  };
+  const quitarEquipo = document.getElementById('mcEquipoQuitar');
+  if (quitarEquipo) quitarEquipo.onclick = async () => {
+    if (!window.confirm('¿Quitar el menú predeterminado? El equipo vuelve a ver el orden de siempre; quien armó el suyo lo conserva.')) return;
+    const { error } = await supabase.rpc('guardar_menu_predeterminado', { p_config: null });
+    if (error) { redibujar(null, falla(error), true); return; }
+    state.menuPredeterminado = null; state.menuPredeterminadoMeta = null; state.menuBorrador = null; renderNav();
+    redibujar(null, 'Listo: ya no hay menú predeterminado del equipo.');
   };
 }
 
@@ -172,7 +216,7 @@ function renderSelectorCliente(){
 function renderNav(){
   const nav = document.getElementById('nav');
   // Opción F: las áreas van en la barra superior y el lateral muestra solo las pantallas del área elegida (en el celular se ven todas, en una fila).
-  const grupos = agruparMenu(tabsEnMenu()), activa = areaDe(state.tab);
+  const grupos = gruposMenu(), activa = areaDe(state.tab);
   const top = document.getElementById('topAreas');
   top.innerHTML = grupos.map(a => `<button type="button" class="top-area${a.key===activa.key?' activa':''}" data-a="${a.key}" ${a.key===activa.key?'aria-current="page"':''}>${a.label}</button>`).join('');
   top.querySelectorAll('.top-area').forEach(b => b.onclick = () => {
@@ -188,10 +232,11 @@ function renderNav(){
   [...nav.querySelectorAll('.nav-item'), ...fijo.querySelectorAll('.nav-item')].forEach(btn => btn.onclick = () => { state.tab = btn.dataset.t; renderAll(); });
 }
 
-function enterApp(){
+async function enterApp(){
   if (!state.entered) {
     state.entered = true;
-    const primera = tabsEnMenu()[0];   // si la persona apagó Overview, abre en la primera pestaña que sí ve
+    await cargarMenuPredeterminado();
+    const primera = (gruposMenu()[0] || { tabs: [] }).tabs[0];   // si apagaron Overview (o el equipo lo ordenó después), abre en la primera pantalla que sí se ve
     if (primera && !tabsEnMenu().some(t => t.key === state.tab)) state.tab = primera.key;
     renderAll();
   }
@@ -1520,7 +1565,7 @@ async function renderAll(opts = {}){
   content.innerHTML = '<div class="card"><h3>Cargando…</h3></div>';
 
   if (state.tab === 'configuracion') {
-    content.innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabsVisibles(), state.menuBorrador || leerMenuGuardado(), leerMenuGuardado(), TAB_SUB);
+    content.innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabsVisibles(), state.menuBorrador || menuNormalizado(tabsVisibles(), vigente()), vigente(), TAB_SUB, opcionesMenu());
     wireMenuConfig();
     wireTema();
     return;

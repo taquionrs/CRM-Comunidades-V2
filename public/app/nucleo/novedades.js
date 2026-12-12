@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-12-menu-por-area-y-del-equipo', fecha: '2026-12-12', tipo: 'nuevo', area: 'general', marketing: false,
+    titulo: 'Armá tu menú por área, y un menú del equipo',
+    detalle: 'En Configuración ahora ordenás las pantallas dentro de cada área (↑ ↓) y las áreas entre sí (← →). Un administrador puede guardar su orden como predeterminado del equipo: lo ve quien todavía no armó el suyo. Si armás el tuyo, tiene prioridad; con «Usar el del equipo» volvés al del equipo.' },
   { id: '2026-12-11-tema-claro-por-defecto', fecha: '2026-12-11', tipo: 'cambio', area: 'general', marketing: false,
     titulo: 'El CRM estrena el tema claro',
     detalle: 'Ahora el CRM se ve con marcos negros, fondo blanco y un degradé de la marca en el área donde estás. Si preferís el oscuro, apagá «Tema claro» en Configuración (queda guardado en tu navegador). Si ya habías elegido el oscuro, no cambia nada.' },

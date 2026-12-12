@@ -29,7 +29,7 @@ test("migas de pan y descripción de cada área", () => {
 test("main.js y index.html usan la barra superior de áreas con el lateral del área, y el celular lo aplana", () => {
   const main = fs.readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8");
   const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(main, /agruparMenu\(tabsEnMenu\(\)\)/);
+  assert.match(main, /agruparMenu\(tabsEnMenu\(\), vigente\(\)\.areas\)/);
   assert.match(main, /hMigas/);
   assert.match(html, /id="hMigas"/);
   assert.match(main, /topAreas/);
