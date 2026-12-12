@@ -15,6 +15,7 @@ export const TABS = [
   { key:'formularios', label:'Respuestas_Formularios' },
   { key:'integraciones', label:'Integraciones' },
   { key:'encuentros', label:'Encuentros' },
+  { key:'destacadas', label:'Destacadas' },
 ];
 export const TAB_SUB = {
   overview:'Panel ejecutivo macro — KPIs globales y distribución por comunidad',
@@ -31,6 +32,7 @@ export const TAB_SUB = {
   formularios:'Lo que la gente completó en los formularios de la landing del cliente — igual que en Brújula',
   integraciones:'Por dónde entran las personas al CRM — qué está recibiendo datos, desde cuándo y qué falta conectar',
   encuentros:'Quién se anotó a cada encuentro de la comunidad — lista, exportación y recordatorio por WhatsApp',
+  destacadas:'Las historias de la semana para la home — se juntan de Instagram y YouTube, se elige hasta 3, se revisa el texto y se aprueba',
   usuarios:'Quién entra al CRM y con qué rol — solo administradores',
   configuracion:'Elegí qué pestañas ver en el menú y en qué orden — es una preferencia de este navegador',
 };
