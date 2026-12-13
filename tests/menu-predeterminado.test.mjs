@@ -80,11 +80,11 @@ test("administradores ven guardar/quitar el predeterminado; todos ven si hay uno
   assert.doesNotMatch(comun, /mcEquipoGuardar|mcUsarEquipo/);
   assert.match(comun, /Estás viendo ese/);
 });
-test("main.js conecta el predeterminado: se carga una vez, abre en la primera pantalla visible y guarda con la función de admin", () => {
+test("main.js conecta el predeterminado: se carga una vez, abre en la última pantalla (o en la primera visible) y guarda con la función de admin", () => {
   assert.match(html, /supabase\.rpc\('menu_predeterminado'\)/);
   assert.match(html, /supabase\.rpc\('guardar_menu_predeterminado', \{ p_config: \{ areas: cfg\.areas, orden: cfg\.orden, ocultas: cfg\.ocultas \} \}\)/);
   assert.match(html, /supabase\.rpc\('guardar_menu_predeterminado', \{ p_config: null \}\)/);
-  assert.match(html, /await cargarMenuPredeterminado\(\);\s*const primera = \(gruposMenu\(\)/);
+  assert.match(html, /await cargarMenuPredeterminado\(\);[^]*?const primera = \(gruposMenu\(\)/);
   assert.match(html, /Falta aplicar la migración db\/072/);
 });
 test("la migración 072: tabla de una sola fila, lectura para usuarios del CRM y escritura solo de administradores", () => {
