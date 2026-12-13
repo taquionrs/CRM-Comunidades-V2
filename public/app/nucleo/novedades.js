@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-fucsia-cliente-metas-favorito', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false,
+    titulo: 'Fucsia en el selector de cliente y en las metas; ámbar para tus favoritos',
+    detalle: 'El selector de cliente de la barra superior lleva contorno fucsia (es el filtro que cambia todos los datos). «Meta seleccionada: 30D» de Encuentros se ve en fucsia. La vista favorita y su estrella ★ se ven en ámbar, para distinguir lo que elegiste vos como favorito.' },
   { id: '2026-12-13-boton-azul-y-contorno-fucsia', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false,
     titulo: 'Botón azul de acción principal y contorno fucsia en el filtro Período',
     detalle: 'El azul de «Traer de Meta ahora» pasa a ser el color de la acción principal de cada pantalla (Cargar miembros, Actualizar, Exportar CSV, Juntar y Aprobar en Destacadas, Guardar filtros, Guardar el menú, Entrar con la cuenta de Taquion). El filtro Período tiene contorno fucsia en todos los paneles de filtros.' },
