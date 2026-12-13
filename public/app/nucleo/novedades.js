@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-gris-contenedor-filtros-acciones', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false,
+    titulo: 'Panel de filtros y bloques de acciones sobre gris suave, con los controles en blanco',
+    detalle: 'En el tema Marca, el panel de filtros, el bloque «Para completar» y la barra de botones de Control_Comunidades tienen un fondo gris suave y los selectores y botones de adentro son blancos, para que los controles se destaquen. El tema Oscuro no cambia.' },
   { id: '2026-12-13-fucsia-cliente-metas-favorito', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false,
     titulo: 'Fucsia en el selector de cliente y en las metas; ámbar para tus favoritos',
     detalle: 'El selector de cliente de la barra superior lleva contorno fucsia (es el filtro que cambia todos los datos). «Meta seleccionada: 30D» de Encuentros se ve en fucsia. La vista favorita y su estrella ★ se ven en ámbar, para distinguir lo que elegiste vos como favorito.' },

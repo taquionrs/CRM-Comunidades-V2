@@ -1206,7 +1206,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
       }).join('')}</ul>
     </div>` : '';
 
-  return `${renderAcciones(acciones)}<div class="con-panel">${renderPanelFiltros({ comunidades: comunidades.filter(c => !c.es_global), comunidad: filtroComunidad, canal, conCanal: true, desde, hasta, vistas: leerVistas(state.clienteId) })}<div class="con-panel-cuerpo">${declaracionPeriodo(desde, hasta, state.avisoPeriodo, [filtroComunidad && porComunidad[0] ? esc(porComunidad[0].nombre) : 'todas las comunidades', canal === 'todos' ? 'todos los canales' : (canal === 'instagram' ? 'Instagram' : 'WhatsApp')].join(' · '))}<div class="filters">
+  return `${renderAcciones(acciones)}<div class="con-panel">${renderPanelFiltros({ comunidades: comunidades.filter(c => !c.es_global), comunidad: filtroComunidad, canal, conCanal: true, desde, hasta, vistas: leerVistas(state.clienteId) })}<div class="con-panel-cuerpo">${declaracionPeriodo(desde, hasta, state.avisoPeriodo, [filtroComunidad && porComunidad[0] ? esc(porComunidad[0].nombre) : 'todas las comunidades', canal === 'todos' ? 'todos los canales' : (canal === 'instagram' ? 'Instagram' : 'WhatsApp')].join(' · '))}<div class="filters barra-acciones">
       <div class="col-wrap"><button class="btn" id="btnColumnas" type="button" aria-expanded="${state.columnasAbierto ? 'true' : 'false'}">Columnas${cfg.ocultas.length ? ` (${cfg.ocultas.length} ocultas)` : ''}</button>${panelColumnas}</div>
       ${esMarketing() ? `<button class="btn" id="btnCampanas" type="button" title="Elegir qué campañas de Meta cuentan para las métricas">Campañas</button>
       <button class="btn" id="btnConsultas" type="button" title="Ver todo lo que pasó entre Windsor y el CRM">Consultas</button>

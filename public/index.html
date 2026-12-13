@@ -37,6 +37,12 @@ button,input,select{font-family:inherit}
 .panel-filtros select.campo-clave:focus{outline:2px solid var(--fucsia); outline-offset:1px}
 .topbar .cliente-sel select{border:2px solid var(--fucsia); padding:5px 11px}
 .topbar .cliente-sel select:focus{outline:2px solid var(--fucsia); outline-offset:1px}
+/* Tema Marca: contenedor gris suave y componentes blancos adentro (panel de filtros, «Para completar» y la barra de botones de Control). */
+html.tema-claro .panel-filtros, html.tema-claro .card.acciones, html.tema-claro .barra-acciones{background:var(--panel-gris)}
+html.tema-claro .barra-acciones{padding:10px 12px; border:1px solid var(--border); border-radius:12px}
+html.tema-claro .panel-filtros select, html.tema-claro .panel-filtros input, html.tema-claro .card.acciones select, html.tema-claro .card.acciones input,
+html.tema-claro .panel-filtros .btn:not(.btn-azul):not(.on):not(.btn-on), html.tema-claro .card.acciones .btn:not(.btn-azul):not(.on):not(.btn-on),
+html.tema-claro .barra-acciones .btn:not(.btn-azul):not(.on):not(.btn-on){background:#FFFFFF}
 /* Metas en fucsia (ej. «Meta seleccionada: 30D») y favoritos en ámbar: la vista favorita y su estrella. */
 .meta-fucsia{color:var(--fucsia); font-weight:700}
 .vista-item .vista-aplicar.on{background:var(--favorito-fondo); border-color:var(--favorito); color:var(--text-strong)}
@@ -290,6 +296,7 @@ tbody tr.totales td{font-weight:800; color:var(--text-strong); border-top:1px so
 /* TEMA CLARO (etapa 1): opcional, se prende en Configuración. Marcos negros (barra y lateral), lienzo blanco y degradé de la marca en el área activa.
    Lo que no está en esta lista sigue oscuro hasta las próximas etapas. Paleta: sistema de diseño Taquion 2026. */
 html.tema-claro{
+  --panel-gris:#F6F6F7;
   --azul-accion:#2F5BD8; --azul-accion-hover:#2449B5; --favorito:#E69500; --favorito-fondo:#FFF2D0;
   --bg:#FFFFFF; --panel:#FFFFFF; --panel-raised:#F4F4F5; --panel-sunken:#F4F4F5;
   --border:#D4D4D7; --border-strong:#B4B4BA;
