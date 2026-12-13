@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-14-logo-de-cada-cliente', fecha: '2026-12-14', tipo: 'mejora', area: 'general', marketing: false,
+    titulo: 'La barra lateral muestra el logo del cliente elegido',
+    detalle: 'En lugar del nombre en texto, el recuadro de arriba a la izquierda muestra el logo del cliente (Cortado en Jarrito, El Enjambre, La Escapada y La Comunidad). Los clientes que todavía no tienen logo cargado siguen mostrando su nombre.' },
   { id: '2026-12-13-abre-en-resumen-y-recuerda', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false, ruta: 'resumen',
     titulo: 'El CRM abre en Resumen y después recuerda dónde te quedaste',
     detalle: 'La primera vez que entrás, el CRM abre en Resumen (área Inicio). Desde ahí, al recargar o volver a entrar, abre en la última pantalla donde te quedaste. Se recuerda por persona en este navegador; si esa pantalla ya no está en tu menú, abre en Resumen. Configuración no se recuerda.' },
