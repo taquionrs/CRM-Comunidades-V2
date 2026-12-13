@@ -87,7 +87,7 @@ test("etapa 4: el enlace Salir del lateral se lee sobre negro en claro", () => {
 test("el oscuro de :root sigue ahí para quien lo elige", () => { assert.match(html, /:root\{\s*--bg:#0B0D12/); });
 
 test("botón azul de acción principal y contorno fucsia del filtro Período, en todos los temas", () => {
-  assert.match(html, /html\.tema-claro\{\s*--azul-accion:#2F5BD8; --azul-accion-hover:#2449B5;/);
+  assert.match(html, /html\.tema-claro\{\s*(--panel-gris:#F6F6F7;\s*)?--azul-accion:#2F5BD8; --azul-accion-hover:#2449B5;/);
   assert.match(html, /:root\{[^}]*--azul-accion:#3D63E0;[^}]*--fucsia:#FF00B8;/);
   assert.match(html, /\.btn\.btn-azul\{background:var\(--azul-accion\); border-color:var\(--azul-accion\); color:#FFFFFF\}/);
   assert.match(html, /\.panel-filtros select\.campo-clave\{border:2px solid var\(--fucsia\)/);
@@ -112,4 +112,13 @@ test("fucsia en el selector de cliente y en las metas; ámbar para la vista favo
   assert.match(html, /\[data-vista-fav\]\[aria-pressed="true"\]\{color:var\(--favorito\)/);
   assert.match(html, /--favorito:#FFA900; --favorito-fondo:rgba\(255,169,0,\.16\)/);
   assert.match(html, /--favorito:#E69500; --favorito-fondo:#FFF2D0/);
+});
+
+test("tema Marca: contenedor gris (panel de filtros, Para completar, barra de acciones) con componentes blancos; los otros temas no cambian", () => {
+  assert.match(html, /html\.tema-claro\{\s*--panel-gris:#F6F6F7;/);
+  assert.match(html, /html\.tema-claro \.panel-filtros, html\.tema-claro \.card\.acciones, html\.tema-claro \.barra-acciones\{background:var\(--panel-gris\)\}/);
+  assert.match(html, /\.btn:not\(\.btn-azul\):not\(\.on\):not\(\.btn-on\)\{background:#FFFFFF\}/);
+  assert.doesNotMatch(html.match(/:root\{[^}]*\}/)[0], /--panel-gris/);   // el oscuro no lo tiene
+  const main = fs.readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8");
+  assert.match(main, /<div class="filters barra-acciones">/);
 });
