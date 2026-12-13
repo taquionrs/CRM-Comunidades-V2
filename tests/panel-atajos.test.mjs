@@ -1,52 +1,73 @@
-// Pruebas de los atajos de período de Control_Comunidades. El panel es un HTML sin build, así que se extrae el bloque
-// marcado ATAJOS-FECHAS de public/index.html y se evalúa acá. Correr: npm test
+// Período de 30 días como máximo y vistas guardadas de los filtros (nucleo/vistas-filtros.js y nucleo/periodo.js). Correr: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-
-import { html } from "./helpers/fuente.mjs";
-const ini = html.indexOf("/* ATAJOS-FECHAS:INICIO */");
-const fin = html.indexOf("/* ATAJOS-FECHAS:FIN */");
-assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque ATAJOS-FECHAS en public/index.html");
-const { hoyAR, sumarDias, ATAJOS_FECHAS } = new Function(html.slice(ini, fin) + "\nreturn { hoyAR, sumarDias, ATAJOS_FECHAS };")();
-const rango = (id, hoy) => ATAJOS_FECHAS.find((a) => a.id === id).rango(hoy);
+import { hoyAR } from "../public/app/nucleo/periodo.js";
+import * as V from "../public/app/nucleo/vistas-filtros.js";
 
 test("hoyAR: usa la hora de Buenos Aires (no la de UTC)", () => {
-  // 02:30 UTC del 14/10 son las 23:30 del 13/10 en Argentina
   assert.equal(hoyAR(new Date("2026-10-14T02:30:00Z")), "2026-10-13");
   assert.equal(hoyAR(new Date("2026-10-14T03:00:00Z")), "2026-10-14");
   assert.equal(hoyAR(new Date("2026-01-01T01:00:00Z")), "2025-12-31");
 });
-
 test("sumarDias: cruza meses, años y el 29 de febrero sin errores", () => {
-  assert.equal(sumarDias("2026-10-13", -6), "2026-10-07");
-  assert.equal(sumarDias("2026-03-02", -6), "2026-02-24");
-  assert.equal(sumarDias("2027-01-03", -6), "2026-12-28");
-  assert.equal(sumarDias("2028-03-01", -1), "2028-02-29");   // año bisiesto
-  assert.equal(sumarDias("2026-03-01", -1), "2026-02-28");   // no bisiesto
-  assert.equal(sumarDias("2026-10-13", 0), "2026-10-13");
+  assert.equal(V.sumarDias("2026-10-13", -6), "2026-10-07");
+  assert.equal(V.sumarDias("2026-03-02", -6), "2026-02-24");
+  assert.equal(V.sumarDias("2027-01-03", -6), "2026-12-28");
+  assert.equal(V.sumarDias("2028-03-01", -1), "2028-02-29");
+  assert.equal(V.sumarDias("2026-03-01", -1), "2026-02-28");
 });
-
-test("atajos: ayer es un solo día y los 'últimos N días' incluyen hoy y los N-1 anteriores", () => {
-  const hoy = "2026-10-13";
-  assert.deepEqual(rango("ayer", hoy), { desde: "2026-10-12", hasta: "2026-10-12" });
-  assert.deepEqual(rango("7", hoy),  { desde: "2026-10-07", hasta: "2026-10-13" });
-  assert.deepEqual(rango("10", hoy), { desde: "2026-10-04", hasta: "2026-10-13" });
-  assert.deepEqual(rango("15", hoy), { desde: "2026-09-29", hasta: "2026-10-13" });
-  assert.deepEqual(rango("30", hoy), { desde: "2026-09-14", hasta: "2026-10-13" });
+test("«últimos N días» incluye hoy y los N-1 anteriores; 7, 14 y 30", () => {
+  assert.deepEqual(V.rangoUltimos("2026-10-13", 7), { desde: "2026-10-07", hasta: "2026-10-13" });
+  assert.deepEqual(V.rangoUltimos("2026-10-13", 30), { desde: "2026-09-14", hasta: "2026-10-13" });
+  for (const hoy of ["2026-10-13", "2026-03-02", "2028-03-01"]) for (const n of V.PERIODOS) assert.equal(V.diasEntre(V.rangoUltimos(hoy, n).desde, hoy), n);
+  assert.deepEqual(V.PERIODOS, [7, 14, 30]);
 });
-
-test("atajos: cantidad de días de cada rango (de 'desde' a 'hasta' inclusive)", () => {
-  const dias = (r) => (Date.parse(r.hasta) - Date.parse(r.desde)) / 86400000 + 1;
-  for (const hoy of ["2026-10-13", "2026-03-02", "2028-03-01", "2027-01-03"]) {
-    assert.equal(dias(rango("ayer", hoy)), 1);
-    assert.equal(dias(rango("7", hoy)), 7);
-    assert.equal(dias(rango("10", hoy)), 10);
-    assert.equal(dias(rango("15", hoy)), 15);
-    assert.equal(dias(rango("30", hoy)), 30);
-  }
+test("sin fechas arranca en los últimos 30 días; nunca más de 30", () => {
+  const hoy = "2026-12-13";
+  assert.deepEqual(V.normalizarPeriodo(null, null, hoy), { desde: "2026-11-14", hasta: "2026-12-13", aviso: "", porDefecto: true });
+  const largo = V.normalizarPeriodo("2026-01-01", "2026-12-13", hoy);
+  assert.equal(largo.desde, "2026-11-14"); assert.equal(largo.hasta, "2026-12-13"); assert.match(largo.aviso, /máximo es de 30 días/);
+  assert.equal(V.normalizarPeriodo("2026-12-01", null, hoy).hasta, hoy);
+  assert.equal(V.normalizarPeriodo(null, "2026-12-10", hoy).desde, "2026-11-11");
+  assert.deepEqual([V.normalizarPeriodo("2026-12-10", "2026-12-01", hoy).desde, V.normalizarPeriodo("2026-12-10", "2026-12-01", hoy).hasta], ["2026-12-01", "2026-12-10"]);
+  assert.equal(V.normalizarPeriodo("2026-11-14", "2026-12-13", hoy).aviso, "");   // justo 30 días: vale
 });
-
-test("atajos: están los cinco pedidos, en orden, con sus etiquetas", () => {
-  assert.deepEqual(ATAJOS_FECHAS.map((a) => a.etiqueta), ["Ayer", "Últimos 7 días", "Últimos 10 días", "Últimos 15 días", "Últimos 30 días"]);
+test("el período se declara: 30D, 7D o personalizado", () => {
+  const hoy = "2026-12-13";
+  assert.equal(V.periodoId("2026-11-14", hoy, hoy), "30");
+  assert.equal(V.periodoId("2026-12-07", hoy, hoy), "7");
+  assert.equal(V.periodoId("2026-12-01", "2026-12-10", hoy), "personalizado");
+  assert.equal(V.etiquetaPeriodo("2026-11-14", hoy, hoy), "Últimos 30 días (14/11 al 13/12)");
+  assert.equal(V.etiquetaPeriodo("2026-12-01", "2026-12-10", hoy), "Del 01/12 al 10/12 (10 días)");
+});
+const memoria = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) }; };
+test("vistas: se guardan por cliente, una sola es favorita y se pueden borrar", () => {
+  const hoy = "2026-12-13", alm = memoria();
+  const a = V.nuevaVista("  Cortado 30D ", { comunidad: "c1", canal: "todos", desde: "2026-11-14", hasta: hoy }, hoy, "a");
+  const b = V.nuevaVista("Semana", { comunidad: null, canal: "instagram", desde: "2026-12-07", hasta: hoy }, hoy, "b");
+  const c = V.nuevaVista("Diciembre", { comunidad: null, canal: "todos", desde: "2026-12-01", hasta: "2026-12-10" }, hoy, "c");
+  assert.equal(a.nombre, "Cortado 30D"); assert.equal(a.periodo, 30); assert.equal(b.periodo, 7); assert.deepEqual(c.periodo, { desde: "2026-12-01", hasta: "2026-12-10" });
+  assert.equal(V.nuevaVista("   ", {}, hoy), null);
+  V.guardarVistas("k1", [a, b, c], alm);
+  assert.equal(V.leerVistas("k1", alm).length, 3);
+  assert.equal(V.leerVistas("k2", alm).length, 0);
+  let vs = V.alternarFavorita(V.leerVistas("k1", alm), "b");
+  assert.equal(V.favorita(vs).id, "b");
+  vs = V.alternarFavorita(vs, "a");
+  assert.deepEqual(vs.filter((v) => v.favorita).map((v) => v.id), ["a"]);
+  assert.equal(V.favorita(V.alternarFavorita(vs, "a")), null);
+  assert.deepEqual(V.quitarVista(vs, "b").map((v) => v.id), ["a", "c"]);
+});
+test("aplicar una vista relativa usa la fecha de hoy; una de fechas fijas, las suyas (máximo 30 días)", () => {
+  const hoy = "2026-12-20";
+  assert.deepEqual(V.filtrosDeVista({ comunidad: "c1", canal: "instagram", periodo: 7 }, hoy), { comunidad: "c1", canal: "instagram", desde: "2026-12-14", hasta: hoy });
+  const fija = V.filtrosDeVista({ periodo: { desde: "2026-01-01", hasta: "2026-12-10" } }, hoy);
+  assert.equal(V.diasEntre(fija.desde, fija.hasta), 30);
+});
+test("leerVistas descarta lo roto y no se cae sin almacén", () => {
+  const alm = memoria(); alm.setItem("crm_v2_vistas_filtros:k", "esto no es json");
+  assert.deepEqual(V.leerVistas("k", alm), []);
+  alm.setItem("crm_v2_vistas_filtros:k", JSON.stringify([{ id: "x", nombre: "ok", periodo: 30 }, { id: "y", nombre: "mal", periodo: 99 }, null]));
+  assert.deepEqual(V.leerVistas("k", alm).map((v) => v.id), ["x"]);
+  assert.deepEqual(V.leerVistas("k", null), []);
 });
