@@ -71,3 +71,25 @@ test("leerVistas descarta lo roto y no se cae sin almacén", () => {
   assert.deepEqual(V.leerVistas("k", alm).map((v) => v.id), ["x"]);
   assert.deepEqual(V.leerVistas("k", null), []);
 });
+
+// ---- Tablas de Datos: mismo período de 30 días, mismo panel ----
+import { state } from "../public/app/nucleo/estado.js";
+import { filtroDatos, renderFiltrosDatos } from "../public/app/nucleo/filtros-datos.js";
+test("el filtro de las tablas de Datos arranca en 30 días y no pasa de 30", () => {
+  state.datosFiltro = null; state.clienteId = "sin-vistas-en-este-test";
+  const f = filtroDatos();
+  assert.equal(V.diasEntre(f.desde, f.hasta), 30);
+  assert.equal(f.hasta, hoyAR());
+  f.desde = "2020-01-01";
+  assert.equal(V.diasEntre(filtroDatos().desde, filtroDatos().hasta), 30);
+  assert.match(filtroDatos().aviso, /máximo es de 30 días/);
+});
+test("el panel de Datos lleva los ids de siempre (fd*), la línea «Mostrando» y no tiene «Todo el histórico»", () => {
+  state.datosFiltro = null; state.clienteId = "sin-vistas-en-este-test";
+  const h = renderFiltrosDatos(filtroDatos(), [{ id: "c1", nombre: "Cortado" }], "Nota de la pantalla.");
+  for (const id of ["fdCom", "fdDesde", "fdHasta", "fdPeriodo", "fdVistaGuardar", "fdTreinta"]) assert.match(h, new RegExp(`id="${id}"`));
+  assert.match(h, /Mostrando:<\/b> Últimos 30 días/);
+  assert.match(h, /Nota de la pantalla\./);
+  assert.doesNotMatch(h, /Todo el histórico/);
+  assert.doesNotMatch(renderFiltrosDatos(filtroDatos(), null), /id="fdCom"/);   // Respuestas y Resumen no filtran por comunidad
+});

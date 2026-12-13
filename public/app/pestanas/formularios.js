@@ -6,6 +6,7 @@ import { nombrePagina } from '../util/paginas.js';
 import { celdaCsv } from '../util/csv.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
+import { renderFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { LIMITE_RECHAZADOS_FORM, loadRespuestasFormularios } from '../datos/consultas.js';
 
 // Respuestas de los formularios de la landing del cliente (db/052). Cada envío se guarda en landings.form_submissions (Supabase de las landings) y
@@ -170,14 +171,7 @@ export function renderFormularios(filas, formId, f, limite, rechazados = undefin
   </tr>`;
   const rows = vis.length ? vis.map(filaHtml).join('') : '<tr class="empty-row"><td colspan="${todas ? 7 : 6}">Todavía no hay respuestas en este período. Los formularios se arman y publican en Brújula (Editor de landings); cada envío aparece acá.</td></tr>';
   const recorte = filas.length >= limite ? `<div class="sub" style="color:var(--warn)">Se muestran las ${fmtInt(limite)} más nuevas. Acotá el período para ver otras; el CSV baja hasta 20.000.</div>` : '';
-  return `<div class="card"><h3>Filtros</h3>
-    <div class="filters" style="margin:8px 0">
-      <label>Desde<input type="date" id="fdDesde" value="${esc(f.desde)}"></label>
-      <label>Hasta<input type="date" id="fdHasta" value="${esc(f.hasta)}"></label>
-      <button class="btn ${f.desde || f.hasta ? '' : 'on'}" id="fdLimpiar" type="button">Todo el histórico</button>
-    </div>
-    <div class="sub" style="margin:0">Las fechas son de Argentina y el día "hasta" está incluido.</div>
-  </div>
+  return `${renderFiltrosDatos(f, null)}
   ${kpiGrid([[fmtInt(r.total), 'Respuestas'], [fmtInt(r.ultimos7), 'Últimos 7 días'], [fmtInt(r.copiadas), 'Copiadas a la ficha del CRM', null, 'Personas que quedaron en la ficha del CRM con la etiqueta lead_formulario (formularios que copian al CRM).'], [fmtInt(r.conProblema), 'Con problema al copiar', null, 'Respuestas guardadas pero que no se pudieron copiar a la ficha del CRM (por ejemplo, teléfono no válido).']])}
   <div id="personasBox">${renderPersonas(personasDeFilas(vis), uiPersonas)}</div>
   <div class="card"><h3>Respuestas de los formularios de la landing</h3>

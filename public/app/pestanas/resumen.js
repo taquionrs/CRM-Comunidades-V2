@@ -3,8 +3,7 @@
 // atribución ni ninguna métrica. Solo rol Marketing. Módulo nativo: no importa main.js; wireResumen recibe `recargar`.
 import { esc, fmtInt } from '../util/formato.js';
 import { kpiGrid } from '../util/ui.js';
-import { filtroDatos, hayFiltroDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
-import { hoyAR } from '../nucleo/periodo.js';
+import { renderFiltrosDatos, wireFiltrosDatos } from '../nucleo/filtros-datos.js';
 import { ORIGENES } from './registro-unificado.js';
 import { loadResumenIntereses, renderTarjetaIntereses } from './intereses.js';
 import { ETAPAS, loadEtapas, contarEtapas, textoReglas } from './etapas.js';
@@ -54,16 +53,7 @@ const leyenda = origenes => origenes.map(o => `<span style="display:inline-flex;
 const barra = (partes, maximo) => `<div style="display:flex; height:14px; width:100%; background:var(--panel-sunken); border-radius:3px; overflow:hidden">${partes.filter(p => p.n > 0).map(p => `<div title="${esc(p.titulo)}" style="width:${maximo ? (p.n / maximo) * 100 : 0}%; background:${p.color}"></div>`).join('')}</div>`;
 
 export function renderResumen(r, f){
-  const filtros = `<div class="card"><h3>Período</h3>
-    <div class="filters" style="margin:8px 0">
-      <label>Desde<input type="date" id="fdDesde" value="${esc(f.desde)}"></label>
-      <label>Hasta<input type="date" id="fdHasta" value="${esc(f.hasta)}"></label>
-      <button class="btn" id="btnResumen30" type="button">Últimos 30 días</button>
-      <button class="btn" id="btnResumen90" type="button">Últimos 90 días</button>
-      <button class="btn ${hayFiltroDatos(f) ? '' : 'on'}" id="fdLimpiar" type="button">Todo el histórico</button>
-    </div>
-    <div class="sub" style="margin:0">Las fechas son de Argentina y el día "hasta" está incluido. Si elegís "desde", se compara con el período anterior de igual largo. La comunidad no filtra esta pantalla: las personas de formularios no la traen.</div>
-  </div>`;
+  const filtros = renderFiltrosDatos(f, null, 'Se compara con el período anterior de igual largo. La comunidad no filtra esta pantalla: las personas de formularios no la traen.');
   if (!r) return filtros + `<div class="card"><h3>Resumen</h3><div class="sub">No se pudo cargar (¿falta aplicar la migración db/061?). El resto del CRM no cambia.</div></div>`;
   const v = variacion(r.altas, r.altas_anterior);
   const cal = r.calidad || {}, personas = cal.personas || 0;
@@ -122,12 +112,4 @@ export function renderResumen(r, f){
 
 export function wireResumen(recargar){
   wireFiltrosDatos(recargar);
-  const rango = dias => {
-    const f = filtroDatos(), hoy = hoyAR();
-    const d = new Date(hoy + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (dias - 1));
-    f.desde = d.toISOString().slice(0, 10); f.hasta = hoy; recargar();
-  };
-  const b30 = document.getElementById('btnResumen30'), b90 = document.getElementById('btnResumen90');
-  if (b30) b30.onclick = () => rango(30);
-  if (b90) b90.onclick = () => rango(90);
 }
