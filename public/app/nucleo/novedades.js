@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-filtros-panel-30-dias-vistas', fecha: '2026-12-13', tipo: 'mejora', area: 'control', marketing: false, ruta: 'control',
+    titulo: 'Filtros más visibles: período de 30 días, vistas guardadas y la línea «Mostrando»',
+    detalle: 'En Control_Comunidades los filtros pasaron a un panel a la izquierda, con rótulos claros. El período arranca en los últimos 30 días y no puede pasar de 30 (7, 14, 30 días o fechas a elección). Se puede guardar la selección como vista y marcar una con la estrella: es la que se abre sola. Arriba de la tabla, la línea «Mostrando» declara qué período, comunidad y canal se están viendo. En Overview el período también arranca en 30 días. Las vistas se guardan en este navegador.' },
   { id: '2026-12-13-encuentros-meta-plazo', fecha: '2026-12-13', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'encuentros',
     titulo: 'Encuentros: ahora se declara la meta y su plazo («Meta seleccionada: 30D»)',
     detalle: 'En cada encuentro se elige en cuántos días se espera llenar el cupo (7D, 14D, 21D, 30D, 45D, 60D o 90D). La tarjeta muestra la meta seleccionada, los días que quedan desde que se publicó el encuentro y si el ritmo de anotados alcanza (cuántos anotados por día hacen falta). Hay que aplicar db/076.' },
