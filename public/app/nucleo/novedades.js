@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-tema-marca-predeterminado', fecha: '2026-12-13', tipo: 'cambio', area: 'general', marketing: false,
+    titulo: 'Nuevo tema por defecto: Marca Taquion (blanco y negro, sin degradé)',
+    detalle: 'El CRM se ve ahora con marcos negros, fondo blanco y el área donde estás resaltada en blanco: más simple y más fácil para operar. En Configuración › Tema de colores se puede elegir también «Marca con degradé» (el de antes) o el oscuro.' },
   { id: '2026-12-13-encuentros-meta-plazo', fecha: '2026-12-13', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'encuentros',
     titulo: 'Encuentros: ahora se declara la meta y su plazo («Meta seleccionada: 30D»)',
     detalle: 'En cada encuentro se elige en cuántos días se espera llenar el cupo (7D, 14D, 21D, 30D, 45D, 60D o 90D). La tarjeta muestra la meta seleccionada, los días que quedan desde que se publicó el encuentro y si el ritmo de anotados alcanza (cuántos anotados por día hacen falta). Hay que aplicar db/076.' },

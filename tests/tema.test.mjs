@@ -9,43 +9,51 @@ const main = fs.readFileSync(new URL("../public/app/main.js", import.meta.url), 
 const conStorage = (storage, fn) => { const antes = globalThis.localStorage; if (storage === undefined) delete globalThis.localStorage; else globalThis.localStorage = storage; tema.olvidarTemaEnMemoria(); try { return fn(); } finally { if (antes === undefined) delete globalThis.localStorage; else globalThis.localStorage = antes; } };
 const memStorage = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
 
-test("sin nada guardado el tema es el claro; guardar y leer funciona", () => {
+test("sin nada guardado el tema es el de la marca; guardar, leer y el valor viejo «claro»", () => {
   const s = memStorage();
   conStorage(s, () => {
-    assert.equal(tema.leerTema(), "claro");
+    assert.equal(tema.leerTema(), "marca");
     assert.equal(tema.guardarTema("oscuro"), true);
     assert.equal(tema.leerTema(), "oscuro");
     tema.guardarTema("cualquier cosa");
-    assert.equal(tema.leerTema(), "oscuro");
-    tema.guardarTema("claro");
-    assert.equal(tema.leerTema(), "claro");
+    assert.equal(tema.leerTema(), "marca");
+    tema.guardarTema("degrade");
+    assert.equal(tema.leerTema(), "degrade");
+    s.setItem(tema.CLAVE_TEMA, "claro");   // lo que guardaba el interruptor anterior
+    assert.equal(tema.leerTema(), "marca");
   });
-  assert.equal(s.getItem(tema.CLAVE_TEMA), "claro");
 });
 test("si el navegador no deja guardar, la preferencia vale hasta cerrar la pestaña", () => {
   const roto = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); } };
-  conStorage(roto, () => { assert.equal(tema.leerTema(), "claro"); assert.equal(tema.guardarTema("oscuro"), false); assert.equal(tema.leerTema(), "oscuro"); });
-  conStorage(undefined, () => assert.equal(tema.leerTema(), "claro"));
+  conStorage(roto, () => { assert.equal(tema.leerTema(), "marca"); assert.equal(tema.guardarTema("oscuro"), false); assert.equal(tema.leerTema(), "oscuro"); });
+  conStorage(undefined, () => assert.equal(tema.leerTema(), "marca"));
 });
-test("aplicar el tema marca el documento", () => {
+test("aplicar el tema marca el documento: claro para marca y degradé, degradé solo en el suyo", () => {
   const doc = { documentElement: { classList: { _s: new Set(), toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); }, contains(c) { return this._s.has(c); } } } };
-  tema.aplicarTema("claro", doc); assert.ok(doc.documentElement.classList.contains("tema-claro"));
-  tema.aplicarTema("oscuro", doc); assert.ok(!doc.documentElement.classList.contains("tema-claro"));
+  const cl = doc.documentElement.classList;
+  tema.aplicarTema("marca", doc); assert.ok(cl.contains("tema-claro")); assert.ok(!cl.contains("tema-degrade"));
+  tema.aplicarTema("degrade", doc); assert.ok(cl.contains("tema-claro")); assert.ok(cl.contains("tema-degrade"));
+  tema.aplicarTema("oscuro", doc); assert.ok(!cl.contains("tema-claro")); assert.ok(!cl.contains("tema-degrade"));
 });
-test("la tarjeta de Configuración refleja el estado", () => {
-  assert.match(tema.renderTemaConfig("claro"), /id="temaClaro"[^>]* checked/);
-  assert.doesNotMatch(tema.renderTemaConfig("oscuro"), /id="temaClaro"[^>]* checked/);
-  assert.doesNotMatch(tema.renderTemaConfig("claro"), /En prueba/);
+test("la tarjeta de Configuración ofrece las tres opciones y marca la actual", () => {
+  const out = tema.renderTemaConfig("degrade");
+  assert.equal((out.match(/name="temaOpcion"/g) || []).length, 3);
+  assert.match(out, /value="degrade" checked/);
+  assert.doesNotMatch(out, /value="marca" checked/);
+  assert.match(tema.renderTemaConfig(undefined), /value="marca" checked/);
+  assert.match(tema.renderTemaConfig("claro"), /value="marca" checked/);
+  assert.match(out, /\(predeterminado\)/);
 });
 test("Configuración muestra el tema y no lo pierde al editar el menú; el claro se aplica sin parpadeo", () => {
   assert.equal((main.match(/renderTemaConfig\(leerTema\(\)\)/g) || []).length, 2);
   assert.equal((main.match(/wireTema\(\);/g) || []).length, 2);
-  assert.match(html, /<script>try\{if\(localStorage\.getItem\('crm_v2_tema'\)!=='oscuro'\)document\.documentElement\.classList\.add\('tema-claro'\)\}catch\(e\)\{document\.documentElement\.classList\.add\('tema-claro'\)\}<\/script>/);
+  assert.match(html, /<script>try\{var t=localStorage\.getItem\('crm_v2_tema'\);if\(t!=='oscuro'\)document\.documentElement\.classList\.add\('tema-claro'\);if\(t==='degrade'\)document\.documentElement\.classList\.add\('tema-degrade'\)/);
 });
 test("reglas del tema claro: lienzo blanco, marcos negros y degradé en el área activa", () => {
   assert.match(html, /html\.tema-claro\{[^}]*--bg:#FFFFFF[^}]*--accent:#0026FF/);
   assert.match(html, /html\.tema-claro \.topbar, html\.tema-claro \.sidebar\{[^}]*--text-strong:#FFFFFF/);
-  assert.match(html, /html\.tema-claro \.top-area\.activa\{background:linear-gradient\(90deg,#FF00B8,#FFA900\); color:#000000\}/);
+  assert.match(html, /html\.tema-claro \.top-area\.activa\{background:#FFFFFF; color:#000000\}/);
+  assert.match(html, /html\.tema-degrade \.top-area\.activa\{background:linear-gradient\(90deg,#FF00B8,#FFA900\); color:#000000\}/);
   assert.match(html, /html\.tema-claro \.sidebar\{background:#141414/);
 });
 test("el tema oscuro sigue igual: los valores de siempre en :root", () => {

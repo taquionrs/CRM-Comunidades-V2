@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CRM de Comunidades V2</title>
-<script>try{if(localStorage.getItem('crm_v2_tema')!=='oscuro')document.documentElement.classList.add('tema-claro')}catch(e){document.documentElement.classList.add('tema-claro')}</script>
+<script>try{var t=localStorage.getItem('crm_v2_tema');if(t!=='oscuro')document.documentElement.classList.add('tema-claro');if(t==='degrade')document.documentElement.classList.add('tema-degrade')}catch(e){document.documentElement.classList.add('tema-claro')}</script>
 <style>
 :root{
   --bg:#0B0D12; --panel:#12151C; --panel-raised:#1A1E27; --panel-sunken:#0E1016;
@@ -275,7 +275,8 @@ html.tema-claro .topbar, html.tema-claro .sidebar{
 }
 html.tema-claro .topbar{background:#000000}
 html.tema-claro .sidebar{background:#141414; border-right-color:#000}
-html.tema-claro .top-area.activa{background:linear-gradient(90deg,#FF00B8,#FFA900); color:#000000}
+html.tema-claro .top-area.activa{background:#FFFFFF; color:#000000}
+html.tema-degrade .top-area.activa{background:linear-gradient(90deg,#FF00B8,#FFA900); color:#000000}
 html.tema-claro .cliente-marca{background:#FFFFFF; color:#000000}
 html.tema-claro .nav-item.active{background:#2D2D2D; color:#FFFFFF}
 html.tema-claro .novedades-btn{background:#FFFFFF}
