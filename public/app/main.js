@@ -16,6 +16,7 @@ import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/for
 import { abrirCampanas } from './pantallas/campanas.js';
 import { abrirConsultasWindsor } from './pantallas/consultas-windsor.js';
 import { abrirCargaMiembros } from './pantallas/carga-miembros.js';
+import { leerUltimaPantalla, guardarUltimaPantalla, pantallaDeApertura } from './nucleo/ultima-pantalla.js';
 import { hoyAR, wireFiltrosPeriodo, iniciarFiltros, renderPanelFiltros, declaracionPeriodo } from './nucleo/periodo.js';
 import { leerVistas } from './nucleo/vistas-filtros.js';
 import { renderAcciones, wireAcciones } from './pestanas/acciones.js';
@@ -239,8 +240,9 @@ async function enterApp(){
   if (!state.entered) {
     state.entered = true;
     await cargarMenuPredeterminado();
-    const primera = (gruposMenu()[0] || { tabs: [] }).tabs[0];   // si apagaron Overview (o el equipo lo ordenó después), abre en la primera pantalla que sí se ve
-    if (primera && !tabsEnMenu().some(t => t.key === state.tab)) state.tab = primera.key;
+    // Abre en la última pantalla donde se quedó esta persona; la primera vez, en Resumen. Si no la puede ver (o no está en su menú), en la primera que sí se ve.
+    const primera = (gruposMenu()[0] || { tabs: [] }).tabs[0];
+    state.tab = pantallaDeApertura({ ultima: leerUltimaPantalla(state.acceso && state.acceso.email), enMenu: tabsEnMenu(), primera: primera && primera.key });
     renderAll();
   }
 }
@@ -1553,6 +1555,7 @@ async function renderAll(opts = {}){
   detenerRefrescoCrudo();
   if (!(await accesoVigente())) return;
   state.tab = tabValida(state.tab, tabsVisibles());
+  if (state.entered) guardarUltimaPantalla(state.acceso && state.acceso.email, state.tab);   // para abrir ahí la próxima vez
   if (state.tab !== 'configuracion') state.menuBorrador = null;   // salir de Configuración sin guardar descarta los cambios
   renderNav();
   document.getElementById('hTitle').textContent = tituloDeTab(state.tab, tabsVisibles());

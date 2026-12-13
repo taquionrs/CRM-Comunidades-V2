@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-abre-en-resumen-y-recuerda', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false, ruta: 'resumen',
+    titulo: 'El CRM abre en Resumen y después recuerda dónde te quedaste',
+    detalle: 'La primera vez que entrás, el CRM abre en Resumen (área Inicio). Desde ahí, al recargar o volver a entrar, abre en la última pantalla donde te quedaste. Se recuerda por persona en este navegador; si esa pantalla ya no está en tu menú, abre en Resumen. Configuración no se recuerda.' },
   { id: '2026-12-13-gris-contenedor-filtros-acciones', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false,
     titulo: 'Panel de filtros y bloques de acciones sobre gris suave, con los controles en blanco',
     detalle: 'En el tema Marca, el panel de filtros, el bloque «Para completar» y la barra de botones de Control_Comunidades tienen un fondo gris suave y los selectores y botones de adentro son blancos, para que los controles se destaquen. El tema Oscuro no cambia.' },
