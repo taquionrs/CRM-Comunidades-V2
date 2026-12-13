@@ -68,13 +68,12 @@ async function cargarMenuPredeterminado(){
 }
 const opcionesMenu = (extra = {}) => ({ admin: esAdmin(), equipo: state.menuPredeterminadoMeta || (state.menuPredeterminado ? {} : null), hayPersonal: hayMenuPersonal(), ...extra });
 function wireTema(){
-  const sw = document.getElementById('temaClaro');
-  if (!sw) return;
-  sw.onchange = () => {
-    const t = sw.checked ? 'claro' : 'oscuro', ok = guardarTema(t);
-    aplicarTema(t);
-    document.getElementById('temaEstado').textContent = (sw.checked ? 'Prendido.' : 'Apagado: se ve el tema oscuro.') + (ok ? '' : ' (Este navegador no deja guardar: vale hasta cerrar la pestaña.)');
-  };
+  document.querySelectorAll('input[name="temaOpcion"]').forEach(r => { r.onchange = () => {
+    if (!r.checked) return;
+    const ok = guardarTema(r.value);
+    aplicarTema(r.value);
+    document.getElementById('temaEstado').textContent = 'Listo.' + (ok ? '' : ' (Este navegador no deja guardar: vale hasta cerrar la pestaña.)');
+  }; });
 }
 function wireMenuConfig(){
   const tabs = tabsVisibles();
