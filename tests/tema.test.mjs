@@ -104,3 +104,12 @@ test("cada pantalla principal tiene su botón azul (uno por pantalla, el de la a
   }
   assert.match(fs.readFileSync(new URL("../public/app/nucleo/periodo.js", import.meta.url), "utf8"), /id="\$\{ids\.per\}" class="campo-clave"/);
 });
+
+test("fucsia en el selector de cliente y en las metas; ámbar para la vista favorita y su estrella", () => {
+  assert.match(html, /\.topbar \.cliente-sel select\{border:2px solid var\(--fucsia\)/);
+  assert.match(html, /\.meta-fucsia\{color:var\(--fucsia\)/);
+  assert.match(html, /\.vista-item \.vista-aplicar\.on\{background:var\(--favorito-fondo\); border-color:var\(--favorito\)/);
+  assert.match(html, /\[data-vista-fav\]\[aria-pressed="true"\]\{color:var\(--favorito\)/);
+  assert.match(html, /--favorito:#FFA900; --favorito-fondo:rgba\(255,169,0,\.16\)/);
+  assert.match(html, /--favorito:#E69500; --favorito-fondo:#FFF2D0/);
+});

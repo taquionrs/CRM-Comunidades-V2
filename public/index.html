@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#0B0D12; --panel:#12151C; --panel-raised:#1A1E27; --panel-sunken:#0E1016;
-  --azul-accion:#3D63E0; --azul-accion-hover:#5577EE; --fucsia:#FF00B8;
+  --azul-accion:#3D63E0; --azul-accion-hover:#5577EE; --fucsia:#FF00B8; --favorito:#FFA900; --favorito-fondo:rgba(255,169,0,.16);
   --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.22);
   --text-strong:#FFFFFF; --text-body:#C7CBD4; --text-muted:#8B90A0; --text-faint:#5B6070;
   --accent:#4C7EFF; --accent-dim:rgba(76,126,255,.14); --tint:rgba(255,255,255,.05); --tint2:rgba(255,255,255,.08); --acc-border:rgba(76,126,255,.4);
@@ -35,6 +35,13 @@ button,input,select{font-family:inherit}
 /* Contorno fucsia: marca el filtro principal (el Período). */
 .panel-filtros select.campo-clave{border:2px solid var(--fucsia); padding:6px 8px}
 .panel-filtros select.campo-clave:focus{outline:2px solid var(--fucsia); outline-offset:1px}
+.topbar .cliente-sel select{border:2px solid var(--fucsia); padding:5px 11px}
+.topbar .cliente-sel select:focus{outline:2px solid var(--fucsia); outline-offset:1px}
+/* Metas en fucsia (ej. «Meta seleccionada: 30D») y favoritos en ámbar: la vista favorita y su estrella. */
+.meta-fucsia{color:var(--fucsia); font-weight:700}
+.vista-item .vista-aplicar.on{background:var(--favorito-fondo); border-color:var(--favorito); color:var(--text-strong)}
+.vista-item [data-vista-fav][aria-pressed="true"]{color:var(--favorito); border-color:var(--favorito)}
+.vista-item [data-vista-fav][aria-pressed="true"]:hover{background:var(--favorito-fondo)}
 /* Botón de actualizar que pide atención: los datos están viejos. Un aro suave que respira; se apaga al hacer clic y si la persona prefiere menos movimiento. */
 .btn.btn-pulso{border-color:var(--accent); animation:btnPulso 2s ease-in-out infinite}
 @keyframes btnPulso{0%,100%{box-shadow:0 0 0 0 transparent} 50%{box-shadow:0 0 0 5px var(--accent-dim)}}
@@ -283,7 +290,7 @@ tbody tr.totales td{font-weight:800; color:var(--text-strong); border-top:1px so
 /* TEMA CLARO (etapa 1): opcional, se prende en Configuración. Marcos negros (barra y lateral), lienzo blanco y degradé de la marca en el área activa.
    Lo que no está en esta lista sigue oscuro hasta las próximas etapas. Paleta: sistema de diseño Taquion 2026. */
 html.tema-claro{
-  --azul-accion:#2F5BD8; --azul-accion-hover:#2449B5;
+  --azul-accion:#2F5BD8; --azul-accion-hover:#2449B5; --favorito:#E69500; --favorito-fondo:#FFF2D0;
   --bg:#FFFFFF; --panel:#FFFFFF; --panel-raised:#F4F4F5; --panel-sunken:#F4F4F5;
   --border:#D4D4D7; --border-strong:#B4B4BA;
   --text-strong:#000000; --text-body:#2D2D2D; --text-muted:#5F5F63; --text-faint:#6B6B6B;

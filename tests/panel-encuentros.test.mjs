@@ -140,7 +140,7 @@ test("meta: cupo completo, plazo terminado y sin plazo elegido", () => {
 test("meta: la tarjeta declara la meta y tiene el selector; sin la migración no aparece", () => {
   const data = { paginas: [{ landing: "cortado-home", encuentros: [{ id: "e1", titulo: "Picnic", fecha: "2026-12-30T17:00", cupo: 30, barrio: "Boedo" }] }], filas: [], metas: api.mapaMetas([{ landing: "cortado-home", encuentro_id: "e1", dias: 30, desde: "2026-12-01" }]) };
   const out = api.renderEncuentros(data, {}, "2026-12-16T10:00");
-  assert.match(out, /Meta seleccionada: 30D · quedan 15 días/);
+  assert.match(out, /<span class="meta-fucsia">Meta seleccionada: 30D<\/span><span[^>]*> · quedan 15 días/);   // la meta va en fucsia
   assert.match(out, /data-enc-meta="cortado-home\|e1"/);
   assert.match(out, /<option value="30" selected>30D<\/option>/);
   const sin = api.renderEncuentros({ ...data, metas: null }, {}, "2026-12-16T10:00");
