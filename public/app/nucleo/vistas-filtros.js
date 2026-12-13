@@ -39,18 +39,19 @@ export function etiquetaPeriodo(desde, hasta, hoy){
 }
 
 // ---- Vistas guardadas ----
-const clave = (cliente) => 'crm_v2_vistas_filtros:' + (cliente || 'sin-cliente');
+// `area`: '' = Control_Comunidades (la clave de siempre); 'datos' = las tablas de Datos. Cada área tiene sus propias vistas.
+const clave = (cliente, area = '') => 'crm_v2_vistas_filtros:' + (cliente || 'sin-cliente') + (area ? ':' + area : '');
 const almacenPorDefecto = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
-export function leerVistas(cliente, almacen = almacenPorDefecto()){
+export function leerVistas(cliente, almacen = almacenPorDefecto(), area = ''){
   try {
-    const v = JSON.parse((almacen && almacen.getItem(clave(cliente))) || '[]');
+    const v = JSON.parse((almacen && almacen.getItem(clave(cliente, area))) || '[]');
     return (Array.isArray(v) ? v : []).filter(x => x && typeof x.id === 'string' && typeof x.nombre === 'string' && x.periodo
       && (PERIODOS.includes(x.periodo) || (FECHA.test(x.periodo.desde || '') && FECHA.test(x.periodo.hasta || '')))).slice(0, 12);
   } catch { return []; }
 }
-export function guardarVistas(cliente, vistas, almacen = almacenPorDefecto()){
-  try { if (almacen) almacen.setItem(clave(cliente), JSON.stringify(vistas.slice(0, 12))); return true; } catch { return false; }
+export function guardarVistas(cliente, vistas, almacen = almacenPorDefecto(), area = ''){
+  try { if (almacen) almacen.setItem(clave(cliente, area), JSON.stringify(vistas.slice(0, 12))); return true; } catch { return false; }
 }
 export function nuevaVista(nombre, f, hoy, id){
   const n = String(nombre || '').trim().slice(0, 40);

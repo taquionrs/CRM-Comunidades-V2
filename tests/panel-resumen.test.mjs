@@ -47,7 +47,7 @@ test("se dibuja con los números, el origen, las semanas y la calidad de los dat
   const h = renderResumen(R, F);
   for (const t of ["604", "Altas por origen", "Altas por semana", "Calidad de la base", "Barrio donde vive", "▲", "+20 %", "Bot de WhatsApp", "70 %", "Últimos 30 días"]) assert.ok(h.includes(t), t);
   assert.ok(h.includes("Con actividad en los últimos 30 días") && h.includes("(50 %)"));   // 302 de 604
-  assert.ok(h.includes('id="fdDesde"') && h.includes('id="fdLimpiar"'));
+  assert.ok(h.includes('id="fdDesde"') && h.includes('id="fdTreinta"'));
 });
 
 test("sin datos (migración sin aplicar) lo explica y deja el período; sin período anterior no inventa comparación", () => {

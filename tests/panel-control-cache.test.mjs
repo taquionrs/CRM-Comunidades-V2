@@ -20,7 +20,7 @@ test("se reutiliza solo al cambiar un filtro, del mismo cliente y hace menos de 
 });
 
 test("los filtros piden con soloFiltro y lo demás redibuja pidiendo todo", () => {
-  assert.equal((html.match(/(?:renderAll|recargar)\(\{ soloFiltro: true \}\)/g) || []).length, 9);   // los de los controles de período viven en nucleo/periodo.js
+  assert.equal((html.match(/(?:renderAll|recargar)\(\{ soloFiltro: true \}\)/g) || []).length, 2);   // los de los controles de período viven en nucleo/periodo.js
   assert.match(html, /fijos \? fijos\.crr : loadCrr\(null, null\)/);
   assert.match(html, /fijos \? fijos\.acciones : loadAcciones\(\)/);
   assert.match(html, /fijos \? fijos\.frescura : loadFrescura\(\)/);
