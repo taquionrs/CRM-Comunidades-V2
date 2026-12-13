@@ -31,7 +31,7 @@ import { loadResumen, renderResumen, wireResumen } from './pestanas/resumen.js';
 import { loadContactos, renderContactos, wireContactos } from './pestanas/contactos.js';
 import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
-import { renderFuentes, fuentesDeDatos, loadFuentes } from './pestanas/integraciones.js';
+import { renderFuentes, fuentesDeDatos, loadFuentes, wireFuentes } from './pestanas/integraciones.js';
 import { renderMiembrosSemanales } from './pestanas/miembros-semanales.js';
 import { state } from './nucleo/estado.js';
 import { TABS, TAB_SUB, tabValida, tituloDeTab } from './nucleo/tabs.js';
@@ -1679,6 +1679,7 @@ async function renderAll(opts = {}){
 
     } else if (state.tab === 'integraciones') {
       content.innerHTML = renderFuentes(fuentesDeDatos(await loadFuentes()));
+      wireFuentes(() => renderAll());
 
     } else if (state.tab === 'encuentros') {
       const d = await loadEncuentros();

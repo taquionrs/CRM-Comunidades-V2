@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-integraciones-meta-ultima-consulta', fecha: '2026-12-13', tipo: 'arreglo', area: 'datos', marketing: true, ruta: 'integraciones',
+    titulo: 'Integraciones: Meta Ads ya no se ve «sin datos» si Windsor está al día',
+    detalle: 'Antes la tarjeta de Meta Ads miraba solo el último día con gasto: si las campañas no gastaban hacía semanas, decía «sin datos recientes» aunque Windsor hubiera respondido hacía minutos. Ahora muestra las dos cosas: cuándo fue la última consulta a Windsor y cuál es el último día con datos de pauta. Además, la pantalla se actualiza sola cada 2 minutos y tiene el botón «Actualizar ahora».' },
   { id: '2026-12-13-activacion-email-etapa-1', fecha: '2026-12-13', tipo: 'nuevo', area: 'general', marketing: true, ruta: 'activacion',
     titulo: 'Activación (Email): el recorrido para mandar una campaña por Mailchimp',
     detalle: 'Nueva pantalla en Crecimiento › Activación (Email). Muestra paso a paso lo que hace falta para mandar una campaña (conexión con Mailchimp, audiencia, campo barrio, personas con email, destacadas de la semana) y cuál es el próximo paso ideal. Por ahora solo lee y avisa: no envía nada. El borrador de la campaña en Mailchimp llega en la próxima etapa; el envío lo hacés vos desde Mailchimp.' },
