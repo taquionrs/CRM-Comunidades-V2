@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-activacion-email-etapa-1', fecha: '2026-12-13', tipo: 'nuevo', area: 'general', marketing: true, ruta: 'activacion',
+    titulo: 'Activación (Email): el recorrido para mandar una campaña por Mailchimp',
+    detalle: 'Nueva pantalla en Crecimiento › Activación (Email). Muestra paso a paso lo que hace falta para mandar una campaña (conexión con Mailchimp, audiencia, campo barrio, personas con email, destacadas de la semana) y cuál es el próximo paso ideal. Por ahora solo lee y avisa: no envía nada. El borrador de la campaña en Mailchimp llega en la próxima etapa; el envío lo hacés vos desde Mailchimp.' },
   { id: '2026-12-12-destacadas-en-el-crm', fecha: '2026-12-12', tipo: 'nuevo', area: 'general', marketing: true, ruta: 'destacadas',
     titulo: 'Destacadas de la semana, ahora en Crecimiento',
     detalle: 'La pantalla que elegía las historias de la semana para la home pasó de Norte-KPI al CRM (Crecimiento › Destacadas). Junta las publicaciones de Instagram y YouTube de la semana, ordenadas por vistas; elegís hasta 3, revisás el título, el resumen y el barrio (con IA o sin IA) y aprobás para publicarlas en la home. Necesita que se carguen las claves de Instagram, YouTube y OpenRouter; si falta alguna, la pantalla avisa cuál.' },

@@ -10,6 +10,7 @@ import { supabase, cfg } from './datos/cliente.js';
 import { limitesFecha, aplicarFiltrosDatos } from './datos/filtros.js';
 import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
 import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/encuentros.js';
+import { renderActivacion, wireActivacion, loadActivacion } from './pestanas/activacion.js';
 import { renderDestacadas, wireDestacadas, loadDestacadas, estadoDestacadas } from './pestanas/destacadas.js';
 import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/formularios.js';
 import { abrirCampanas } from './pantallas/campanas.js';
@@ -1692,6 +1693,10 @@ async function renderAll(opts = {}){
       const d = await loadDestacadas();
       content.innerHTML = renderDestacadas(d, estadoDestacadas());
       if (!d.falta && d.config) wireDestacadas(d, () => renderAll());
+
+    } else if (state.tab === 'activacion') {
+      content.innerHTML = renderActivacion(await loadActivacion());
+      wireActivacion(() => renderAll());
 
     } else if (state.tab === 'formularios') {
       const fd = filtroDatos();
