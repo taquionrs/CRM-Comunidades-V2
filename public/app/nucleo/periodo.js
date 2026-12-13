@@ -27,13 +27,6 @@ export function declaracionPeriodo(desde, hasta, aviso, extra = ''){
   return `<div class="filtros-declara" role="status"><b>Mostrando:</b> ${esc(etiquetaPeriodo(desde, hasta, hoy))}${extra ? ' · ' + extra : ''}${aviso ? ` <span style="color:var(--warn)">· ${esc(aviso)}</span>` : ''}</div>`;
 }
 const opcionesPeriodo = (idp) => PERIODOS.map(n => `<option value="${n}" ${idp === String(n) ? 'selected' : ''}>Últimos ${n} días</option>`).join('') + `<option value="personalizado" ${idp === 'personalizado' ? 'selected' : ''}>Personalizado</option>`;
-// Los controles de período (mismos ids en Overview y Control_Comunidades; nunca están los dos en pantalla).
-function controlesPeriodo(desde, hasta){
-  const idp = periodoId(desde, hasta, hoyAR());
-  return `<label>Período<select id="selPeriodo" aria-label="Período">${opcionesPeriodo(idp)}</select></label>
-      <label>Desde<input type="date" id="inpFechaDesde" value="${esc(desde)}"></label>
-      <label>Hasta<input type="date" id="inpFechaHasta" value="${esc(hasta)}"></label>`;
-}
 // Los ids de los controles: Control_Comunidades y Overview usan unos; las tablas de Datos, otros (los de siempre, fd*).
 export const IDS_CONTROL = { com: 'selFiltroComunidad', desde: 'inpFechaDesde', hasta: 'inpFechaHasta', per: 'selPeriodo', guardar: 'btnVistaGuardar', treinta: 'btnPeriodo30' };
 export const IDS_DATOS = { com: 'fdCom', desde: 'fdDesde', hasta: 'fdHasta', per: 'fdPeriodo', guardar: 'fdVistaGuardar', treinta: 'fdTreinta' };
@@ -90,6 +83,7 @@ export function wirePanelFiltros({ ids, area, leer, escribir, recargar, cliente 
 }
 // Control_Comunidades y Overview: los filtros viven en `state`.
 export function wireFiltrosPeriodo(recargar){
+  acomodarPanel(document.getElementById('content'));
   wirePanelFiltros({
     ids: IDS_CONTROL, area: '', cliente: () => state.clienteId, recargar: () => recargar({ soloFiltro: true }),
     leer: () => ({ comunidad: state.filtroComunidad, canal: state.canalControl, desde: state.fechaDesde, hasta: state.fechaHasta }),
@@ -110,14 +104,11 @@ export function acomodarPanel(content){
   aside.before(marco); marco.appendChild(aside); marco.appendChild(cuerpo);
   while (marco.nextSibling) cuerpo.appendChild(marco.nextSibling);
 }
-// Overview: una fila con comunidad y período (la barra lateral completa está en Control_Comunidades).
+// Overview: el mismo panel de Control_Comunidades (comunidad y período; el canal se elige en Control). Se acomoda a la izquierda en wireFiltrosPeriodo.
 export function renderFiltrosPeriodo(comunidades, filtroComunidad, desde, hasta, aviso = ''){
-  const opc = '<option value="">Todas las comunidades</option>' + comunidades.map(c => `<option value="${c.id}" ${filtroComunidad === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
-  return `<div class="filters">
-      <label>Comunidad<select id="selFiltroComunidad">${opc}</select></label>
-      ${controlesPeriodo(desde, hasta)}
-      <button class="btn" id="btnPeriodo30" type="button">Volver a 30 días</button>
-    </div>
-    ${declaracionPeriodo(desde, hasta, aviso)}
-    <div class="sub" style="margin:0 0 10px">El período y la comunidad valen también para Control_Comunidades, donde además se pueden guardar vistas. Las fechas son de Argentina.${desde && hasta >= hoyAR() ? ' <span style="color:var(--warn)">El período incluye hoy: las entradas del CRM están al día, pero la inversión y las conversaciones de Meta llegan a la mañana siguiente.</span>' : ''}</div>`;
+  const lista = comunidades.filter(c => !c.es_global);
+  const com = lista.find(c => c.id === filtroComunidad);
+  return renderPanelFiltros({ comunidades: lista, comunidad: filtroComunidad, conCanal: false, desde, hasta, vistas: leerVistas(state.clienteId) })
+    + declaracionPeriodo(desde, hasta, aviso, com ? esc(com.nombre) : 'todas las comunidades')
+    + `<div class="sub" style="margin:0 0 10px">El período y la comunidad valen también para Control_Comunidades. Las fechas son de Argentina.${desde && hasta >= hoyAR() ? ' <span style="color:var(--warn)">El período incluye hoy: las entradas del CRM están al día, pero la inversión y las conversaciones de Meta llegan a la mañana siguiente.</span>' : ''}</div>`;
 }

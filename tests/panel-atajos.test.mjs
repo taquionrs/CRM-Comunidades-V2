@@ -93,3 +93,16 @@ test("el panel de Datos lleva los ids de siempre (fd*), la línea «Mostrando» 
   assert.doesNotMatch(h, /Todo el histórico/);
   assert.doesNotMatch(renderFiltrosDatos(filtroDatos(), null), /id="fdCom"/);   // Respuestas y Resumen no filtran por comunidad
 });
+
+// ---- Overview: el mismo panel que Control_Comunidades ----
+import { renderFiltrosPeriodo } from "../public/app/nucleo/periodo.js";
+test("Overview usa el panel de filtros (sin canal), con la línea «Mostrando» y la comunidad elegida", () => {
+  state.clienteId = "sin-vistas-en-este-test";
+  const h = renderFiltrosPeriodo([{ id: "c1", nombre: "Cortado" }, { id: "g", nombre: "Global", es_global: true }], "c1", "2026-11-14", "2026-12-13", "");
+  assert.match(h, /<aside class="panel-filtros"/);
+  for (const id of ["selFiltroComunidad", "inpFechaDesde", "inpFechaHasta", "selPeriodo", "btnVistaGuardar", "btnPeriodo30"]) assert.match(h, new RegExp(`id="${id}"`));
+  assert.doesNotMatch(h, /id="selCanal"/);
+  assert.doesNotMatch(h, /Global<\/option>/);
+  assert.match(h, /Mostrando:<\/b> Últimos 30 días \(14\/11 al 13\/12\) · Cortado/);
+  assert.doesNotMatch(h, /Todo el histórico/);
+});
