@@ -16,7 +16,8 @@ import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/for
 import { abrirCampanas } from './pantallas/campanas.js';
 import { abrirConsultasWindsor } from './pantallas/consultas-windsor.js';
 import { abrirCargaMiembros } from './pantallas/carga-miembros.js';
-import { hoyAR, selAtajoHtml, wireFiltrosPeriodo, renderFiltrosPeriodo } from './nucleo/periodo.js';
+import { hoyAR, wireFiltrosPeriodo, iniciarFiltros, renderPanelFiltros, declaracionPeriodo } from './nucleo/periodo.js';
+import { leerVistas } from './nucleo/vistas-filtros.js';
 import { renderAcciones, wireAcciones } from './pestanas/acciones.js';
 import { renderOverview, wireComunidadesForm, kpisDesdeComunidades } from './pestanas/overview.js';
 import { renderAtribucion } from './pestanas/atribucion.js';
@@ -1121,7 +1122,6 @@ function renderDesglose(filas, inversionTabla, filtroNombre){
 }
 
 function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todos', desglose = null, entradasFlow = null, rendimiento = null, crr = null, acciones = null, frescura = null){
-  const opciones = `<option value="">Todas las comunidades</option>` + comunidades.filter(c => !c.es_global).map(c => `<option value="${c.id}" ${filtroComunidad===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('');
   const porComunidad = filtroComunidad ? comunidades.filter(c => c.id === filtroComunidad) : comunidades;
 
   const cfg = state.columnasControl || (state.columnasControl = leerColumnasControl());
@@ -1206,13 +1206,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
       }).join('')}</ul>
     </div>` : '';
 
-  return `${renderAcciones(acciones)}<div class="filters">
-      <label>Comunidad<select id="selFiltroComunidad">${opciones}</select></label>
-      <label>Canal<select id="selCanal" aria-label="Canal"><option value="todos" ${canal === 'todos' ? 'selected' : ''}>Todos</option><option value="instagram" ${canal === 'instagram' ? 'selected' : ''}>Instagram</option><option value="whatsapp" ${canal === 'whatsapp' ? 'selected' : ''}>WhatsApp</option></select></label>
-      <label>Desde<input type="date" id="inpFechaDesde" value="${esc(desde)}"></label>
-      <label>Hasta<input type="date" id="inpFechaHasta" value="${esc(hasta)}"></label>
-      ${selAtajoHtml(desde, hasta)}
-      <button class="btn ${!desde && !hasta ? 'on' : ''}" id="btnFechasLimpiar" type="button" aria-pressed="${!desde && !hasta ? 'true' : 'false'}">Todo el histórico</button>
+  return `${renderAcciones(acciones)}<div class="con-panel">${renderPanelFiltros({ comunidades: comunidades.filter(c => !c.es_global), comunidad: filtroComunidad, canal, conCanal: true, desde, hasta, vistas: leerVistas(state.clienteId) })}<div class="con-panel-cuerpo">${declaracionPeriodo(desde, hasta, state.avisoPeriodo, [filtroComunidad && porComunidad[0] ? esc(porComunidad[0].nombre) : 'todas las comunidades', canal === 'todos' ? 'todos los canales' : (canal === 'instagram' ? 'Instagram' : 'WhatsApp')].join(' · '))}<div class="filters">
       <div class="col-wrap"><button class="btn" id="btnColumnas" type="button" aria-expanded="${state.columnasAbierto ? 'true' : 'false'}">Columnas${cfg.ocultas.length ? ` (${cfg.ocultas.length} ocultas)` : ''}</button>${panelColumnas}</div>
       ${esMarketing() ? `<button class="btn" id="btnCampanas" type="button" title="Elegir qué campañas de Meta cuentan para las métricas">Campañas</button>
       <button class="btn" id="btnConsultas" type="button" title="Ver todo lo que pasó entre Windsor y el CRM">Consultas</button>
@@ -1232,7 +1226,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
     </div>
     ${!esMarketing() ? '' : renderDesglose(desglose, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : t.inv, filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '')}
     ${renderSemaforoCobertura(comunidades, t.convCom, t.ent, canalActivo)}
-    ${!esMarketing() ? '' : renderRendimiento(rendimiento, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : sumaDe(comunidades.filter(c => !c.es_global), 'inversion'), filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '', canalActivo)}`;
+    ${!esMarketing() ? '' : renderRendimiento(rendimiento, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : sumaDe(comunidades.filter(c => !c.es_global), 'inversion'), filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '', canalActivo)}</div></div>`;
 }
 
 // Panel "Columnas": mostrar/ocultar, reordenar con ↑ ↓ o arrastrando, restablecer.
@@ -1564,6 +1558,7 @@ async function renderAll(opts = {}){
   document.getElementById('hTitle').textContent = tituloDeTab(state.tab, tabsVisibles());
   document.getElementById('hMigas').textContent = migasDe(state.tab, tituloDeTab(state.tab, tabsVisibles()));
   document.getElementById('hSub').textContent = TAB_SUB[state.tab];
+  if (state.tab === 'overview' || state.tab === 'control') iniciarFiltros();   // período de 30 días como máximo y vista favorita
   const content = document.getElementById('content');
   content.innerHTML = '<div class="card"><h3>Cargando…</h3></div>';
 
@@ -1602,7 +1597,7 @@ async function renderAll(opts = {}){
       const visibles = state.filtroComunidad ? todas.filter(c => c.id === state.filtroComunidad) : todas;
       // Los KPIs incluyen el gasto de las campañas globales (es del cliente); la tabla de comunidades no tiene esa fila.
       const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
-      content.innerHTML = renderOverview({ ...kpisDesdeComunidades(paraKpis), entradas_flow: entradasFlow }, visibles, { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '' }, acciones,
+      content.innerHTML = renderOverview({ ...kpisDesdeComunidades(paraKpis), entradas_flow: entradasFlow }, visibles, { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '', aviso: state.avisoPeriodo || '' }, acciones,
         semanales && state.filtroComunidad ? semanales.filter(f => f.comunidad_id === state.filtroComunidad) : semanales);
       wireFiltrosPeriodo((o) => renderAll(o));
       wireComunidadesForm();

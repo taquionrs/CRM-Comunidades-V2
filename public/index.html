@@ -139,6 +139,18 @@ tbody tr.totales td{font-weight:800; color:var(--text-strong); border-top:1px so
 
 .filters{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:flex-end}
 .filters label{display:flex; flex-direction:column; gap:4px; font-size:10.5px; color:var(--text-faint)}
+/* Panel lateral de filtros de Control_Comunidades (Propuesta C): vistas guardadas arriba y los filtros debajo. En pantallas angostas pasa arriba. */
+.con-panel{display:flex; gap:14px; align-items:flex-start}
+.con-panel-cuerpo{flex:1; min-width:0}
+.panel-filtros{flex:none; width:224px; position:sticky; top:8px; display:flex; flex-direction:column; gap:10px; padding:12px; border:2px solid var(--text-strong); border-radius:12px; background:var(--panel)}
+.panel-filtros label{display:flex; flex-direction:column; gap:4px; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--text-faint)}
+.panel-filtros select, .panel-filtros input{width:100%; background:var(--panel-raised); border:1px solid var(--border-strong); color:var(--text-strong); font-size:12px; padding:7px 9px; border-radius:var(--r-in); text-transform:none; letter-spacing:0; font-weight:400}
+.panel-rotulo{font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--text-faint)}
+.panel-vistas{display:flex; flex-direction:column; gap:6px}
+.vista-item{display:flex; gap:4px; align-items:center}
+.vista-item .vista-aplicar{flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis}
+.filtros-declara{margin:0 0 10px; padding:7px 12px; border-radius:8px; background:var(--panel-raised); font-size:12.5px}
+@media (max-width:900px){.con-panel{flex-direction:column}.panel-filtros{width:auto; align-self:stretch; position:static}}
 .filters input, .filters select{background:var(--panel-raised); border:1px solid var(--border-strong); color:var(--text-strong); font-size:12px; padding:7px 9px; border-radius:var(--r-in)}
 
 .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}

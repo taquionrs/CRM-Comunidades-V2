@@ -100,7 +100,7 @@ test("el texto del CRM no puede romper el HTML", () => {
 
 test("la franja está arriba de Overview y de Control_Comunidades, y se pide solo con rol Marketing", () => {
   assert.match(html, /return renderAcciones\(acciones\) \+ \(filtros \? renderFiltrosPeriodo/);
-  assert.match(html, /return `\$\{renderAcciones\(acciones\)\}<div class="filters">\n\s*<label>Comunidad<select id="selFiltroComunidad">\$\{opciones\}/);
+  assert.match(html, /return `\$\{renderAcciones\(acciones\)\}<div class="con-panel">\$\{renderPanelFiltros\(/);
   assert.match(html, /async function loadAcciones\(\)\{\n\s*if \(!esMarketing\(\)\) return null;/);
   assert.match(html, /supabase\.rpc\('acciones_pendientes'/);
   assert.match(html, /supabase\.rpc\('posponer_accion'/);
