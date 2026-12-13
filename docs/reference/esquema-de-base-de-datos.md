@@ -2,7 +2,7 @@
 
 > **Generado automáticamente** desde las 69 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **33 tablas, 4 vistas y 82 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **34 tablas, 4 vistas y 83 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -280,6 +280,15 @@ Gasto y resultados de Meta por cliente y día de las campañas globales (el pros
 | `leads_meta` | integer | no nulo · por defecto 0 |
 | `clics_enlace` | integer |  |
 
+### `activacion_config` (074)
+Activación (Email) por cliente: las páginas (landings) cuyos formularios cuentan para saber quién aceptó recibir emails. Solo se lee con `activacion_destinatarios()`.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `cliente_id` | uuid | PK · no nulo · → cliente |
+| `landings` | text[] | no nulo · por defecto '{}'::text[] |
+| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
+
 ### `destacadas_config` (073)
 Configuración de «Destacadas de la semana» por cliente: la página (landing) donde se publica, los barrios posibles y, si hay, el canal de YouTube. Solo se lee con `destacadas_de_cliente()`.
 
@@ -527,6 +536,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `es_usuario_crm()` 🔒 | 030 | — |
 | `ficha_persona(p_cliente uuid, p_clave text)` 🔒 | 060 | Ficha de una persona (clave de Contactos): sus datos, la línea de tiempo de todos sus registros de cualquier fuente y su estado con el historial de cambios. Más la asistencia a encuentros. Sin consentimientos todavía. Solo Marketing. Solo lee. |
 | `frescura_miembros(p_cliente uuid)` 🔒 | 049 | Última carga de lista completa de cada comunidad visible y días transcurridos (null si nunca se cargó). Solo conteos y fechas. |
+| `activacion_destinatarios(p_cliente uuid)` 🔒 | 074 | Personas con email que aceptaron recibirlo (formularios de newsletter o suscripción de las páginas del cliente): email, nombre, barrio, página y primera aceptación. Solo Marketing. Solo lee. |
 | `aprobar_destacadas(p_cliente uuid, p_semana date, p_items jsonb)` 🔒 | 073 | Valida y publica las destacadas de una semana (1 a 3): agrega una versión de contenido de la página con «__destacadas» y conserva el resto. Solo Marketing. |
 | `destacadas_de_cliente(p_cliente uuid)` 🔒 | 073 | Configuración de Destacadas de un cliente (página, barrios, canal de YouTube) y las destacadas vigentes. Solo Marketing. |
 | `guardar_menu_predeterminado(p_config jsonb)` 🔒 | 072 | Guarda el menú predeterminado del equipo (áreas, orden de pantallas y ocultas); con null lo borra. Solo administradores. |

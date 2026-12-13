@@ -1,6 +1,6 @@
 # Configurar Activación (Email)
 
-Pantalla del CRM: **Crecimiento › Activación (Email)**. Etapa 1: muestra el recorrido para mandar una campaña por Mailchimp y cuál es el próximo paso ideal. Solo lee: no escribe en Mailchimp ni envía nada.
+Pantalla del CRM: **Crecimiento › Activación (Email)**. Muestra el recorrido para mandar una campaña por Mailchimp y cuál es el próximo paso ideal. La función puede leer el estado, crear el campo `BARRIO` y subir a la audiencia a quienes aceptaron recibir emails; nunca envía campañas.
 
 ## Qué carga una persona
 Secreto de la función `activacion-email` (Supabase → Edge Functions → Secrets): `MAILCHIMP_API_KEY` (formato `xxxxxxxx-us21`; se crea en Mailchimp: perfil → Extras → API keys). Nunca por chat ni en el código.
@@ -12,3 +12,10 @@ supabase functions deploy activacion-email --use-api --no-verify-jwt
 
 ## Los pasos
 1. Conectar Mailchimp · 2. Tener una audiencia · 3. Campo `BARRIO` en la audiencia · 4. Personas con email en el CRM · 5. Consentimiento (a definir con Legal, etapa 2) · 6. Destacadas aprobadas de esta semana · 7. Borrador de la campaña en Mailchimp (etapa 3, nunca la envía) · 8. Probar y enviar (lo hace una persona desde Mailchimp).
+
+## Consentimiento (db/074)
+Solo viaja a Mailchimp quien aceptó: completó un formulario de newsletter, suscripción o boletín de las páginas del cliente (tabla `activacion_config`), o marcó una pregunta de ese tema con respuesta afirmativa. **Regla provisoria: validarla con Legal antes de usarla con listas reales.** Las páginas de Cortado en Jarrito son `cortado-en-jarrito` y `cortado-home`; para cambiarlas:
+```sql
+update crm_comunidades_v2.activacion_config set landings = array['pagina-1','pagina-2'] where cliente_id = (select id from crm_comunidades_v2.cliente where slug = 'cortado-en-jarrito');
+```
+Al subir, quien ya está en la audiencia (incluso si se dio de baja) conserva su estado: nunca se re-suscribe a nadie. Etiquetas: `cliente:<slug>` y `barrio:<barrio>`.

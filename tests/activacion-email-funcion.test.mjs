@@ -42,3 +42,43 @@ test("clave rechazada por Mailchimp: no conectado, sin filtrar la clave", async 
   assert.match(r.error, /no aceptó la clave/);
   assert.ok(!JSON.stringify(r).includes(CLAVE));
 });
+
+import { crearCampoBarrio, subirAudiencia } from "../supabase/functions/activacion-email/logica.mjs";
+
+test("campo BARRIO: lo crea si falta y no hace nada si ya está", async () => {
+  const llamadas = [];
+  const sin = async (url, o) => { llamadas.push([o.method, url.split("/3.0")[1]]); return o.method === "GET" ? resp({ merge_fields: [{ tag: "FNAME" }] }) : resp({}); };
+  assert.deepEqual(await crearCampoBarrio({ clave: CLAVE, audiencia: "abc123", fetchFn: sin }), { ok: true, yaExistia: false });
+  assert.equal(llamadas.at(-1)[0], "POST");
+  const con = async () => resp({ merge_fields: [{ tag: "BARRIO" }] });
+  assert.deepEqual(await crearCampoBarrio({ clave: CLAVE, audiencia: "abc123", fetchFn: con }), { ok: true, yaExistia: true });
+  assert.equal((await crearCampoBarrio({ clave: CLAVE, audiencia: "../x", fetchFn: con })).ok, false);
+});
+test("subir: nunca re-suscribe (status_if_new), etiqueta por cliente y barrio, en tandas y sin devolver emails", async () => {
+  const cuerpos = [];
+  const fetchFn = async (url, o) => {
+    if (o.method === "GET") return resp({ merge_fields: [{ tag: "BARRIO" }] });
+    const b = JSON.parse(o.body); cuerpos.push(b);
+    return resp({ total_created: b.members.length - 1, total_updated: 1, error_count: 0 });
+  };
+  const dest = Array.from({ length: 501 }, (_, i) => ({ email: `P${i}@Mail.com`, nombre: i === 0 ? "Ana María Pérez" : "", barrio: i === 0 ? "Parque Patricios" : "" }));
+  dest.push({ email: "invalido" });
+  const r = await subirAudiencia({ clave: CLAVE, audiencia: "abc123", destinatarios: dest, clienteSlug: "cortado-en-jarrito", fetchFn });
+  assert.equal(cuerpos.length, 2, "501 personas = 2 tandas de hasta 500");
+  assert.ok(cuerpos.every((b) => b.update_existing === true && b.members.every((m) => m.status_if_new === "subscribed" && !("status" in m))));
+  const ana = cuerpos[0].members[0];
+  assert.equal(ana.email_address, "p0@mail.com");
+  assert.deepEqual(ana.merge_fields, { FNAME: "Ana", LNAME: "María Pérez", BARRIO: "Parque Patricios" });
+  assert.deepEqual(ana.tags, ["cliente:cortado-en-jarrito", "barrio:parque-patricios"]);
+  assert.deepEqual(r, { ok: true, nuevos: 499, actualizados: 2, errores: 0, enviados: 501 });
+  assert.ok(!JSON.stringify(r).includes("@"));
+});
+test("subir: pide el campo BARRIO, rechaza listas vacías y errores de Mailchimp sin filtrar la clave", async () => {
+  const sinCampo = async () => resp({ merge_fields: [] });
+  assert.match((await subirAudiencia({ clave: CLAVE, audiencia: "abc123", destinatarios: [{ email: "a@b.com" }], fetchFn: sinCampo })).error, /campo BARRIO/);
+  assert.match((await subirAudiencia({ clave: CLAVE, audiencia: "abc123", destinatarios: [], fetchFn: sinCampo })).error, /No hay personas/);
+  const falla = async (u, o) => (o.method === "GET" ? resp({ merge_fields: [{ tag: "BARRIO" }] }) : resp({ title: "API Key Invalid" }, 401));
+  const r = await subirAudiencia({ clave: CLAVE, audiencia: "abc123", destinatarios: [{ email: "a@b.com" }], fetchFn: falla });
+  assert.equal(r.ok, false);
+  assert.ok(!JSON.stringify(r).includes(CLAVE));
+});

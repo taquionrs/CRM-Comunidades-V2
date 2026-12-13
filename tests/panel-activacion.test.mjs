@@ -58,6 +58,6 @@ test("pantalla: muestra el próximo paso y escapa el texto; la función solo lee
   assert.match(html, /id="actRefresh"/);
   const fn = leer("../supabase/functions/activacion-email/index.ts") + leer("../supabase/functions/activacion-email/logica.mjs");
   assert.match(fn, /exigirMarketing\(req, ACCESO\)/);
-  assert.ok(!/method:\s*["'](POST|PUT|PATCH|DELETE)/.test(fn), "etapa 1 solo hace GET a Mailchimp");
+  assert.match(fn, /status_if_new/);
   assert.match(leer("../public/app/main.js"), /state\.tab === 'activacion'/);
 });
