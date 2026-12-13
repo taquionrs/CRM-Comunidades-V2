@@ -2,7 +2,7 @@
 
 > **Generado automáticamente** desde las 69 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **34 tablas, 4 vistas y 83 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **34 tablas, 4 vistas y 84 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -548,6 +548,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `lista_en_texto(p_items text[])` | 045 | — |
 | `mapa_grupos(p_cliente uuid, p_hoy date)` 🔒 | 069 | Para el mapa de CABA: por cada grupo del cliente, integrantes actuales, cuántos están también en otro grupo y su reparto por etapa. Solo cantidades. Solo Marketing. Solo lee. |
 | `marcar_asistencia(p_landing text, p_encuentro text, p_clave text, p_asistio boolean)` 🔒 | 062 | Marca si una persona (clave de Contactos) asistió a un encuentro publicado: true/false, o null para borrar la marca. Guarda quién y cuándo. Solo Marketing. |
+| `meta_en_vivo_programado()` 🔒 | 075 | Pide a la función meta-en-vivo (por pg_net) los últimos 3 días de Meta; la llama pg_cron cada 4 horas con dos secretos del Vault. No es llamable desde el panel. |
 | `menu_predeterminado()` 🔒 | 072 | Menú predeterminado del equipo y quién lo guardó (null si no hay). Lo puede leer cualquier usuario del CRM. |
 | `meta_anuncios_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 040 | Guarda en meta_ads_anuncio_metrica las filas por anuncio que la función meta-anuncios trajo de Windsor, con las reglas de comunidad_meta_origen. Reemplaza los días del rango. Solo service_role. |
 | `meta_anuncios_cuadre(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 040 | Suma de los anuncios contra meta_ads_metrica por comunidad (gasto, conversaciones y clics en el enlace). Debe coincidir salvo redondeo. Solo Marketing. |

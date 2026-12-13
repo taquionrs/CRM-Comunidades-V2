@@ -82,5 +82,5 @@ test("Integraciones se actualiza sola y tiene botón para actualizar", () => {
   assert.match(src, /id="intRefresh"/);
   assert.match(src, /setInterval\(/);
   assert.match(src, /consultas_windsor/);
-  assert.match(fs.readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8"), /wireFuentes\(\(\) => renderAll\(\)\)/);
+  assert.match(fs.readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8"), /wireFuentes\(\(\) => renderAll\(\), fuentes\)/);
 });

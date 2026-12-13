@@ -9,7 +9,7 @@
 // Secreto necesario: WINDSOR_API_KEY (Supabase → Edge Functions → Secrets). Sin él responde 501 en lugar de fallar en silencio.
 // La clave de Windsor NUNCA se devuelve ni se registra: se enmascara en cualquier mensaje de error.
 //
-// Seguridad: exige la sesión de un usuario del CRM con rol Marketing (_shared/acceso.mjs, db/030). Se despliega con
+// Seguridad: exige la sesión de un usuario del CRM con rol Marketing (_shared/acceso.mjs, db/030) o la clave de servicio (consulta programada, db/075). Se despliega con
 // --no-verify-jwt porque el control lo hace la función; además hay un tope de 31 días y una pausa de 45 segundos entre
 // consultas (en la base). Ver docs/how-to/meta-en-vivo.md.
 //
@@ -22,7 +22,8 @@ import { CAMPOS_WINDSOR, CAMPOS_WINDSOR_SIN_ENLACE, dividirVentanas, prepararFil
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const WINDSOR_API_KEY = Deno.env.get("WINDSOR_API_KEY");
-const ACCESO = { supabaseUrl: SUPABASE_URL, anonKey: Deno.env.get("SUPABASE_ANON_KEY")! };
+// aceptarServicio: la consulta programada (db/075) llama con la clave de servicio, guardada en el Vault de Supabase.
+const ACCESO = { supabaseUrl: SUPABASE_URL, anonKey: Deno.env.get("SUPABASE_ANON_KEY")!, serviceKey: SERVICE_ROLE_KEY, aceptarServicio: true };
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
