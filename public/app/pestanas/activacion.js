@@ -80,7 +80,7 @@ export function renderActivacion(d){
   return `<div class="card"><h3>Próximo paso</h3>
     ${sig ? `<div style="font-size:15px; font-weight:700; margin-bottom:6px">${esc(sig.titulo)}</div><div class="sub">${esc(sig.detalle)}</div><div class="sub"><b>Qué hacer:</b> ${esc(sig.accion)}</div>`
       : '<div class="sub">No hay pasos para hacer hoy: lo que sigue (consentimiento y borrador) llega en las próximas etapas.</div>'}
-    <button type="button" class="btn" id="actRefresh">Volver a consultar</button></div>
+    <button type="button" class="btn btn-azul" id="actRefresh">Volver a consultar</button></div>
   <div class="card"><h3>Recorrido de una campaña de email</h3><div class="sub">El CRM prepara la campaña y la deja como borrador en Mailchimp. La prueba y el envío los hacés vos desde Mailchimp.</div>
     ${pasos.map((p, i) => `<div style="display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--border)">
       <span class="pill ${clase[p.estado]}" style="min-width:104px; justify-content:center">${marca[p.estado]} ${esc(ESTADO_PASO[p.estado])}</span>

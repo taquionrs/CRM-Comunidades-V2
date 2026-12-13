@@ -1210,7 +1210,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
       <div class="col-wrap"><button class="btn" id="btnColumnas" type="button" aria-expanded="${state.columnasAbierto ? 'true' : 'false'}">Columnas${cfg.ocultas.length ? ` (${cfg.ocultas.length} ocultas)` : ''}</button>${panelColumnas}</div>
       ${esMarketing() ? `<button class="btn" id="btnCampanas" type="button" title="Elegir qué campañas de Meta cuentan para las métricas">Campañas</button>
       <button class="btn" id="btnConsultas" type="button" title="Ver todo lo que pasó entre Windsor y el CRM">Consultas</button>
-      <button class="btn" id="btnMetaVivo" type="button" title="Consulta a Windsor ahora, para el rango de fechas elegido, y actualiza el gasto y las conversaciones de Meta">Traer de Meta ahora</button>
+      <button class="btn btn-azul" id="btnMetaVivo" type="button" title="Consulta a Windsor ahora, para el rango de fechas elegido, y actualiza el gasto y las conversaciones de Meta">Traer de Meta ahora</button>
       <button class="btn" id="btnReporteSemanal" type="button" title="Descarga el reporte semanal en Excel (V + número de semana) con el período elegido, o con la última semana completa si no elegiste fechas. Los números los calcula el CRM">Reporte semanal (Excel)</button>` : ''}
     </div>
     <div class="sub" id="metaVivoEstado" role="status" style="margin:0 0 10px; ${state.metaVivo && state.metaVivo.tipo === 'error' ? 'color:var(--danger)' : state.metaVivo && state.metaVivo.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((state.metaVivo && state.metaVivo.texto) || '')}</div>
@@ -1753,7 +1753,7 @@ function pantallaAcceso(titulo, detalle){
   configError.style.display = 'block';
   configError.innerHTML = `<h3>${esc(titulo)}</h3><div class="sub">${esc(detalle)}</div>
     <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap">
-      <button class="btn" id="btnSsoEntrar" type="button" style="background:var(--accent); border-color:var(--accent); color:#fff">Entrar con la cuenta de Taquion</button>
+      <button class="btn btn-azul" id="btnSsoEntrar" type="button">Entrar con la cuenta de Taquion</button>
       <button class="btn" id="btnSsoSalir" type="button">Cerrar sesión y entrar con otra cuenta</button>
     </div>`;
   document.getElementById('btnSsoEntrar').onclick = async () => { try { await supabase.auth.signOut({ scope: 'local' }); } catch (_) {} irAlLogin(); };

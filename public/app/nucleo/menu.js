@@ -125,7 +125,7 @@ export function renderMenuConfig(tabs, borrador, guardado, sub, opciones = {}){
     <div class="sub" style="margin-top:-6px" id="mcEquipoLinea">${lineaEquipo}</div>
     ${secciones}
     <div class="menu-cfg-barra">
-      <button class="btn btn-on" type="button" id="mcGuardar" ${sucio ? '' : 'disabled'}>Guardar</button>
+      <button class="btn btn-azul" type="button" id="mcGuardar" ${sucio ? '' : 'disabled'}>Guardar</button>
       <button class="btn" type="button" id="mcDescartar" ${sucio ? '' : 'disabled'}>Descartar</button>
       <button class="btn" type="button" id="mcTodo" data-mc-foco="mcTodo">Mostrar todo</button>
       <button class="btn" type="button" id="mcOrden" data-mc-foco="mcOrden">Volver al orden de siempre</button>

@@ -109,7 +109,7 @@ export function renderContactos(filas, comunidades, f, est){
     <div class="filters">
       <label>Buscar<input type="text" id="inpBuscarContactos" placeholder="Nombre, email, teléfono o barrio" value="${esc(est.busqueda || '')}"></label>
       <label style="display:flex; gap:6px; align-items:center"><input type="checkbox" id="chkContSoloGrupo" ${est.soloGrupo ? 'checked' : ''}> Solo quienes siguen en un grupo</label>
-      <button class="btn" id="btnContExport" type="button">Exportar CSV (lo que se ve)</button>
+      <button class="btn btn-azul" id="btnContExport" type="button">Exportar CSV (lo que se ve)</button>
     </div>
     <div id="contactosLista">${renderListaContactos(filas, est)}</div>
   </div>`;

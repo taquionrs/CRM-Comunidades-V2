@@ -125,7 +125,7 @@ function renderComunidadesForm(comunidades){
       <td><button class="btn btn-guardar-comunidad" data-id="${c.id}" style="padding:5px 10px; font-size:11px">Guardar</button></td>
     </tr>`).join('');
 
-  return `<div class="card" id="comunidadesFormWrap"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px"><h3>Comunidades</h3><button class="btn" id="btnCargarMiembros" type="button" title="Subir la lista de números de un grupo de WhatsApp">Cargar miembros</button></div><div class="sub">Alta de comunidad + carga manual de miembros iniciales/finales (Mi/Mf) y el adset_name para el mapeo de Windsor.ai.</div>
+  return `<div class="card" id="comunidadesFormWrap"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px"><h3>Comunidades</h3><button class="btn btn-azul" id="btnCargarMiembros" type="button" title="Subir la lista de números de un grupo de WhatsApp">Cargar miembros</button></div><div class="sub">Alta de comunidad + carga manual de miembros iniciales/finales (Mi/Mf) y el adset_name para el mapeo de Windsor.ai.</div>
     <div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr><th>Nombre</th><th>adset_name</th><th>Mi</th><th>Mf</th><th></th></tr></thead><tbody>${rows || '<tr class="empty-row"><td colspan="5">Ninguna todavía</td></tr>'}</tbody></table></div>
     <form id="formNuevaComunidad" class="form-row">
       <label>Nombre<input type="text" name="nombre" required placeholder="San Luis"></label>
