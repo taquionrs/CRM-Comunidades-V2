@@ -1,0 +1,40 @@
+// Botón de actualizar que se destaca cuando los datos están viejos, y la consulta programada de Meta (db/075).
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import * as A from "../public/app/util/actualizar.js";
+
+const leer = (r) => fs.readFileSync(new URL(r, import.meta.url), "utf8");
+const ahora = Date.parse("2026-12-13T12:00:00Z");
+const hace = (h) => new Date(ahora - h * 3600000).toISOString();
+
+test("la consulta de Meta está vieja pasadas 6 horas o si no se sabe", () => {
+  assert.equal(A.consultaVieja(hace(1), 6, ahora), false);
+  assert.equal(A.consultaVieja(hace(5.9), 6, ahora), false);
+  assert.equal(A.consultaVieja(hace(6.1), 6, ahora), true);
+  assert.equal(A.consultaVieja(null, 6, ahora), true);
+});
+test("Integraciones pide actualizar si una fuente está quieta o no se pudo leer; no por las que no tienen datos todavía", () => {
+  assert.equal(A.fuentesNecesitanActualizar([{ estado: "activa" }, { estado: "etapa2" }, { estado: "sin_datos" }]), false);
+  assert.equal(A.fuentesNecesitanActualizar([{ estado: "activa" }, { estado: "quieta" }]), true);
+  assert.equal(A.fuentesNecesitanActualizar([{ estado: "no_leyo" }]), true);
+  assert.equal(A.fuentesNecesitanActualizar(null), false);
+});
+test("la animación existe, respeta «menos movimiento» y está conectada a los dos botones", () => {
+  const html = leer("../public/index.html");
+  assert.match(html, /\.btn\.btn-pulso\{[^}]*animation:btnPulso/);
+  assert.match(html, /@keyframes btnPulso/);
+  assert.match(html, /prefers-reduced-motion: reduce\)\{\.btn\.btn-pulso\{animation:none/);
+  assert.match(leer("../public/app/pestanas/integraciones.js"), /pulso\('intRefresh', fuentesNecesitanActualizar\(fuentes\)\)/);
+  assert.match(leer("../public/app/main.js"), /resaltarMetaSiHaceFalta\('btnMetaVivo'\)/);
+  assert.match(leer("../public/app/util/actualizar.js"), /classList\.remove\(CLASE_PULSO\)/);
+});
+test("la consulta programada: cada 4 horas, 3 días, clave en el Vault y la función acepta la clave de servicio", () => {
+  const sql = leer("../db/075_meta_programada.sql");
+  assert.match(sql, /cron\.schedule\('meta-en-vivo-programado', '0 \*\/4 \* \* \*'/);
+  assert.match(sql, /vault\.decrypted_secrets/);
+  assert.match(sql, /\(v_hoy - 2\)::text/);
+  assert.ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(sql), "no hay ninguna clave escrita");
+  assert.match(sql, /revoke all on function crm_comunidades_v2\.meta_en_vivo_programado\(\) from public, anon, authenticated/);
+  assert.match(leer("../supabase/functions/meta-en-vivo/index.ts"), /aceptarServicio: true/);
+});

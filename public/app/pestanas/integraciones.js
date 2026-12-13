@@ -4,6 +4,7 @@ import { esc, haceCuanto } from '../util/formato.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
 import { loadFrescura, loadRespuestasFormularios } from '../datos/consultas.js';
+import { pulso, fuentesNecesitanActualizar } from '../util/actualizar.js';
 
 /* INTEGRACIONES:INICIO */
 // Pestaña Integraciones: por dónde entran las personas al CRM y si cada fuente está recibiendo datos. Todo se calcula con lo que ya hay en la base (sin migración).
@@ -90,9 +91,10 @@ export function renderFuentes(fuentes){
 }
 // Botón «Actualizar ahora» y actualización automática cada 2 minutos mientras la pantalla está a la vista (cada persona lee ~8 consultas chicas por vez).
 export const INTERVALO_FUENTES_MS = 120000;
-export function wireFuentes(recargar){
+export function wireFuentes(recargar, fuentes){
   const b = document.getElementById('intRefresh');
   if (b) b.onclick = () => recargar();
+  pulso('intRefresh', fuentesNecesitanActualizar(fuentes));
   if (window.__intTimer) clearInterval(window.__intTimer);
   window.__intTimer = setInterval(() => {
     if (state.tab !== 'integraciones') { clearInterval(window.__intTimer); window.__intTimer = null; return; }

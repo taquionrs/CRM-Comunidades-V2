@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-actualizar-con-pulso-y-meta-cada-4-horas', fecha: '2026-12-13', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'integraciones',
+    titulo: 'El botón de actualizar avisa cuando los datos están viejos, y Meta se consulta sola cada 4 horas',
+    detalle: 'Cuando los datos de una pantalla están viejos, el botón para actualizarlos (Actualizar ahora en Integraciones, Traer de Meta ahora en Control_Comunidades) late suavemente hasta que lo tocás. Además, Meta se consulta a Windsor automáticamente cada 4 horas (antes era una vez por día), para los últimos 3 días.' },
   { id: '2026-12-13-integraciones-meta-ultima-consulta', fecha: '2026-12-13', tipo: 'arreglo', area: 'datos', marketing: true, ruta: 'integraciones',
     titulo: 'Integraciones: Meta Ads ya no se ve «sin datos» si Windsor está al día',
     detalle: 'Antes la tarjeta de Meta Ads miraba solo el último día con gasto: si las campañas no gastaban hacía semanas, decía «sin datos recientes» aunque Windsor hubiera respondido hacía minutos. Ahora muestra las dos cosas: cuándo fue la última consulta a Windsor y cuál es el último día con datos de pauta. Además, la pantalla se actualiza sola cada 2 minutos y tiene el botón «Actualizar ahora».' },

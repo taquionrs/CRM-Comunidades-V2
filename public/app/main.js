@@ -31,6 +31,7 @@ import { loadResumen, renderResumen, wireResumen } from './pestanas/resumen.js';
 import { loadContactos, renderContactos, wireContactos } from './pestanas/contactos.js';
 import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
+import { resaltarMetaSiHaceFalta } from './util/actualizar.js';
 import { renderFuentes, fuentesDeDatos, loadFuentes, wireFuentes } from './pestanas/integraciones.js';
 import { renderMiembrosSemanales } from './pestanas/miembros-semanales.js';
 import { state } from './nucleo/estado.js';
@@ -1299,6 +1300,7 @@ function wireControl(){
   if (consultas) consultas.onclick = abrirConsultasWindsor;
   const campanasBtn = document.getElementById('btnCampanas');
   if (campanasBtn) campanasBtn.onclick = abrirCampanas;
+  resaltarMetaSiHaceFalta('btnMetaVivo');
   const metaVivo = document.getElementById('btnMetaVivo');
   if (metaVivo) metaVivo.onclick = traerMetaEnVivo;
   const anuncios = document.getElementById('btnAnuncios');
@@ -1678,8 +1680,9 @@ async function renderAll(opts = {}){
       wireCrudo(() => renderAll());
 
     } else if (state.tab === 'integraciones') {
-      content.innerHTML = renderFuentes(fuentesDeDatos(await loadFuentes()));
-      wireFuentes(() => renderAll());
+      const fuentes = fuentesDeDatos(await loadFuentes());
+      content.innerHTML = renderFuentes(fuentes);
+      wireFuentes(() => renderAll(), fuentes);
 
     } else if (state.tab === 'encuentros') {
       const d = await loadEncuentros();
