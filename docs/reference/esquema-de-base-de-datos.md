@@ -2,7 +2,7 @@
 
 > **Generado automáticamente** desde las 69 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **34 tablas, 4 vistas y 84 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **35 tablas, 4 vistas y 86 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -190,6 +190,17 @@ Asistencia a encuentros marcada a mano: una fila por (página, encuentro, person
 | `asistio` | boolean | no nulo |
 | `marcado_por` | text | no nulo · por defecto 'sin usuario'::text |
 | `marcado_en` | timestamp with time zone | no nulo · por defecto now() |
+
+### `encuentro_meta` (076)
+Plazo de la meta de cada encuentro, en días (en cuánto se espera llenar el cupo): una fila por (página, encuentro), con quién y cuándo lo eligió. Solo se escribe con fijar_meta_encuentro().
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `landing` | text | PK · no nulo |
+| `encuentro_id` | text | PK · no nulo |
+| `dias` | integer | no nulo |
+| `elegida_por` | text | no nulo · por defecto 'sin usuario'::text |
+| `elegida_en` | timestamp with time zone | no nulo · por defecto now() |
 
 ### `envio_planilla` (023)
 Resultado de enviar cada evento_crudo a la planilla de Google (n8n). Una fila por evento; si n8n reintenta, se actualiza.
@@ -547,6 +558,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `intereses_personas(p_cliente uuid)` 🔒 | 070 | Una fila por persona con los intereses que declaró (misma clave que Contactos). Solo Marketing. Solo lee. |
 | `lista_en_texto(p_items text[])` | 045 | — |
 | `mapa_grupos(p_cliente uuid, p_hoy date)` 🔒 | 069 | Para el mapa de CABA: por cada grupo del cliente, integrantes actuales, cuántos están también en otro grupo y su reparto por etapa. Solo cantidades. Solo Marketing. Solo lee. |
+| `fijar_meta_encuentro(p_landing text, p_encuentro text, p_dias integer)` 🔒 | 076 | Elige el plazo (7, 14, 21, 30, 45, 60 o 90 días) en que se espera llenar el cupo de un encuentro publicado; con null borra la elección. Guarda quién y cuándo. Solo Marketing. |
 | `marcar_asistencia(p_landing text, p_encuentro text, p_clave text, p_asistio boolean)` 🔒 | 062 | Marca si una persona (clave de Contactos) asistió a un encuentro publicado: true/false, o null para borrar la marca. Guarda quién y cuándo. Solo Marketing. |
 | `meta_en_vivo_programado()` 🔒 | 075 | Pide a la función meta-en-vivo (por pg_net) los últimos 3 días de Meta; la llama pg_cron cada 4 horas con dos secretos del Vault. No es llamable desde el panel. |
 | `menu_predeterminado()` 🔒 | 072 | Menú predeterminado del equipo y quién lo guardó (null si no hay). Lo puede leer cualquier usuario del CRM. |
@@ -555,6 +567,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `meta_en_vivo_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 027 | Aplica a meta_ads_metrica las filas que la función del servidor trajo de Windsor para un rango (hasta 31 días), con las reglas de comunidad_meta_origen. Solo service_role. |
 | `meta_sin_comunidad(p_tabla text)` | 015 | Conjuntos de anuncios de una campaña mapeada que no tienen comunidad: su gasto no se asigna hasta que se agreguen a comunidad_meta_origen. |
 | `metricas_globales_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 034 | Gasto y resultados de las campañas globales de un cliente en un período. Solo conteos para el rol General; la inversión solo para Marketing. |
+| `metas_encuentros()` 🔒 | 076 | Plazo de la meta de cada encuentro con su fecha de inicio (primera publicación; si no se sabe, el día en que se eligió). Solo Marketing. Solo lee. |
 | `mi_acceso()` 🔒 | 030 | Rol y permiso de administrador del usuario de la sesión. Vacío si no tiene acceso o la sesión venció (24 h). |
 | `miembros_nuevos_por_semana(p_cliente uuid, p_semanas integer)` 🔒 | 057 | Miembros nuevos por comunidad y por semana (lunes a domingo, hora de Buenos Aires), desde la fecha de ingreso de miembro_comunidad. Solo conteos, sin teléfonos. |
 | `normalizar_nombre(t text)` | 010 | Normaliza un nombre de Meta para compararlo: recorta, quita tildes, colapsa espacios, minúsculas. Igual a normalizarNombre() de scripts/lib/windsor-mapeo.mjs. |
