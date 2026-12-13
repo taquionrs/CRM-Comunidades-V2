@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-filtros-overview', fecha: '2026-12-13', tipo: 'mejora', area: 'overview', marketing: false, ruta: 'overview',
+    titulo: 'Overview también usa el panel de filtros con vistas guardadas',
+    detalle: 'Overview tiene ahora el mismo panel de filtros a la izquierda que Control_Comunidades y las tablas de Datos: comunidad y período de 30 días como máximo, línea «Mostrando» y vistas guardadas con estrella favorita. Overview y Control comparten la selección y las vistas.' },
   { id: '2026-12-13-filtros-tablas-de-datos', fecha: '2026-12-13', tipo: 'mejora', area: 'datos', marketing: false, ruta: 'contactos',
     titulo: 'Las tablas de Datos usan el mismo panel de filtros: 30 días máximo y vistas guardadas',
     detalle: 'Contactos, Respuestas de formularios, Resumen, Base limpia, Data deduplicada y Data cruda ahora tienen el panel de filtros a la izquierda, igual que Control_Comunidades: el período arranca en los últimos 30 días (máximo 30), se puede guardar la selección como vista con una estrella favorita, y la línea «Mostrando» dice qué se está viendo. Se quitó «Todo el histórico» y «Últimos 90 días».' },
