@@ -114,7 +114,7 @@ export function renderDestacadas(d, u){
   return `<div class="card"><h3>Destacadas de la semana · ${esc(landing)}</h3>${vig}
     <div class="chips" style="margin-top:10px; align-items:center">
       <button type="button" class="btn btn-mini" id="destPrev">‹</button><b>Semana del ${esc(etiquetaSemana(u.semana))}</b><button type="button" class="btn btn-mini" id="destNext">›</button>
-      <button type="button" class="btn on" id="destJuntar" ${u.ocupado ? 'disabled' : ''}>${u.ocupado ? 'Juntando…' : lec ? 'Juntar de nuevo' : 'Juntar la semana'}</button>
+      <button type="button" class="btn btn-azul" id="destJuntar" ${u.ocupado ? 'disabled' : ''}>${u.ocupado ? 'Juntando…' : lec ? 'Juntar de nuevo' : 'Juntar la semana'}</button>
     </div>
     ${u.err ? `<div class="sub" style="color:var(--danger); margin-top:8px">${esc(u.err)}</div>` : ''}${u.msg ? `<div class="sub" style="color:var(--ok); margin-top:8px">${esc(u.msg)}</div>` : ''}
   </div>
@@ -124,7 +124,7 @@ export function renderDestacadas(d, u){
     ${visibles.map(c => tarjeta(c, u.ed[c.id], barrios, n)).join('') || '<div class="card"><div class="sub">No hay publicaciones esta semana.</div></div>'}
     ${preview}
     <div class="card"><h3>Aprobar y publicar</h3>${falta.map(f => `<div class="sub" style="color:var(--warn)">• ${esc(f)}</div>`).join('') || '<div class="sub">Al aprobar, la home de la comunidad toma estas destacadas en menos de un minuto y reemplazan a las anteriores.</div>'}
-      <button type="button" class="btn on" id="destAprobar" ${falta.length || u.ocupado ? 'disabled' : ''}>Aprobar y publicar (${n})</button></div>` : ''}`;
+      <button type="button" class="btn btn-azul" id="destAprobar" ${falta.length || u.ocupado ? 'disabled' : ''}>Aprobar y publicar (${n})</button></div>` : ''}`;
 }
 
 export function wireDestacadas(d, recargar){

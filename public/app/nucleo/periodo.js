@@ -44,7 +44,7 @@ export function renderPanelFiltros({ comunidades, comunidad, canal, conCanal, de
       <div class="panel-vistas"><span class="panel-rotulo">Mis vistas</span>${lista}</div>
       ${comunidades ? `<label>Comunidad<select id="${ids.com}">${opc}</select></label>` : ''}
       ${conCanal ? `<label>Canal<select id="selCanal" aria-label="Canal"><option value="todos" ${canal === 'todos' ? 'selected' : ''}>Todos</option><option value="instagram" ${canal === 'instagram' ? 'selected' : ''}>Instagram</option><option value="whatsapp" ${canal === 'whatsapp' ? 'selected' : ''}>WhatsApp</option></select></label>` : ''}
-      <label>Período<select id="${ids.per}" aria-label="Período">${opcionesPeriodo(idp)}</select></label>
+      <label>Período<select id="${ids.per}" class="campo-clave" aria-label="Período">${opcionesPeriodo(idp)}</select></label>
       <label>Desde<input type="date" id="${ids.desde}" value="${esc(desde)}"></label>
       <label>Hasta<input type="date" id="${ids.hasta}" value="${esc(hasta)}"></label>
       <button class="btn" id="${ids.guardar}" type="button">☆ Guardar como vista</button>

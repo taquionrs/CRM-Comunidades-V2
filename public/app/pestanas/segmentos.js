@@ -56,7 +56,7 @@ export function renderSegmentos(segmentos, est, contar){
     <div class="sub" style="margin:0 0 6px"><b>Segmentos guardados</b> — combinaciones de filtros con nombre, compartidas con el equipo de Marketing.</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">${chips || '<span class="sub" style="margin:0">Todavía no hay ninguno.</span>'}
       <span style="display:inline-flex; gap:6px; align-items:center"><input type="text" id="inpSegNombre" maxlength="60" placeholder="Nombre para guardar los filtros actuales" style="min-width:230px">
-      <button class="btn" type="button" id="btnSegGuardar">Guardar estos filtros</button></span>
+      <button class="btn btn-azul" type="button" id="btnSegGuardar">Guardar estos filtros</button></span>
     </div>
     <div class="sub" id="segEstado" role="status" style="margin:6px 0 0"></div>
   </div>`;

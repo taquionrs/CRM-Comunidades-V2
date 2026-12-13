@@ -142,7 +142,7 @@ export function renderCrudo(eventos, intentos, comunidadesById, filtro, envios =
     ${avisoLimite(eventos.length, LIMITE_CRUDO, 'Aceptados')}${avisoLimite(intentos.length, LIMITE_CRUDO, 'Rechazados')}${avisoLimite(sinClasificar.length, LIMITE_CRUDO, 'Sin clasificar')}${avisoLimite(envios.size, LIMITE_ENVIOS_PLANILLA, 'El estado de la planilla')}
     <div style="display:flex; gap:8px; margin:12px 0 0; flex-wrap:wrap">${chips}</div>
     <div style="display:flex; gap:14px; align-items:center; margin:10px 0 12px; flex-wrap:wrap">
-      <button class="btn" id="crudoRefresh" type="button">Actualizar</button>
+      <button class="btn btn-azul" id="crudoRefresh" type="button">Actualizar</button>
       <label style="font-size:12px; color:var(--text-muted); display:flex; gap:6px; align-items:center"><input type="checkbox" id="crudoAuto"> Actualizar cada 30 s</label>
       <span class="sub" style="margin:0">cargado ${fmtFecha(new Date())}</span>
     </div>

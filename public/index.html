@@ -8,6 +8,7 @@
 <style>
 :root{
   --bg:#0B0D12; --panel:#12151C; --panel-raised:#1A1E27; --panel-sunken:#0E1016;
+  --azul-accion:#3D63E0; --azul-accion-hover:#5577EE; --fucsia:#FF00B8;
   --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.22);
   --text-strong:#FFFFFF; --text-body:#C7CBD4; --text-muted:#8B90A0; --text-faint:#5B6070;
   --accent:#4C7EFF; --accent-dim:rgba(76,126,255,.14); --tint:rgba(255,255,255,.05); --tint2:rgba(255,255,255,.08); --acc-border:rgba(76,126,255,.4);
@@ -25,6 +26,15 @@ button,input,select{font-family:inherit}
 .btn{display:inline-flex; align-items:center; gap:6px; border-radius:var(--r-in); border:1px solid var(--border-strong); background:transparent; color:var(--text-strong); padding:9px 14px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap}
 .btn:hover{background:var(--panel-raised)}
 .btn.on{background:var(--accent-dim); border-color:var(--accent); color:var(--text-strong)}
+/* Botón de acción principal (azul sólido): uno por pantalla, el que más se usa. Sale del lienzo de diseño. */
+.btn.btn-azul{background:var(--azul-accion); border-color:var(--azul-accion); color:#FFFFFF}
+.btn.btn-azul:hover{background:var(--azul-accion-hover); border-color:var(--azul-accion-hover)}
+.btn.btn-azul.btn-pulso{box-shadow:0 0 0 0 var(--azul-accion); animation:btnPulsoAzul 2s ease-in-out infinite}
+@keyframes btnPulsoAzul{0%,100%{box-shadow:0 0 0 0 rgba(47,91,216,0)} 50%{box-shadow:0 0 0 5px rgba(47,91,216,.28)}}
+@media (prefers-reduced-motion: reduce){.btn.btn-azul.btn-pulso{animation:none; box-shadow:0 0 0 3px rgba(47,91,216,.28)}}
+/* Contorno fucsia: marca el filtro principal (el Período). */
+.panel-filtros select.campo-clave{border:2px solid var(--fucsia); padding:6px 8px}
+.panel-filtros select.campo-clave:focus{outline:2px solid var(--fucsia); outline-offset:1px}
 /* Botón de actualizar que pide atención: los datos están viejos. Un aro suave que respira; se apaga al hacer clic y si la persona prefiere menos movimiento. */
 .btn.btn-pulso{border-color:var(--accent); animation:btnPulso 2s ease-in-out infinite}
 @keyframes btnPulso{0%,100%{box-shadow:0 0 0 0 transparent} 50%{box-shadow:0 0 0 5px var(--accent-dim)}}
@@ -273,6 +283,7 @@ tbody tr.totales td{font-weight:800; color:var(--text-strong); border-top:1px so
 /* TEMA CLARO (etapa 1): opcional, se prende en Configuración. Marcos negros (barra y lateral), lienzo blanco y degradé de la marca en el área activa.
    Lo que no está en esta lista sigue oscuro hasta las próximas etapas. Paleta: sistema de diseño Taquion 2026. */
 html.tema-claro{
+  --azul-accion:#2F5BD8; --azul-accion-hover:#2449B5;
   --bg:#FFFFFF; --panel:#FFFFFF; --panel-raised:#F4F4F5; --panel-sunken:#F4F4F5;
   --border:#D4D4D7; --border-strong:#B4B4BA;
   --text-strong:#000000; --text-body:#2D2D2D; --text-muted:#5F5F63; --text-faint:#6B6B6B;

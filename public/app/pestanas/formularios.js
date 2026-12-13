@@ -183,7 +183,7 @@ export function renderFormularios(filas, formId, f, limite, rechazados = undefin
     </div>
     ${chips}
     <div style="display:flex; gap:14px; align-items:center; margin:0 0 12px; flex-wrap:wrap">
-      <button class="btn" id="formRefresh" type="button">Actualizar</button>
+      <button class="btn btn-azul" id="formRefresh" type="button">Actualizar</button>
       <button class="btn" id="formExport" type="button">Descargar CSV${f.desde || f.hasta ? ' (según el período)' : ''}</button>
       <span class="sub" id="formExportEstado" style="margin:0">cargado ${fmtFecha(new Date())}</span>
     </div>

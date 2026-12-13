@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-boton-azul-y-contorno-fucsia', fecha: '2026-12-13', tipo: 'mejora', area: 'general', marketing: false,
+    titulo: 'Botón azul de acción principal y contorno fucsia en el filtro Período',
+    detalle: 'El azul de «Traer de Meta ahora» pasa a ser el color de la acción principal de cada pantalla (Cargar miembros, Actualizar, Exportar CSV, Juntar y Aprobar en Destacadas, Guardar filtros, Guardar el menú, Entrar con la cuenta de Taquion). El filtro Período tiene contorno fucsia en todos los paneles de filtros.' },
   { id: '2026-12-13-filtros-overview', fecha: '2026-12-13', tipo: 'mejora', area: 'overview', marketing: false, ruta: 'overview',
     titulo: 'Overview también usa el panel de filtros con vistas guardadas',
     detalle: 'Overview tiene ahora el mismo panel de filtros a la izquierda que Control_Comunidades y las tablas de Datos: comunidad y período de 30 días como máximo, línea «Mostrando» y vistas guardadas con estrella favorita. Overview y Control comparten la selección y las vistas.' },

@@ -181,7 +181,7 @@ export async function abrirCargaMiembros(opciones = {}){
         <label style="display:flex; gap:8px; align-items:center; font-size:12px; margin-bottom:12px"><input type="checkbox" id="cmMi"> Usar esta carga también como miembros iniciales (Mi) — para la primera vez</label>
         <div style="display:flex; gap:8px; flex-wrap:wrap">
           <button type="button" class="btn" id="cmVista">Vista previa</button>
-          <button type="button" class="btn" id="cmGuardar" disabled style="background:var(--accent); border-color:var(--accent); color:#fff">Confirmar y guardar</button>
+          <button type="button" class="btn btn-azul" id="cmGuardar" disabled>Confirmar y guardar</button>
           <button type="button" class="btn" id="cmVer">Ver miembros del grupo</button>
         </div>
         <div class="sub" id="cmEstadoGuardar" role="status" style="margin:8px 0 0">Para guardar, primero tocá "Vista previa".</div>

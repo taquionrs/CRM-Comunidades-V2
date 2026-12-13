@@ -85,3 +85,22 @@ test("etapa 4: el enlace Salir del lateral se lee sobre negro en claro", () => {
   assert.match(html, /html\.tema-claro \.sidebar \.link-btn\{color:#FFFFFF; text-decoration:underline\}/);
 });
 test("el oscuro de :root sigue ahí para quien lo elige", () => { assert.match(html, /:root\{\s*--bg:#0B0D12/); });
+
+test("botón azul de acción principal y contorno fucsia del filtro Período, en todos los temas", () => {
+  assert.match(html, /html\.tema-claro\{\s*--azul-accion:#2F5BD8; --azul-accion-hover:#2449B5;/);
+  assert.match(html, /:root\{[^}]*--azul-accion:#3D63E0;[^}]*--fucsia:#FF00B8;/);
+  assert.match(html, /\.btn\.btn-azul\{background:var\(--azul-accion\); border-color:var\(--azul-accion\); color:#FFFFFF\}/);
+  assert.match(html, /\.panel-filtros select\.campo-clave\{border:2px solid var\(--fucsia\)/);
+  assert.match(html, /prefers-reduced-motion: reduce\)\{\.btn\.btn-azul\.btn-pulso\{animation:none/);
+});
+test("cada pantalla principal tiene su botón azul (uno por pantalla, el de la acción más usada)", () => {
+  const donde = { "main.js": ['id="btnMetaVivo"', 'id="btnSsoEntrar"'], "pestanas/overview.js": ['id="btnCargarMiembros"'], "pestanas/integraciones.js": ['id="intRefresh"'],
+    "pestanas/encuentros.js": ['id="encRefresh"'], "pestanas/formularios.js": ['id="formRefresh"'], "pestanas/crudo.js": ['id="crudoRefresh"'], "pestanas/contactos.js": ['id="btnContExport"'],
+    "pestanas/destacadas.js": ['id="destJuntar"', 'id="destAprobar"'], "pestanas/activacion.js": ['id="actRefresh"'], "pestanas/segmentos.js": ['id="btnSegGuardar"'],
+    "pantallas/carga-miembros.js": ['id="cmGuardar"'], "nucleo/menu.js": ['id="mcGuardar"'] };
+  for (const [arch, ids] of Object.entries(donde)) {
+    const src = fs.readFileSync(new URL(`../public/app/${arch}`, import.meta.url), "utf8");
+    for (const id of ids) assert.match(src, new RegExp(`class="btn btn-azul[^"]*"[^>]*${id}|${id}[^>]*class="btn btn-azul`), `${arch} ${id}`);
+  }
+  assert.match(fs.readFileSync(new URL("../public/app/nucleo/periodo.js", import.meta.url), "utf8"), /id="\$\{ids\.per\}" class="campo-clave"/);
+});
