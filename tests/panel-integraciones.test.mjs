@@ -62,3 +62,25 @@ test("el dibujo escapa el HTML y muestra el estado", () => {
   assert.match(out, /Recibiendo datos/);
   assert.match(out, /Integraciones/);
 });
+
+test("Meta Ads: se distingue cuándo llegaron datos de Windsor del último día con pauta", () => {
+  const ahoraReal = Date.now();
+  const hace = (min) => new Date(ahoraReal - min * 60000).toISOString();
+  const f = Object.fromEntries(api.fuentesDeDatos({
+    ...DATOS, meta: { ultima: hace(5), consulta: hace(5), consultaFilas: 120, ultimaPauta: new Date(ahoraReal - 26 * 86400000).toISOString().slice(0, 10) },
+  }, ahoraReal).map((x) => [x.key, x]));
+  assert.equal(f.meta.estado, "activa", "Windsor consultó hace 5 minutos: la conexión está al día");
+  assert.match(f.meta.detalle, /Última consulta a Windsor: hace 5 min \(120 filas\)/);
+  assert.match(f.meta.detalle, /último día con datos de pauta: hace 26 días/);
+  assert.match(f.meta.detalle, /Windsor está al día: las campañas no tuvieron gasto/);
+  const viejo = Object.fromEntries(api.fuentesDeDatos({ ...DATOS, meta: { ultima: new Date(ahoraReal - 10 * 86400000).toISOString(), consulta: new Date(ahoraReal - 10 * 86400000).toISOString(), ultimaPauta: "2026-11-01" } }, ahoraReal).map((x) => [x.key, x]));
+  assert.equal(viejo.meta.estado, "quieta", "si hace 10 días que no llega nada de Windsor, sí es una falla");
+  assert.doesNotMatch(viejo.meta.detalle, /está al día/);
+});
+test("Integraciones se actualiza sola y tiene botón para actualizar", () => {
+  const src = fs.readFileSync(new URL("../public/app/pestanas/integraciones.js", import.meta.url), "utf8");
+  assert.match(src, /id="intRefresh"/);
+  assert.match(src, /setInterval\(/);
+  assert.match(src, /consultas_windsor/);
+  assert.match(fs.readFileSync(new URL("../public/app/main.js", import.meta.url), "utf8"), /wireFuentes\(\(\) => renderAll\(\)\)/);
+});

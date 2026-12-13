@@ -1,6 +1,6 @@
 // Pestaña Integraciones: por dónde entran las personas al CRM, qué fuente está al día y cuál falta conectar. Módulo nativo (PR 5).
 // Pantalla (renderFuentes) + reglas puras (estadoFuente, fuentesDeDatos) + su consulta (loadFuentes). Esta pestaña no tiene eventos.
-import { esc } from '../util/formato.js';
+import { esc, haceCuanto } from '../util/formato.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
 import { loadFrescura, loadRespuestasFormularios } from '../datos/consultas.js';
@@ -32,6 +32,18 @@ export function haceDias(fecha, ahora = Date.now()){
   return dias <= 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + dias + ' días';
 }
 // datos: { bot, formularios, encuentros, miembros, meta } con { ultima, n30, ... } cada uno (o null si no se pudo leer).
+// Meta Ads tiene DOS fechas distintas: cuándo llegaron datos de Windsor (consulta o conversión) y a qué día de pauta corresponde el último dato.
+// Si las campañas no tuvieron gasto en los últimos días, el día de pauta queda viejo aunque Windsor esté al día: no es una falla de la conexión.
+export function detalleMeta(m, ahora = Date.now()){
+  if (!m || m.falta || m.error || !m.ultima) return '';
+  const partes = [];
+  if (m.consulta) partes.push('Última consulta a Windsor: ' + haceCuanto(m.consulta) + (m.consultaFilas != null ? ' (' + m.consultaFilas + ' filas)' : ''));
+  if (m.ultimaPauta) {
+    partes.push('último día con datos de pauta: ' + haceDias(m.ultimaPauta, ahora));
+    if (m.consulta && ahora - new Date(m.consulta).getTime() <= FUENTES_DIAS.meta * 86400000 && ahora - new Date(m.ultimaPauta).getTime() > FUENTES_DIAS.meta * 86400000) partes.push('Windsor está al día: las campañas no tuvieron gasto en los últimos días');
+  }
+  return partes.length ? partes.join(' · ') + '.' : '';
+}
 export function fuentesDeDatos(datos, ahora = Date.now()){
   const d = datos || {};
   const ult = (x, maxDias) => ({ estado: estadoFuente(x, maxDias, ahora), cuando: x && x.ultima ? haceDias(x.ultima, ahora) : '' });
@@ -54,7 +66,7 @@ export function fuentesDeDatos(datos, ahora = Date.now()){
     { key: 'encuentros', grupo: 'personas', titulo: 'Encuentros', sub: 'Anotación en la home de la comunidad', texto: 'Quien se anota a un encuentro desde la home queda en Respuestas_Formularios y pasa al CRM con la etiqueta encuentro. Los encuentros se cargan en Norte-KPI.',
       estado: ult(d.encuentros, FUENTES_DIAS.encuentros).estado, detalle: detalle(d.encuentros, FUENTES_DIAS.encuentros, 'anotaciones') + (d.encuentros && d.encuentros.ultima && d.encuentros.copiadas != null ? ' · ' + d.encuentros.copiadas + ' copiadas al CRM.' : '') },
     { key: 'meta', grupo: 'personas', titulo: 'Meta Ads', sub: 'Gasto y resultados de la pauta (Windsor)', texto: 'De acá salen la inversión y el costo por miembro de cada comunidad.',
-      estado: ult(d.meta, FUENTES_DIAS.meta).estado, detalle: d.meta && d.meta.ultima ? 'Último dato de pauta: ' + haceDias(d.meta.ultima, ahora) + '.' : detalle(d.meta, FUENTES_DIAS.meta, 'filas') },
+      estado: ult(d.meta, FUENTES_DIAS.meta).estado, detalle: detalleMeta(d.meta, ahora) || detalle(d.meta, FUENTES_DIAS.meta, 'filas') },
     { key: 'encuestas', grupo: 'otras', titulo: 'Encuestas', sub: 'Respuestas de miembros', texto: 'Todavía no hay una fuente de encuestas conectada.', estado: 'etapa2', detalle: '' },
   ];
 }
@@ -73,7 +85,19 @@ export function renderFuentes(fuentes){
     const lista = fuentes.filter(f => f.grupo === g);
     return lista.length ? `<div class="sub" style="margin:14px 0 6px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">${titulo}</div><div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${lista.map(tarjeta).join('')}</div>` : '';
   };
-  return `<div class="card"><h3>Integraciones</h3><div class="sub">Por dónde entran las personas al CRM y si cada fuente está recibiendo datos. El estado sale de lo que llegó a la base: no depende de que alguien lo marque a mano. Las fuentes de contenido (Instagram, YouTube) no son datos del CRM: se ven en Norte-KPI → Configuración → Integraciones.</div></div>${grupo('personas', 'Por dónde entran las personas')}${grupo('otras', 'Otras fuentes')}`;
+  return `<div class="card"><h3>Integraciones</h3><div class="sub">Por dónde entran las personas al CRM y si cada fuente está recibiendo datos. El estado sale de lo que llegó a la base: no depende de que alguien lo marque a mano. Las fuentes de contenido (Instagram, YouTube) no son datos del CRM: se ven en Norte-KPI → Configuración → Integraciones.</div>
+    <div class="sub" style="margin-top:8px">Leído a las ${esc(new Date().toLocaleTimeString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit' }))} · se actualiza solo cada 2 minutos mientras esta pantalla está abierta. <button type="button" class="btn btn-mini" id="intRefresh">Actualizar ahora</button></div></div>${grupo('personas', 'Por dónde entran las personas')}${grupo('otras', 'Otras fuentes')}`;
+}
+// Botón «Actualizar ahora» y actualización automática cada 2 minutos mientras la pantalla está a la vista (cada persona lee ~8 consultas chicas por vez).
+export const INTERVALO_FUENTES_MS = 120000;
+export function wireFuentes(recargar){
+  const b = document.getElementById('intRefresh');
+  if (b) b.onclick = () => recargar();
+  if (window.__intTimer) clearInterval(window.__intTimer);
+  window.__intTimer = setInterval(() => {
+    if (state.tab !== 'integraciones') { clearInterval(window.__intTimer); window.__intTimer = null; return; }
+    if (!document.hidden) recargar();
+  }, INTERVALO_FUENTES_MS);
 }
 export async function loadFuentes(){
   const cli = state.clienteId;
@@ -103,7 +127,17 @@ export async function loadFuentes(){
     seguro(async () => {
       const { data, error } = await supabase.from('meta_ads_metrica').select('fecha').eq('cliente_id', cli).order('fecha', { ascending:false }).limit(1);
       if (error) throw error;
-      return { ultima: (data && data[0] && data[0].fecha) || null };
+      const ultimaPauta = (data && data[0] && data[0].fecha) || null;
+      // Cuándo llegaron datos de Windsor (entrega, conversión o consulta en vivo). Sin db/018 se usa el día de pauta como antes.
+      let consulta = null, consultaFilas = null;
+      try {
+        const c = await supabase.rpc('consultas_windsor', { p_limite: 100 });
+        if (!c.error) {
+          const f = (c.data || []).find(x => x.estado === 'ok' && ['entrega', 'conversion', 'csv'].includes(x.tipo));
+          if (f) { consulta = f.ocurrio_en; consultaFilas = f.filas_origen; }
+        }
+      } catch (e) { console.warn('consultas_windsor:', e && e.message); }
+      return { ultima: consulta || ultimaPauta, consulta, consultaFilas, ultimaPauta };
     }),
   ]);
   const formularios = fr ? (fr.falta ? { falta: true } : fr.forms) : null;
