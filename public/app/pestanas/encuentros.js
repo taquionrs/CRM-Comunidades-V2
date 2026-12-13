@@ -70,6 +70,34 @@ export function resumenAsistencia(landing, encuentro, anotados, marcas){
   const marcados = si + no;
   return { si, no, sinMarcar: anotados.length - marcados, marcados, tasa: marcados ? Math.round(si / marcados * 100) : null };
 }
+// Plazo de la meta de cada encuentro (db/076): en cuántos días se espera llenar el cupo. `metas` = Map 'pagina|encuentro' → { dias, desde }; null = sin la migración.
+export const PLAZOS_META = [7, 14, 21, 30, 45, 60, 90];
+export const claveMeta = (landing, encuentroId) => `${landing}|${encuentroId}`;
+export function mapaMetas(filas){
+  return new Map((filas || []).map(m => [claveMeta(m.landing, m.encuentro_id), { dias: Number(m.dias), desde: String(m.desde || '').slice(0, 10) }]));
+}
+const aDia = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d); };
+// Estado de la meta: días que pasaron y que quedan, y si el ritmo de anotados alcanza para llegar al cupo dentro del plazo.
+// Ritmo esperado = cupo × días transcurridos ÷ plazo. «al ritmo» si anotados ≥ 90 % de lo esperado; «atrasada» si no; «adelantada» si pasa el 110 %.
+export function estadoMeta(meta, cupo, anotados, hoy){
+  if (!meta || !meta.dias) return null;
+  const pasaron = meta.desde ? Math.max(0, Math.round((aDia(hoy) - aDia(meta.desde)) / 86400000)) : 0;
+  const quedan = meta.dias - pasaron;
+  const completo = cupo > 0 && anotados >= cupo;
+  const esperado = cupo ? cupo * Math.min(pasaron, meta.dias) / meta.dias : 0;
+  let ritmo = null;
+  if (cupo && !completo && quedan > 0) ritmo = anotados >= esperado * 1.1 ? 'adelantada' : anotados >= esperado * 0.9 ? 'al_ritmo' : 'atrasada';
+  const faltan = Math.max(0, cupo - anotados);
+  return { dias: meta.dias, desde: meta.desde, pasaron, quedan, completo, vencida: !completo && quedan <= 0, ritmo, esperado: Math.round(esperado), faltan, porDia: quedan > 0 && faltan ? Math.ceil(faltan / quedan * 10) / 10 : 0 };
+}
+export function lineaMeta(estado){
+  if (!estado) return 'Meta seleccionada: sin elegir';
+  const base = `Meta seleccionada: ${estado.dias}D`;
+  if (estado.completo) return `${base} · cupo completo`;
+  if (estado.vencida) return `${base} · el plazo terminó (faltaron ${estado.faltan} lugares)`;
+  const r = { adelantada: 'por encima del ritmo esperado', al_ritmo: 'al ritmo esperado', atrasada: 'por debajo del ritmo esperado' }[estado.ritmo] || '';
+  return `${base} · ${estado.quedan === 1 ? 'queda 1 día' : `quedan ${estado.quedan} días`}${estado.desde ? ` (desde el ${estado.desde.split('-').reverse().join('/')})` : ''}${r ? ' · ' + r : ''}`;
+}
 export function resumenEncuentros(items, filas, hoy){
   const o = ordenarEncuentros(items, hoy);
   let anotados = 0; for (const e of items || []) anotados += anotadosDe(e, filas).length;
@@ -100,6 +128,8 @@ export function renderEncuentros(data, ui = {}, hoy = hoyAr()){
     const pct = cupo ? Math.min(100, Math.round(an.length / cupo * 100)) : 0;
     const msg = mensajeRecordatorio(e);
     const asist = resumenAsistencia(slug, e, an, marcas);
+    const metaEst = data.metas ? estadoMeta(data.metas.get(claveMeta(slug, e.id)), cupo, an.length, hoy) : null;
+    const metaHtml = !data.metas ? '' : `<div class="sub" style="margin:4px 0 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap"><b${metaEst && metaEst.ritmo === 'atrasada' ? ' style="color:var(--warn)"' : ''}>${esc(lineaMeta(metaEst))}</b>${pasado ? '' : `<select data-enc-meta="${esc(slug)}|${esc(e.id)}" aria-label="Plazo de la meta"><option value="">Sin plazo</option>${PLAZOS_META.map(d => `<option value="${d}"${metaEst && metaEst.dias === d ? ' selected' : ''}>${d}D</option>`).join('')}</select>`}${metaEst && metaEst.porDia ? `<span>· hacen falta ${String(metaEst.porDia).replace('.', ',')} anotados por día</span>` : ''}</div>`;
     const abierto = abiertos.has(e.id);
     const tabla = abierto && an.length ? `<div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Se anotó</th>${marcas ? '<th>¿Asistió?</th>' : ''}<th>Recordatorio</th></tr></thead><tbody>${an.map(a => `<tr><td><b>${esc(a.nombre)}</b></td><td>${esc(a.whatsapp)}</td><td class="sub">${fmtFecha(a.fecha)}</td>${marcas ? `<td>${botonesAsistencia(slug, e.id, a, marcas)}</td>` : ''}<td><a class="btn" href="${esc(linkWhatsApp(a.whatsapp, msg))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></td></tr>`).join('')}</tbody></table></div>` : '';
     return `<div class="card" style="${pasado ? 'opacity:.75' : ''}">
@@ -108,6 +138,7 @@ export function renderEncuentros(data, ui = {}, hoy = hoyAr()){
       <div class="sub">${esc(fechaLargaEncuentro(e.fecha))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</div>
       <div style="height:10px; border:1px solid var(--border); border-radius:6px; margin:12px 0 4px; overflow:hidden"><div style="width:${pct}%; height:100%; background:var(--accent)"></div></div>
       <div class="sub" style="margin:0"><b>${fmtInt(an.length)} de ${fmtInt(cupo)} lugares</b>${cupo && an.length >= cupo ? ' · completo' : ''}</div>
+      ${metaHtml}
       ${asist && asist.marcados ? `<div class="sub" style="margin:4px 0 0"><b>Asistieron ${fmtInt(asist.si)} de ${fmtInt(asist.marcados)} marcados (${asist.tasa} %)</b>${asist.sinMarcar ? ` · ${fmtInt(asist.sinMarcar)} sin marcar` : ''}</div>` : ''}
       ${an.length === 0 ? '<div class="sub">Todavía no se anotó nadie.</div>' : `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px">
         <button class="btn" type="button" data-enc-abrir="${esc(e.id)}">${abierto ? 'Ocultar anotados' : `Ver los ${an.length} anotados`}</button>
@@ -128,10 +159,11 @@ export function renderEncuentros(data, ui = {}, hoy = hoyAr()){
     ${pasados.length ? '<h3 style="margin:18px 0 8px">Ya pasaron</h3>' + pasados.map(e => tarjeta(e, true)).join('') : ''}`;
 }
 export async function loadEncuentros(){
-  const [pub, resp, asis] = await Promise.all([
+  const [pub, resp, asis, metas] = await Promise.all([
     supabase.rpc('encuentros_publicados'),
     supabase.rpc('respuestas_formularios_todas', { p_desde: null, p_hasta: null, p_limite: LIMITE_ENCUENTROS }),
     supabase.rpc('asistencia_encuentros'),
+    supabase.rpc('metas_encuentros'),
   ]);
   const falta = (e) => e && (e.code === 'PGRST202' || /Could not find the function/i.test(e.message || ''));
   if (falta(pub.error) || falta(resp.error)) return { falta: true };
@@ -139,7 +171,7 @@ export async function loadEncuentros(){
   if (resp.error) throw resp.error;
   const filas = (resp.data || []).filter(f => String(f.form_id || '').startsWith(PREFIJO_ENCUENTRO));
   // Sin db/062 (la función no existe) la pestaña sigue igual, sin la columna de asistencia.
-  return { paginas: pub.data || [], filas, truncado: (resp.data || []).length >= LIMITE_ENCUENTROS, asistencia: asis.error ? null : mapaAsistencia(asis.data) };
+  return { paginas: pub.data || [], filas, truncado: (resp.data || []).length >= LIMITE_ENCUENTROS, asistencia: asis.error ? null : mapaAsistencia(asis.data), metas: metas.error ? null : mapaMetas(metas.data) };
 }
 export function wireEncuentros(data, recargar){
   const estado = (t) => { const el = document.getElementById('encEstado'); if (el) el.textContent = t; };
@@ -157,6 +189,15 @@ export function wireEncuentros(data, recargar){
       if (error) throw error;
       recargar();
     } catch (err) { b.disabled = false; estado('No se pudo guardar la asistencia: ' + err.message); }
+  }; });
+  document.querySelectorAll('[data-enc-meta]').forEach(s => { s.onchange = async () => {
+    const [landing, enc] = s.dataset.encMeta.split('|');
+    s.disabled = true;
+    try {
+      const { error } = await supabase.rpc('fijar_meta_encuentro', { p_landing: landing, p_encuentro: enc, p_dias: s.value ? Number(s.value) : null });
+      if (error) throw error;
+      recargar();
+    } catch (err) { s.disabled = false; estado('No se pudo guardar el plazo: ' + err.message); }
   }; });
   document.querySelectorAll('[data-enc-abrir]').forEach(b => { b.onclick = () => { const a = new Set(ui().abiertos); const id = b.dataset.encAbrir; if (a.has(id)) a.delete(id); else a.add(id); ui().abiertos = [...a]; recargar(); }; });
   document.querySelectorAll('[data-enc-csv]').forEach(b => { b.onclick = () => {

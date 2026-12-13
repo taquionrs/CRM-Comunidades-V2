@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-13-encuentros-meta-plazo', fecha: '2026-12-13', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'encuentros',
+    titulo: 'Encuentros: ahora se declara la meta y su plazo («Meta seleccionada: 30D»)',
+    detalle: 'En cada encuentro se elige en cuántos días se espera llenar el cupo (7D, 14D, 21D, 30D, 45D, 60D o 90D). La tarjeta muestra la meta seleccionada, los días que quedan desde que se publicó el encuentro y si el ritmo de anotados alcanza (cuántos anotados por día hacen falta). Hay que aplicar db/076.' },
   { id: '2026-12-13-actualizar-con-pulso-y-meta-cada-4-horas', fecha: '2026-12-13', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'integraciones',
     titulo: 'El botón de actualizar avisa cuando los datos están viejos, y Meta se consulta sola cada 4 horas',
     detalle: 'Cuando los datos de una pantalla están viejos, el botón para actualizarlos (Actualizar ahora en Integraciones, Traer de Meta ahora en Control_Comunidades) late suavemente hasta que lo tocás. Además, Meta se consulta a Windsor automáticamente cada 4 horas (antes era una vez por día), para los últimos 3 días.' },

@@ -115,3 +115,34 @@ test("avisos de límite: aparecen solo cuando la lista llega al máximo y escapa
   assert.match(f.avisoLimite(200, LIMITE_CRUDO, "Aceptados"), /Aceptados: llegó al límite de 200 filas/);
   assert.match(f.avisoLimite(20000, LIMITE_ENCUENTROS, "<b>x</b>"), /&lt;b&gt;x&lt;\/b&gt;.*20\.000/);
 });
+
+// ---- Plazo de la meta (db/076) ----
+test("meta: «Meta seleccionada: 30D» con los días que quedan y el ritmo", () => {
+  const metas = api.mapaMetas([{ landing: "cortado-home", encuentro_id: "e1", dias: 30, desde: "2026-12-01" }]);
+  const m = metas.get(api.claveMeta("cortado-home", "e1"));
+  // 15 de 30 días pasaron: se esperan 15 de 30 lugares
+  const alRitmo = api.estadoMeta(m, 30, 15, "2026-12-16T10:00");
+  assert.equal(alRitmo.quedan, 15); assert.equal(alRitmo.ritmo, "al_ritmo");
+  assert.equal(api.lineaMeta(alRitmo), "Meta seleccionada: 30D · quedan 15 días (desde el 01/12/2026) · al ritmo esperado");
+  assert.equal(api.estadoMeta(m, 30, 5, "2026-12-16T10:00").ritmo, "atrasada");
+  assert.equal(api.estadoMeta(m, 30, 5, "2026-12-16T10:00").porDia, 1.7);
+  assert.equal(api.estadoMeta(m, 30, 25, "2026-12-16T10:00").ritmo, "adelantada");
+});
+test("meta: cupo completo, plazo terminado y sin plazo elegido", () => {
+  const m = { dias: 30, desde: "2026-12-01" };
+  assert.match(api.lineaMeta(api.estadoMeta(m, 30, 30, "2026-12-10T10:00")), /^Meta seleccionada: 30D · cupo completo$/);
+  const venc = api.estadoMeta(m, 30, 20, "2027-01-05T10:00");
+  assert.equal(venc.vencida, true);
+  assert.match(api.lineaMeta(venc), /el plazo terminó \(faltaron 10 lugares\)/);
+  assert.equal(api.lineaMeta(api.estadoMeta(undefined, 30, 3, "2026-12-10T10:00")), "Meta seleccionada: sin elegir");
+  assert.equal(api.estadoMeta({ dias: 7, desde: "2026-12-09" }, 30, 3, "2026-12-10T10:00").quedan, 6);
+});
+test("meta: la tarjeta declara la meta y tiene el selector; sin la migración no aparece", () => {
+  const data = { paginas: [{ landing: "cortado-home", encuentros: [{ id: "e1", titulo: "Picnic", fecha: "2026-12-30T17:00", cupo: 30, barrio: "Boedo" }] }], filas: [], metas: api.mapaMetas([{ landing: "cortado-home", encuentro_id: "e1", dias: 30, desde: "2026-12-01" }]) };
+  const out = api.renderEncuentros(data, {}, "2026-12-16T10:00");
+  assert.match(out, /Meta seleccionada: 30D · quedan 15 días/);
+  assert.match(out, /data-enc-meta="cortado-home\|e1"/);
+  assert.match(out, /<option value="30" selected>30D<\/option>/);
+  const sin = api.renderEncuentros({ ...data, metas: null }, {}, "2026-12-16T10:00");
+  assert.doesNotMatch(sin, /Meta seleccionada/);
+});
