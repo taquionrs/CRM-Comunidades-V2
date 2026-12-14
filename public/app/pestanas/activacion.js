@@ -82,7 +82,7 @@ export function renderActivacion(d){
       : '<div class="sub">No hay pasos para hacer hoy: lo que sigue (consentimiento y borrador) llega en las próximas etapas.</div>'}
     <button type="button" class="btn btn-azul" id="actRefresh">Volver a consultar</button></div>
   <div class="card"><h3>Recorrido de una campaña de email</h3><div class="sub">El CRM prepara la campaña y la deja como borrador en Mailchimp. La prueba y el envío los hacés vos desde Mailchimp.</div>
-    ${pasos.map((p, i) => `<div style="display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--border)">
+    ${pasos.map((p, i) => `<div class="act-paso" style="display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--border)">
       <span class="pill ${clase[p.estado]}" style="min-width:104px; justify-content:center">${marca[p.estado]} ${esc(ESTADO_PASO[p.estado])}</span>
       <div style="flex:1"><b>${i + 1}. ${esc(p.titulo)}</b><div class="sub" style="margin:2px 0 0">${esc(p.detalle)}</div></div></div>`).join('')}</div>
   <div class="card"><h3>Quiénes podrían recibir</h3><div class="sub">Personas del CRM con email, por barrio donde viven. Todavía no se envía nadie: falta el consentimiento.</div>

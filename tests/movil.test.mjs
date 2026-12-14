@@ -66,3 +66,15 @@ test("la lista lleva la agenda y la tabla; el CSS muestra una u otra según el a
   assert.ok(html.includes(".cont-agenda{display:none}"));
   assert.match(html, /@media \(max-width:768px\)\{\s*\.cont-tabla\{display:none\}/);
 });
+
+// ---- Activación y Reportes en el celular ----
+test("Activación y Reportes: pasos en columna y herramientas de escritorio ocultas solo en pantalla chica", () => {
+  const i = html.indexOf("/* CELULAR: Activación (pasos en columna)");
+  assert.ok(i > 0);
+  const b = html.slice(i, html.indexOf("</style>", i));
+  assert.ok(b.includes("@media (max-width:768px){"));
+  assert.match(b, /\.act-paso\{flex-direction:column/);
+  assert.match(b, /\.barra-acciones #btnMetaVivo\{display:none\}/);
+  assert.match(b, /#btnReporteSemanal[^{]*\{width:100%\}/);
+  assert.ok(readFileSync(new URL("../public/app/pestanas/activacion.js", import.meta.url), "utf8").includes('class="act-paso"'));
+});
