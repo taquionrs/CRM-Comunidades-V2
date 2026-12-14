@@ -37,6 +37,10 @@ button,input,select{font-family:inherit}
 .panel-filtros select.campo-clave:focus{outline:2px solid var(--fucsia); outline-offset:1px}
 .topbar .cliente-sel select{border:2px solid var(--fucsia); padding:5px 11px}
 .topbar .cliente-sel select:focus{outline:2px solid var(--fucsia); outline-offset:1px}
+/* Recuadro de la marca: con logo del cliente (fondo oscuro si el logo es blanco). */
+.cliente-marca.con-logo{display:flex; align-items:center; justify-content:center; min-height:66px; padding:10px 14px}
+.cliente-marca.con-logo img{display:block; max-width:100%; max-height:48px; object-fit:contain}
+.cliente-marca.con-logo.logo-oscuro{background:#14161C}
 /* Tema Marca: contenedor gris suave y componentes blancos adentro (panel de filtros, «Para completar» y la barra de botones de Control). */
 html.tema-claro .panel-filtros, html.tema-claro .card.acciones, html.tema-claro .barra-acciones{background:var(--panel-gris)}
 html.tema-claro .barra-acciones{padding:10px 12px; border:1px solid var(--border); border-radius:12px}

@@ -16,6 +16,7 @@ import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/for
 import { abrirCampanas } from './pantallas/campanas.js';
 import { abrirConsultasWindsor } from './pantallas/consultas-windsor.js';
 import { abrirCargaMiembros } from './pantallas/carga-miembros.js';
+import { pintarMarca } from './nucleo/logos-cliente.js';
 import { leerUltimaPantalla, guardarUltimaPantalla, pantallaDeApertura } from './nucleo/ultima-pantalla.js';
 import { hoyAR, wireFiltrosPeriodo, iniciarFiltros, renderPanelFiltros, declaracionPeriodo } from './nucleo/periodo.js';
 import { leerVistas } from './nucleo/vistas-filtros.js';
@@ -229,7 +230,7 @@ function renderNav(){
   });
   document.getElementById('areaTitulo').innerHTML = `<b>${esc(activa.label)}</b><div class="sub">${esc(activa.sub || '')}</div>`;
   const selC = document.getElementById('selCliente'), opcion = selC && selC.selectedOptions && selC.selectedOptions[0];
-  document.getElementById('clienteMarca').textContent = opcion ? opcion.textContent : '';
+  pintarMarca(document.getElementById('clienteMarca'), opcion ? opcion.textContent : '', esc);   // logo del cliente (o su nombre en texto si todavía no tiene)
   nav.innerHTML = grupos.map(a => `<div class="nav-area${a.key===activa.key?' activa':''}">${a.tabs.map(t => `<button class="nav-item ${state.tab===t.key?'active':''}" data-t="${t.key}">${t.label}</button>`).join('')}</div>`).join('');
   const fijo = document.getElementById('navFijo');
   fijo.innerHTML = `<button class="nav-item ${state.tab==='configuracion'?'active':''}" data-t="configuracion">⚙ Configuración</button>`;
