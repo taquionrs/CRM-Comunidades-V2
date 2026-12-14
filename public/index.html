@@ -364,6 +364,24 @@ html.tema-claro .tabla-metricas .pct{background:rgba(0,38,255,.10); border-color
 @media (max-width:380px){
   .kpi-grid{grid-template-columns:minmax(0,1fr)}
 }
+/* CELULAR (barra inferior): Personas, Activación y Reportes + «Más», que avisa que el resto se ve desde una computadora. Solo hasta 768 px. */
+.barra-movil, .aviso-ios{display:none}
+@media (max-width:768px){
+  .navlist, .nav-fijo{display:none}
+  .sidebar{padding-bottom:6px}
+  .main{padding-bottom:84px}
+  .barra-movil{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:60; background:var(--panel); border-top:1px solid var(--border-strong); padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .bm-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; min-height:52px; padding:6px 2px; background:transparent; border:0; border-radius:10px; color:var(--text-muted); font:inherit; cursor:pointer}
+  .bm-ico{font-size:20px; line-height:1}
+  .bm-txt{font-size:11px; font-weight:600}
+  .bm-item.activa{color:var(--azul-accion, var(--accent)); background:var(--accent-dim)}
+  .aviso-ios:not([hidden]){display:flex; position:fixed; inset:0; z-index:90; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.35); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px)}
+  .aviso-ios-caja{width:100%; max-width:290px; background:rgba(248,248,250,.96); color:#111; border-radius:14px; text-align:center; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  .aviso-ios-texto{padding:20px 16px 16px}
+  .aviso-ios-texto b{display:block; font-size:17px; font-weight:600; margin-bottom:6px}
+  .aviso-ios-texto p{font-size:13px; line-height:1.4; color:#3c3c43}
+  .aviso-ios-ok{display:block; width:100%; min-height:44px; background:transparent; border:0; border-top:1px solid rgba(60,60,67,.29); color:#007AFF; font:inherit; font-size:17px; font-weight:600; cursor:pointer}
+}
 </style>
 </head>
 <body>
@@ -403,5 +421,7 @@ html.tema-claro .tabla-metricas .pct{background:rgba(0,38,255,.10); border-color
 
 <script src="config.js"></script>
 <script type="module" src="app/main.js"></script>
+<nav class="barra-movil" id="barraMovil" aria-label="Pantallas del celular"></nav>
+<div class="aviso-ios" id="avisoMas" hidden></div>
 </body>
 </html>

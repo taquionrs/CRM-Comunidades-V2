@@ -17,6 +17,7 @@ import { abrirCampanas } from './pantallas/campanas.js';
 import { abrirConsultasWindsor } from './pantallas/consultas-windsor.js';
 import { abrirCargaMiembros } from './pantallas/carga-miembros.js';
 import { pintarMarca } from './nucleo/logos-cliente.js';
+import { esCelular, aperturaMovil, renderBarraMovil, conectarBarraMovil } from './nucleo/movil.js';
 import { leerUltimaPantalla, guardarUltimaPantalla, pantallaDeApertura } from './nucleo/ultima-pantalla.js';
 import { hoyAR, wireFiltrosPeriodo, iniciarFiltros, renderPanelFiltros, declaracionPeriodo } from './nucleo/periodo.js';
 import { leerVistas } from './nucleo/vistas-filtros.js';
@@ -235,6 +236,9 @@ function renderNav(){
   const fijo = document.getElementById('navFijo');
   fijo.innerHTML = `<button class="nav-item ${state.tab==='configuracion'?'active':''}" data-t="configuracion">⚙ Configuración</button>`;
   [...nav.querySelectorAll('.nav-item'), ...fijo.querySelectorAll('.nav-item')].forEach(btn => btn.onclick = () => { state.tab = btn.dataset.t; renderAll(); });
+  const barra = document.getElementById('barraMovil');   // celular: barra inferior (solo se ve hasta 768 px)
+  barra.innerHTML = renderBarraMovil(state.tab, tabsEnMenu(), esc);
+  conectarBarraMovil(barra, document.getElementById('avisoMas'), (tab) => { state.tab = tab; renderAll(); });
 }
 
 async function enterApp(){
@@ -244,6 +248,7 @@ async function enterApp(){
     // Abre en la última pantalla donde se quedó esta persona; la primera vez, en Resumen. Si no la puede ver (o no está en su menú), en la primera que sí se ve.
     const primera = (gruposMenu()[0] || { tabs: [] }).tabs[0];
     state.tab = pantallaDeApertura({ ultima: leerUltimaPantalla(state.acceso && state.acceso.email), enMenu: tabsEnMenu(), primera: primera && primera.key });
+    if (esCelular()) state.tab = aperturaMovil(state.tab, tabsEnMenu());   // en el teléfono abre en una de las pantallas de la barra inferior
     renderAll();
   }
 }

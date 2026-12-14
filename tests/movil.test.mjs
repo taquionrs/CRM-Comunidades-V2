@@ -1,0 +1,46 @@
+// Versión celular: barra inferior (Personas, Activación, Reportes, Más) y aviso tipo iOS.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { botonesMovil, aperturaMovil, esPantallaMovil, renderBarraMovil, renderAvisoMas, esCelular, TEXTO_AVISO } from "../public/app/nucleo/movil.js";
+
+const todas = ["overview", "contactos", "control", "activacion", "usuarios"].map(key => ({ key }));
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+
+test("la barra lleva Personas, Activación y Reportes, y apunta a pantallas que existen", () => {
+  assert.deepEqual(botonesMovil(todas).map(b => b.label), ["Personas", "Activación", "Reportes"]);
+  assert.deepEqual(botonesMovil(todas).map(b => b.tab), ["contactos", "activacion", "control"]);
+});
+test("solo muestra lo que el rol y el menú de la persona permiten ver", () => {
+  assert.deepEqual(botonesMovil([{ key: "contactos" }]).map(b => b.key), ["personas"]);
+  assert.deepEqual(botonesMovil([]), []);
+});
+test("en el celular abre en la última pantalla si es de la barra; si no, en la primera de la barra", () => {
+  assert.equal(aperturaMovil("control", todas), "control");
+  assert.equal(aperturaMovil("resumen", todas), "contactos");
+  assert.equal(aperturaMovil("resumen", [{ key: "overview" }]), "resumen");   // sin botones posibles no cambia nada
+  assert.ok(esPantallaMovil("activacion") && !esPantallaMovil("resumen"));
+});
+test("la barra marca la pantalla actual y siempre termina con «Más»", () => {
+  const h = renderBarraMovil("activacion", todas);
+  assert.match(h, /data-bm="activacion"[^>]*aria-current="page"/);
+  assert.equal((h.match(/aria-current/g) || []).length, 1);
+  assert.match(h, /data-bm-mas[^]*Más<\/span><\/button>$/);
+});
+test("el aviso dice que hay que conectarse desde una computadora de Taquion", () => {
+  assert.match(TEXTO_AVISO.detalle, /computadora de Taquion/);
+  const h = renderAvisoMas();
+  assert.match(h, /role="alertdialog"/);
+  assert.match(h, /data-aviso-ok/);
+});
+test("fuera del navegador no se considera celular", () => { assert.equal(esCelular(null), false); });
+test("el CSS muestra la barra y el aviso solo hasta 768 px, y oculta el menú de costado", () => {
+  assert.ok(html.includes(".barra-movil, .aviso-ios{display:none}"));
+  const i = html.indexOf("/* CELULAR (barra inferior)");
+  const b = html.slice(i, html.indexOf("</style>", i));
+  assert.ok(b.includes("@media (max-width:768px){"));
+  assert.match(b, /\.navlist, \.nav-fijo\{display:none\}/);
+  assert.match(b, /\.barra-movil\{display:flex; position:fixed;[^}]*bottom:0/);
+  assert.match(html, /<nav class="barra-movil" id="barraMovil"/);
+  assert.match(html, /id="avisoMas" hidden/);
+});
