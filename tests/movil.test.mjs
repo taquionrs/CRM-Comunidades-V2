@@ -44,3 +44,25 @@ test("el CSS muestra la barra y el aviso solo hasta 768 px, y oculta el menú de
   assert.match(html, /<nav class="barra-movil" id="barraMovil"/);
   assert.match(html, /id="avisoMas" hidden/);
 });
+
+// ---- Personas tipo agenda (celular) ----
+import { renderAgendaContactos, inicialDe, colorDeAvatar, renderListaContactos } from "../public/app/pestanas/contactos.js";
+test("la agenda muestra inicial, nombre, teléfono y dónde vive, y cada fila abre la ficha", () => {
+  const h = renderAgendaContactos([{ persona_clave: "p1", nombre: "Álvaro Pérez", telefono: "+5491155550000", barrio_vive: "Palermo", comunidad_atribuida: "Cortado" }]);
+  assert.match(h, /data-cont-ficha="p1"/);
+  assert.match(h, /ag-avatar[^>]*>A<\/span>/);
+  assert.match(h, /Álvaro Pérez/); assert.match(h, /\+5491155550000/); assert.match(h, /Palermo · Cortado/);
+});
+test("sin nombre ni teléfono la agenda no se rompe, y la inicial es siempre una letra, un número o «#»", () => {
+  const h = renderAgendaContactos([{ persona_clave: "p2", email: "a@b.com" }]);
+  assert.match(h, /Sin nombre/); assert.match(h, /a@b\.com/);
+  assert.equal(inicialDe(""), "#"); assert.equal(inicialDe("¿?"), "#"); assert.equal(inicialDe("érica"), "E");
+  assert.equal(colorDeAvatar("Ana"), colorDeAvatar("Ana"));
+  assert.match(renderAgendaContactos([]), /Sin personas/);
+});
+test("la lista lleva la agenda y la tabla; el CSS muestra una u otra según el ancho", () => {
+  const h = renderListaContactos([{ persona_clave: "p1", nombre: "Ana", telefono: "1" }], { pagina: 1 });
+  assert.match(h, /class="cont-agenda"/); assert.match(h, /class="tbl-wrap cont-tabla"/);
+  assert.ok(html.includes(".cont-agenda{display:none}"));
+  assert.match(html, /@media \(max-width:768px\)\{\s*\.cont-tabla\{display:none\}/);
+});

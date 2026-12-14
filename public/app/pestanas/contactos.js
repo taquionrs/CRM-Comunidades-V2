@@ -53,6 +53,17 @@ export function resumenContactos(filas){
 }
 
 const vacio = '<span style="opacity:.6">—</span>';
+// Agenda (celular): la misma lista en tarjetas chicas, como la agenda del teléfono: círculo con la inicial, nombre, teléfono y dónde vive / de qué comunidad es.
+const COLORES_AVATAR = ['#2F5BD8', '#0E8F6B', '#C2410C', '#7C3AED', '#B4237B', '#0F766E', '#A16207', '#475569'];
+export const inicialDe = (nombre) => { const l = String(nombre || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase(); return /[A-Z0-9]/.test(l) ? l : '#'; };
+export const colorDeAvatar = (nombre) => { let h = 0; for (const ch of String(nombre || '').toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORES_AVATAR[h % COLORES_AVATAR.length]; };
+export function renderAgendaContactos(filas){
+  return (filas || []).map(c => {
+    const nombre = c.nombre || '', donde = [c.barrio_vive, c.comunidad_atribuida].filter(Boolean).join(' · ');
+    return `<button type="button" class="ag-fila" data-cont-ficha="${esc(c.persona_clave)}" title="Abrir la ficha"><span class="ag-avatar" style="background:${colorDeAvatar(nombre)}" aria-hidden="true">${esc(inicialDe(nombre))}</span>`
+      + `<span class="ag-datos"><b>${nombre ? esc(nombre) : '<i>Sin nombre</i>'}</b><span class="ag-tel">${esc(c.telefono || c.email || 'Sin teléfono ni email')}</span>${donde ? `<span class="ag-donde">${esc(donde)}</span>` : ''}</span><span class="ag-flecha" aria-hidden="true">›</span></button>`;
+  }).join('') || '<div class="ag-vacio">Sin personas en este período.</div>';
+}
 // La tabla con su paginación (lo único que cambia al buscar): se redibuja sola, sin volver a pedir datos.
 export function renderListaContactos(filas, est){
   const vis = filtrarContactos(filas, est);
@@ -73,7 +84,7 @@ export function renderListaContactos(filas, est){
       <td class="mono" style="white-space:nowrap">${fmtFecha(c.ultima_fecha)}</td>
       <td class="num">${fmtInt(c.registros)}</td>
     </tr>`).join('') || `<tr class="empty-row"><td colspan="12">${filas.length ? 'Nadie coincide con la búsqueda.' : 'Sin personas en el período elegido.'}</td></tr>`;
-  return `<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Email</th><th>Barrio donde vive</th>${conIntereses ? '<th>Intereses</th>' : ''}<th>Orígenes</th>${conEtapas ? '<th>Etapa</th><th class="num">Puntaje</th>' : ''}<th>Comunidad atribuida</th><th>Sigue en el grupo</th><th>Primera actividad</th><th>Última actividad</th><th class="num">Registros</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
+  return `<div class="cont-agenda">${renderAgendaContactos(vis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA))}</div><div class="tbl-wrap cont-tabla"><table><thead><tr><th>Persona</th><th>Email</th><th>Barrio donde vive</th>${conIntereses ? '<th>Intereses</th>' : ''}<th>Orígenes</th>${conEtapas ? '<th>Etapa</th><th class="num">Puntaje</th>' : ''}<th>Comunidad atribuida</th><th>Sigue en el grupo</th><th>Primera actividad</th><th>Última actividad</th><th class="num">Registros</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; color:var(--text-muted)">
       <span>${fmtInt(vis.length)} persona(s) — página ${pagina} de ${paginas}</span>
       <div style="display:flex; gap:6px">
@@ -181,7 +192,8 @@ export function wireContactos(filas, recargar){
   const lista = document.getElementById('contactosLista');
   if (lista) lista.onclick = e => {
     const tr = e.target.closest('[data-cont-ficha]');
-    if (tr && !e.target.closest('button')) abrirFicha(tr.dataset.contFicha);
+    const boton = e.target.closest('button');   // en la agenda del celular la fila misma es un botón
+    if (tr && (!boton || boton === tr)) abrirFicha(tr.dataset.contFicha);
   };
   ligarPaginas();
 }
