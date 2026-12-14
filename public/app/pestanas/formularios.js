@@ -142,7 +142,7 @@ export function resumenPersonas(personas, ahora = Date.now()){
 }
 export function filtrarPersonas(personas, { q = '', barrio = '' } = {}){
   const t = String(q || '').trim().toLowerCase();
-  return (personas || []).filter(p => (!barrio || p.barrio === barrio) && (!t || (nombreDePersona(p) + ' ' + p.email).toLowerCase().includes(t)));
+  return (personas || []).filter(p => (!barrio || p.barrio === barrio) && (!t || (nombreDePersona(p) + ' ' + p.email + ' ' + p.tel).toLowerCase().includes(t) || (soloDigitos(t).length >= 3 && soloDigitos(p.tel).includes(soloDigitos(t)))));
 }
 export function csvPersonas(personas){
   const lineas = [['Nombre', 'Barrio', 'Email', 'Teléfono', 'Entró por', 'Newsletter', 'WhatsApp', 'Primer envío (AR)', 'Última actividad (AR)', 'Envíos', 'Cargo', 'Organización'].map(celdaCsv).join(';')];
@@ -154,7 +154,7 @@ export function renderFichaPersona(p){
   const linea = [...p.envios].reverse().map(f => '<div style="margin:0 0 10px"><div class="mono" style="font-size:12px">' + esc(fmtFecha(f.creado_en)) + '</div><div>' + esc(f.form_name || 'Formulario') + '</div>'
     + otrosDatos(f).map(a => '<div class="sub" style="margin:0"><span class="na">' + esc(a.label) + ':</span> ' + esc(a.value) + '</div>').join('') + '</div>').join('');
   return '<div class="card" style="margin:0"><h3 style="margin:0">' + esc(nombreDePersona(p)) + '</h3>'
-    + '<div class="sub" style="margin:2px 0 10px">' + esc([p.cargo, p.org, p.barrio, ocultarMail(p.email), ocultarTel(p.tel)].filter(Boolean).join(' · ') || 'Sin más datos') + '</div>'
+    + '<div class="sub" style="margin:2px 0 10px">' + esc([p.cargo, p.org, p.barrio, ocultarMail(p.email), p.tel].filter(Boolean).join(' · ') || 'Sin más datos') + '</div>'
     + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px"><span class="pill">Entró por: Web</span>' + (p.newsletter ? '<span class="pill pill-ok">Newsletter</span>' : '') + (p.whatsapp ? '<span class="pill pill-ok">Dejó WhatsApp</span>' : '') + '</div>'
     + '<div class="sub" style="margin:0 0 6px"><b>Línea de tiempo</b></div>' + linea + '</div>';
 }
@@ -164,19 +164,19 @@ export function renderPersonas(personas, ui = {}){
   const sel = vis.find(p => p.key === ui.sel) || null;
   const r = resumenPersonas(personas);
   const filas = vis.length ? vis.map(p => '<tr data-persona="' + esc(p.key) + '" style="cursor:pointer' + (sel && sel.key === p.key ? '; background:var(--panel-raised)' : '') + '">'
-    + '<td><b>' + esc(nombreDePersona(p)) + '</b></td><td>' + (p.barrio ? esc(p.barrio) : '<span class="na">—</span>') + '</td>'
+    + '<td><b>' + esc(nombreDePersona(p)) + '</b></td><td class="mono" style="white-space:nowrap">' + (p.tel ? esc(p.tel) : '<span class="na">—</span>') + '</td><td>' + (p.barrio ? esc(p.barrio) : '<span class="na">—</span>') + '</td>'
     + '<td><span class="pill">Web</span></td><td>' + (p.newsletter ? '<span class="pill pill-ok">Suscripta/o</span>' : '<span class="na">—</span>') + '</td>'
     + '<td>' + (p.whatsapp ? 'Sí' : '<span class="na">No</span>') + '</td><td class="sub">' + esc(actividadDePersona(p)) + '</td></tr>').join('')
-    : '<tr class="empty-row"><td colspan="6">Todavía no hay personas con estos filtros.</td></tr>';
+    : '<tr class="empty-row"><td colspan="7">Todavía no hay personas con estos filtros.</td></tr>';
   return '<div class="card"><h3>Personas</h3>'
     + '<div class="sub">Una fila por persona (no por envío): quienes entraron por los formularios de la landing, agrupadas por teléfono o email. Entran más puertas (el bot de WhatsApp, eventos, encuestas) cuando existan esas fuentes en el CRM.</div>'
     + kpiGrid([[fmtInt(r.total), 'Personas'], [fmtInt(r.newsletter), 'Suscriptas a la newsletter'], [fmtInt(r.whatsapp), 'Dejaron su WhatsApp'], [fmtInt(r.nuevas7), 'Nuevas esta semana']])
     + '<div class="filters" style="display:flex; gap:10px; align-items:center; margin:0 0 12px; flex-wrap:wrap"><span class="pill pill-ok">Entró por la web (' + fmtInt(r.total) + ')</span>'
     + '<select id="perBarrio" aria-label="Barrio"><option value="">Todos los barrios</option>' + barrios.map(b => '<option value="' + esc(b) + '"' + (ui.barrio === b ? ' selected' : '') + '>' + esc(b) + '</option>').join('') + '</select>'
-    + '<input type="search" id="perBuscar" placeholder="Buscar por nombre o mail" value="' + esc(ui.q || '') + '" aria-label="Buscar por nombre o mail">'
+    + '<input type="search" id="perBuscar" placeholder="Buscar por nombre, mail o teléfono" value="' + esc(ui.q || '') + '" aria-label="Buscar por nombre, mail o teléfono">'
     + '<button class="btn" id="perExport" type="button">Descargar CSV de personas</button></div>'
     + '<div style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start"><div style="flex:2 1 520px; min-width:0">'
-    + '<div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Barrio</th><th>Entró por</th><th>Newsletter</th><th>WhatsApp</th><th>Última actividad</th></tr></thead><tbody>' + filas + '</tbody></table></div>'
+    + '<div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Barrio</th><th>Entró por</th><th>Newsletter</th><th>WhatsApp</th><th>Última actividad</th></tr></thead><tbody>' + filas + '</tbody></table></div>'
     + '</div><div style="flex:1 1 260px; min-width:0">' + renderFichaPersona(sel) + '</div></div></div>';
 }
 export function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiPersonas = {}, todas = false, pagina = ''){
