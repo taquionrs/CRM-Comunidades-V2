@@ -364,6 +364,15 @@ html.tema-claro .tabla-metricas .pct{background:rgba(0,38,255,.10); border-color
 @media (max-width:380px){
   .kpi-grid{grid-template-columns:minmax(0,1fr)}
 }
+/* CELULAR: Activación (pasos en columna) y Reportes (Control_Comunidades muestra solo lo de reportes: se ocultan las herramientas de escritorio). */
+@media (max-width:768px){
+  .act-paso{flex-direction:column; gap:6px !important}
+  .barra-acciones{flex-direction:column; align-items:stretch}
+  .barra-acciones .col-wrap, .barra-acciones #btnCampanas, .barra-acciones #btnConsultas, .barra-acciones #btnMetaVivo{display:none}
+  .barra-acciones #btnReporteSemanal, .tabla-botones .btn{width:100%}
+  .tabla-botones{display:flex; width:100%}
+  .tabla-botones .btn{flex:1 1 30%}
+}
 /* CELULAR: Contactos como agenda (tarjetas con círculo y nombre); en pantalla grande se sigue viendo la tabla. */
 .cont-agenda{display:none}
 @media (max-width:768px){
