@@ -36,21 +36,41 @@ export function resumenFormularios(filas, ahora = Date.now()){
     conProblema: l.filter(f => f.crm && !CRM_FORM_OK.some(p => String(f.crm).startsWith(p))).length,
   };
 }
-// Una columna por pregunta (por su texto), en el orden en que aparecen.
+// Los formularios de cada comunidad nombran distinto el mismo dato («Mail», «Email», «Teléfono (WhatsApp)», «WhatsApp»…). Para que en el CSV y en
+// las columnas caigan juntos, esos datos de contacto se agrupan bajo un solo nombre. Lo demás (cargo, organización, preguntas propias) va por su texto.
+export function etiquetaCanonica(label){
+  const t = String(label || '').trim();
+  if (/^nombre( y apellido)?$/i.test(t)) return 'Nombre';
+  if (/^(e-?mail|mail|correo)( electr[oó]nico)?$/i.test(t)) return 'Email';
+  if (/^(tel[eé]fono|whatsapp|celu(lar)?)\b/i.test(t)) return 'Teléfono';
+  return t;
+}
+// Una columna por pregunta (por su nombre canónico), en el orden en que aparecen.
 export function columnasFormularios(filas){
   const cols = [];
-  for (const f of filas || []) for (const a of f.answers || []) if (!cols.includes(a.label)) cols.push(a.label);
+  for (const f of filas || []) for (const a of f.answers || []) { const c = etiquetaCanonica(a.label); if (!cols.includes(c)) cols.push(c); }
   return cols;
 }
+// Páginas (comunidades) presentes en las filas, con su cantidad; y filtro por página.
+export function paginasDeFilas(filas){
+  const m = new Map();
+  for (const f of filas || []) { const x = m.get(f.landing) || { id: f.landing, nombre: nombrePagina(f.landing), n: 0 }; x.n += 1; m.set(f.landing, x); }
+  return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+export const filtrarPagina = (filas, pagina) => (filas || []).filter(f => !pagina || f.landing === pagina);
+// Ordena por página (A→Z) y, dentro de cada una, de la más nueva a la más vieja. Es el orden de «Todas las páginas».
+export const ordenarPorPagina = (filas) => [...(filas || [])].sort((a, b) => nombrePagina(a.landing).localeCompare(nombrePagina(b.landing), 'es') || new Date(b.creado_en) - new Date(a.creado_en));
 export function origenFormulario(f){
   const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).join(' · ');
   return utm || (f.referrer ? 'Referido' : 'Directo');
 }
-export function csvFormularios(filas, conPagina = false){
+export function csvFormularios(filasEntrada, conPagina = false){
+  const filas = conPagina ? ordenarPorPagina(filasEntrada) : filasEntrada;
   const cols = columnasFormularios(filas);
   const lineas = [['Fecha y hora (AR)', 'Fecha y hora (UTC)', ...(conPagina ? ['Página'] : []), 'Formulario', ...cols, 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'Dispositivo', 'País', 'En el CRM'].map(celdaCsv).join(';')];
   for (const f of filas || []) {
-    const porPregunta = new Map((f.answers || []).map(a => [a.label, a.value]));
+    const porPregunta = new Map();
+    for (const a of f.answers || []) { const c = etiquetaCanonica(a.label); if (!porPregunta.get(c)) porPregunta.set(c, a.value); }
     lineas.push([fechaAr(f.creado_en), f.creado_en, ...(conPagina ? [nombrePagina(f.landing)] : []), f.form_name || '', ...cols.map(c => porPregunta.get(c) ?? ''),
       f.utm_source, f.utm_medium, f.utm_campaign, f.utm_content, f.device, f.country, f.crm].map(celdaCsv).join(';'));
   }
@@ -85,7 +105,7 @@ export function renderRechazadosFormularios(filas){
 }
 // ---- Personas: la vista por persona de los formularios (una fila por persona, no por envío) ----
 // Con el modelo de registro por landings, cada alta es un envío de formulario. Acá se agrupan por persona (teléfono, o email, o el envío suelto).
-const PERSONA_NOMBRE = /nombre/i, PERSONA_BARRIO = /barrio/i, PERSONA_TEL = /tel[eé]fono|whats|celu/i, PERSONA_MAIL = /e-?mail|correo|mail/i, PERSONA_NEWS = /news|suscri|bolet[ií]n/i;
+const PERSONA_NOMBRE = /nombre/i, PERSONA_BARRIO = /barrio|localidad/i, PERSONA_CARGO = /^cargo/i, PERSONA_ORG = /organizaci[oó]n|empresa/i, PERSONA_ACEPTO = /^acepto/i, PERSONA_TEL = /tel[eé]fono|whats|celu/i, PERSONA_MAIL = /e-?mail|correo|mail/i, PERSONA_NEWS = /news|suscri|bolet[ií]n/i;
 const respuestaDe = (f, re) => { const a = (f.answers || []).find(x => re.test(x.label || '') && x.value); return a ? String(a.value).trim() : ''; };
 export function personasDeFilas(filas){
   const m = new Map();
@@ -93,9 +113,11 @@ export function personasDeFilas(filas){
     const tel = respuestaDe(f, PERSONA_TEL), mail = respuestaDe(f, PERSONA_MAIL);
     const dig = soloDigitos(tel);
     const key = dig.length >= 8 ? 'tel:' + dig.slice(-10) : mail ? 'mail:' + mail.toLowerCase() : 'envio:' + f.id;
-    const p = m.get(key) || { key, nombre: '', barrio: '', email: '', tel: '', newsletter: false, whatsapp: false, primera: f.creado_en, ultima: f.creado_en, envios: [] };
+    const p = m.get(key) || { key, nombre: '', barrio: '', cargo: '', org: '', email: '', tel: '', newsletter: false, whatsapp: false, primera: f.creado_en, ultima: f.creado_en, envios: [] };
     p.nombre = respuestaDe(f, PERSONA_NOMBRE) || p.nombre;
     p.barrio = respuestaDe(f, PERSONA_BARRIO) || p.barrio;
+    p.cargo = respuestaDe(f, PERSONA_CARGO) || p.cargo;
+    p.org = respuestaDe(f, PERSONA_ORG) || p.org;
     p.email = mail || p.email; p.tel = tel || p.tel;
     if (PERSONA_NEWS.test(f.form_name || '') || (f.answers || []).some(a => PERSONA_NEWS.test(a.label || '') && a.value && !/^(no|false)$/i.test(String(a.value).trim()))) p.newsletter = true;
     if (dig.length >= 8) p.whatsapp = true;
@@ -103,6 +125,8 @@ export function personasDeFilas(filas){
   }
   return [...m.values()].sort((a, b) => new Date(b.ultima) - new Date(a.ultima));
 }
+// Lo que la persona contestó además de sus datos de contacto (cargo, organización, temas, preguntas propias…): así ningún campo del formulario queda sin verse en la ficha.
+export const otrosDatos = (f) => (f.answers || []).filter(a => a.value && !PERSONA_NOMBRE.test(a.label || '') && !PERSONA_TEL.test(a.label || '') && !PERSONA_MAIL.test(a.label || '') && !PERSONA_BARRIO.test(a.label || '') && !PERSONA_ACEPTO.test(a.label || ''));
 export const nombreDePersona = (p) => p.nombre || (p.email ? p.email.split('@')[0] : '') || 'Sin nombre';
 export const inicialesDe = (p) => nombreDePersona(p).split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
 export function ocultarMail(v){ const [l, d] = String(v || '').split('@'); return d ? l.slice(0, 7) + (l.length > 7 ? '…' : '') + '@…' : ''; }
@@ -121,15 +145,16 @@ export function filtrarPersonas(personas, { q = '', barrio = '' } = {}){
   return (personas || []).filter(p => (!barrio || p.barrio === barrio) && (!t || (nombreDePersona(p) + ' ' + p.email).toLowerCase().includes(t)));
 }
 export function csvPersonas(personas){
-  const lineas = [['Nombre', 'Barrio', 'Email', 'Teléfono', 'Entró por', 'Newsletter', 'WhatsApp', 'Primer envío (AR)', 'Última actividad (AR)', 'Envíos'].map(celdaCsv).join(';')];
-  for (const p of personas || []) lineas.push([nombreDePersona(p), p.barrio, p.email, p.tel, 'Web', p.newsletter ? 'Sí' : 'No', p.whatsapp ? 'Sí' : 'No', fechaAr(p.primera), fechaAr(p.ultima), p.envios.length].map(celdaCsv).join(';'));
+  const lineas = [['Nombre', 'Barrio', 'Email', 'Teléfono', 'Entró por', 'Newsletter', 'WhatsApp', 'Primer envío (AR)', 'Última actividad (AR)', 'Envíos', 'Cargo', 'Organización'].map(celdaCsv).join(';')];
+  for (const p of personas || []) lineas.push([nombreDePersona(p), p.barrio, p.email, p.tel, 'Web', p.newsletter ? 'Sí' : 'No', p.whatsapp ? 'Sí' : 'No', fechaAr(p.primera), fechaAr(p.ultima), p.envios.length, p.cargo, p.org].map(celdaCsv).join(';'));
   return lineas.join('\r\n') + '\r\n';
 }
 export function renderFichaPersona(p){
   if (!p) return '<div class="card" style="margin:0"><div class="sub" style="margin:0">Tocá una persona para ver su ficha y su línea de tiempo.</div></div>';
-  const linea = [...p.envios].reverse().map(f => '<div style="margin:0 0 10px"><div class="mono" style="font-size:12px">' + esc(fmtFecha(f.creado_en)) + '</div><div>' + esc(f.form_name || 'Formulario') + '</div></div>').join('');
+  const linea = [...p.envios].reverse().map(f => '<div style="margin:0 0 10px"><div class="mono" style="font-size:12px">' + esc(fmtFecha(f.creado_en)) + '</div><div>' + esc(f.form_name || 'Formulario') + '</div>'
+    + otrosDatos(f).map(a => '<div class="sub" style="margin:0"><span class="na">' + esc(a.label) + ':</span> ' + esc(a.value) + '</div>').join('') + '</div>').join('');
   return '<div class="card" style="margin:0"><h3 style="margin:0">' + esc(nombreDePersona(p)) + '</h3>'
-    + '<div class="sub" style="margin:2px 0 10px">' + esc([p.barrio, ocultarMail(p.email), ocultarTel(p.tel)].filter(Boolean).join(' · ') || 'Sin más datos') + '</div>'
+    + '<div class="sub" style="margin:2px 0 10px">' + esc([p.cargo, p.org, p.barrio, ocultarMail(p.email), ocultarTel(p.tel)].filter(Boolean).join(' · ') || 'Sin más datos') + '</div>'
     + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px"><span class="pill">Entró por: Web</span>' + (p.newsletter ? '<span class="pill pill-ok">Newsletter</span>' : '') + (p.whatsapp ? '<span class="pill pill-ok">Dejó WhatsApp</span>' : '') + '</div>'
     + '<div class="sub" style="margin:0 0 6px"><b>Línea de tiempo</b></div>' + linea + '</div>';
 }
@@ -154,12 +179,16 @@ export function renderPersonas(personas, ui = {}){
     + '<div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Barrio</th><th>Entró por</th><th>Newsletter</th><th>WhatsApp</th><th>Última actividad</th></tr></thead><tbody>' + filas + '</tbody></table></div>'
     + '</div><div style="flex:1 1 260px; min-width:0">' + renderFichaPersona(sel) + '</div></div></div>';
 }
-export function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiPersonas = {}, todas = false){
-  const forms = formulariosDeFilas(filas);
-  const vis = filtrarFormularios(filas, formId);
+export function renderFormularios(filas, formId, f, limite, rechazados = undefined, uiPersonas = {}, todas = false, pagina = ''){
+  const dePagina = todas ? filtrarPagina(filas, pagina) : filas;
+  const forms = formulariosDeFilas(dePagina);
+  const vis = todas && !pagina ? ordenarPorPagina(filtrarFormularios(dePagina, formId)) : filtrarFormularios(dePagina, formId);
+  const paginas = todas ? paginasDeFilas(filas) : [];
+  const chipsPagina = todas && paginas.length > 1
+    ? `<div style="display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; align-items:center"><span class="sub" style="margin:0">Página:</span><button class="btn${!pagina ? ' btn-on' : ''}" type="button" data-form-pagina="">Todas (${filas.length})</button>${paginas.map(x => `<button class="btn${pagina === x.id ? ' btn-on' : ''}" type="button" data-form-pagina="${esc(x.id)}">${esc(x.nombre)} (${x.n})</button>`).join('')}</div>` : '';
   const r = resumenFormularios(vis);
   const chips = forms.length > 1
-    ? `<div style="display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap"><button class="btn${!formId ? ' btn-on' : ''}" type="button" data-form-filtro="">Todos (${filas.length})</button>${forms.map(x => `<button class="btn${formId === x.id ? ' btn-on' : ''}" type="button" data-form-filtro="${esc(x.id)}">${esc(x.nombre)} (${x.n})</button>`).join('')}</div>` : '';
+    ? `<div style="display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap"><button class="btn${!formId ? ' btn-on' : ''}" type="button" data-form-filtro="">Todos (${dePagina.length})</button>${forms.map(x => `<button class="btn${formId === x.id ? ' btn-on' : ''}" type="button" data-form-filtro="${esc(x.id)}">${esc(x.nombre)} (${x.n})</button>`).join('')}</div>` : '';
   const filaHtml = (x) => `<tr>
     <td class="mono" style="white-space:nowrap">${fmtFecha(x.creado_en)}<div class="sub" style="margin:0">${haceCuanto(x.creado_en)}</div></td>
     ${todas ? `<td>${esc(nombrePagina(x.landing))}</td>` : ''}
@@ -181,7 +210,7 @@ export function renderFormularios(filas, formId, f, limite, rechazados = undefin
       <button class="btn${todas ? ' btn-on' : ''}" type="button" data-form-alcance="todas">Todas las páginas</button>
       <span class="sub" style="margin:0">${todas ? 'Se ven las respuestas de todas las páginas, sean o no de un cliente del CRM.' : 'Se ven las respuestas de las páginas asignadas al cliente elegido arriba.'}</span>
     </div>
-    ${chips}
+    ${chipsPagina}${chips}
     <div style="display:flex; gap:14px; align-items:center; margin:0 0 12px; flex-wrap:wrap">
       <button class="btn btn-azul" id="formRefresh" type="button">Actualizar</button>
       <button class="btn" id="formExport" type="button">Descargar CSV${f.desde || f.hasta ? ' (según el período)' : ''}</button>
@@ -195,7 +224,7 @@ export function renderFormularios(filas, formId, f, limite, rechazados = undefin
 
 let PERSONAS_ACTUALES = [];
 export function wirePersonas(filas){
-  PERSONAS_ACTUALES = personasDeFilas(filtrarFormularios(filas || [], state.formFiltro || ''));
+  PERSONAS_ACTUALES = personasDeFilas(filtrarFormularios(state.formTodas ? filtrarPagina(filas || [], state.formPagina || '') : (filas || []), state.formFiltro || ''));
   const box = document.getElementById('personasBox');
   if (!box) return;
   const dibujar = () => { box.innerHTML = renderPersonas(PERSONAS_ACTUALES, state.personas || {}); conectar(); };
@@ -220,8 +249,9 @@ export function wirePersonas(filas){
 export function wireFormularios(recargar, filtroDatos){
   const estado = (t) => { const el = document.getElementById('formExportEstado'); if (el) el.textContent = t; };
   document.querySelectorAll('[data-form-filtro]').forEach(b => { b.onclick = () => { state.formFiltro = b.dataset.formFiltro || ''; recargar(); }; });
+  document.querySelectorAll('[data-form-pagina]').forEach(b => { b.onclick = () => { state.formPagina = b.dataset.formPagina || ''; state.formFiltro = ''; recargar(); }; });
   document.getElementById('formRefresh').onclick = () => recargar();
-  document.querySelectorAll('[data-form-alcance]').forEach(b => { b.onclick = () => { state.formTodas = b.dataset.formAlcance === 'todas'; state.formFiltro = ''; recargar(); }; });
+  document.querySelectorAll('[data-form-alcance]').forEach(b => { b.onclick = () => { state.formTodas = b.dataset.formAlcance === 'todas'; state.formFiltro = ''; state.formPagina = ''; recargar(); }; });
   document.querySelectorAll('[data-form-borrar]').forEach(b => { b.onclick = async () => {
     if (!confirm('¿Borrar esta respuesta? Se elimina de la base y NO se puede deshacer. Si la persona ya quedó en la ficha del CRM, la ficha no se borra.')) return;
     b.disabled = true; estado('Borrando…');
@@ -237,7 +267,7 @@ export function wireFormularios(recargar, filtroDatos){
     btn.disabled = true; estado('Exportando…');
     try {
       const r = await loadRespuestasFormularios(filtroDatos(), 20000);
-      const filas = filtrarFormularios(r.filas || [], state.formFiltro || '');
+      const filas = filtrarFormularios(state.formTodas ? filtrarPagina(r.filas || [], state.formPagina || '') : (r.filas || []), state.formFiltro || '');
       const cliente = state.clientes.find(c => c.id === state.clienteId);
       const nombre = `respuestas_formularios_${state.formTodas ? 'todas-las-paginas' : (cliente ? cliente.slug : 'cliente')}_${fechaAr(new Date()).slice(0, 10)}.csv`;
       const url = URL.createObjectURL(new Blob(['﻿' + csvFormularios(filas, !!state.formTodas)], { type:'text/csv;charset=utf-8' }));

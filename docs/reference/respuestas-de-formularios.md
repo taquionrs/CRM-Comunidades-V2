@@ -81,3 +81,19 @@ Arriba de las respuestas hay un selector **«Solo este cliente / Todas las pági
 | `borrar_respuesta_formulario(id)` | Borra UNA respuesta de `landings.form_submissions`; devuelve 0 o 1 | Solo Marketing o clave de servicio |
 
 Sin el esquema `landings` (otro ambiente), ambas devuelven vacío / 0. La vista Personas se arma con las filas que se estén viendo.
+
+## Cómo se ordena y se mapea cada campo (15/12/2026)
+**Nada se pierde:** la landing guarda **todas** las respuestas de un envío como una lista `{ id, label, value }` en `landings.form_submissions.answers`, y el CRM las muestra todas tal cual (tabla y CSV). Lo que cambia entre formularios es solo el **nombre de la pregunta**.
+
+| Dato | Cómo se reconoce | Dónde se ve |
+|---|---|---|
+| Nombre | La pregunta es «Nombre» o «Nombre y apellido» | Columna **Nombre** del CSV, Personas |
+| Email | «Mail», «Email», «E-mail» o «Correo» | Columna **Email** del CSV, Personas (agrupa por mail si no hay teléfono) |
+| Teléfono | «Teléfono», «Teléfono (WhatsApp)», «WhatsApp» o «Celular» | Columna **Teléfono** del CSV, Personas (agrupa por teléfono y marca «Dejó WhatsApp») |
+| Barrio | «Barrio» o «Localidad» | Personas (columna y filtro) |
+| Cargo y Organización | «Cargo» y «Organización» (o «Empresa») | Ficha de la persona y CSV de personas |
+| Todo lo demás (temas, lugar de la IA, «no sé», LinkedIn, fogatas…) | Por el texto de la pregunta | Tabla de respuestas, CSV (una columna por pregunta) y ficha de la persona, debajo de cada envío |
+
+**Por página:** en «Todas las páginas», los botones **Página** filtran por comunidad y, sin filtro, la tabla y el CSV salen ordenados por página (A→Z) y, dentro de cada una, de lo más nuevo a lo más viejo. «Solo este cliente» sigue mostrando las de la página asignada al cliente elegido.
+
+**Para que un dato nuevo se reconozca:** nombrar la pregunta con alguna de esas palabras en el editor de Brújula. Una pregunta con otro texto igual se guarda y se ve; solo que no entra en las columnas de contacto.

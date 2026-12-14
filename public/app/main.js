@@ -1711,7 +1711,7 @@ async function renderAll(opts = {}){
       if (r.falta) {
         content.innerHTML = '<div class="card"><h3>Falta aplicar la migración db/052</h3><div class="sub">La base todavía no tiene la función respuestas_formularios. Ver db/052_respuestas_de_formularios_de_landing.sql.</div></div>';
       } else {
-        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS, rechazados, state.personas || {}, !!state.formTodas);
+        content.innerHTML = renderFormularios(r.filas, state.formFiltro || '', fd, LIMITE_FORMULARIOS, rechazados, state.personas || {}, !!state.formTodas, state.formPagina || '');
         wireFiltrosDatos(() => renderAll());
         wireFormularios(() => renderAll(), filtroDatos);
         wirePersonas(r.filas);
