@@ -143,6 +143,14 @@ test("personas: orden por última actividad, resumen y filtros", () => {
   assert.equal(api.filtrarPersonas(p, {}).length, 3);
 });
 
+test("personas: el teléfono completo se ve en la tabla y se puede buscar", () => {
+  const per = api.personasDeFilas([R("t1", "f", "Alta", "2026-12-02T10:00:00Z", [{ label: "Nombre", value: "Ana" }, { label: "Teléfono", value: "+54 9 11 5555 9054" }])]);
+  assert.ok(api.renderPersonas(per, {}).includes("<th>Teléfono</th>"));
+  assert.ok(api.renderPersonas(per, {}).includes("+54 9 11 5555 9054"));
+  assert.equal(api.filtrarPersonas(per, { q: "5555 9054" }).length, 1);
+  assert.equal(api.filtrarPersonas(per, { q: "9999" }).length, 0);
+});
+
 test("personas: datos ocultos en la ficha, nombre de reemplazo y CSV seguro", () => {
   assert.equal(api.ocultarMail("julian.romero@mail.com"), "julian.…@…");
   assert.equal(api.ocultarTel("+54 9 11 5555 9054"), "+5491••••9054");
