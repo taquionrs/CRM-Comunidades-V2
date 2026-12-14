@@ -364,6 +364,22 @@ html.tema-claro .tabla-metricas .pct{background:rgba(0,38,255,.10); border-color
 @media (max-width:380px){
   .kpi-grid{grid-template-columns:minmax(0,1fr)}
 }
+/* CELULAR: Contactos como agenda (tarjetas con círculo y nombre); en pantalla grande se sigue viendo la tabla. */
+.cont-agenda{display:none}
+@media (max-width:768px){
+  .cont-tabla{display:none}
+  .cont-agenda{display:block; border:1px solid var(--border); border-radius:var(--r-card); overflow:hidden; background:var(--panel)}
+  .ag-fila{display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; background:transparent; border:0; border-bottom:1px solid var(--border); text-align:left; font:inherit; color:var(--text-body); cursor:pointer; min-height:60px}
+  .ag-fila:last-child{border-bottom:0}
+  .ag-fila:active{background:var(--accent-dim)}
+  .ag-avatar{flex:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:16px}
+  .ag-datos{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
+  .ag-datos b{font-size:14px; color:var(--text-strong); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ag-tel{font-size:12.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ag-donde{font-size:11.5px; color:var(--text-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ag-flecha{flex:none; color:var(--text-faint); font-size:20px}
+  .ag-vacio{padding:20px; text-align:center; color:var(--text-faint); font-size:13px}
+}
 /* CELULAR (barra inferior): Personas, Activación y Reportes + «Más», que avisa que el resto se ve desde una computadora. Solo hasta 768 px. */
 .barra-movil, .aviso-ios{display:none}
 @media (max-width:768px){

@@ -62,7 +62,7 @@ test("el tema oscuro sigue igual: los valores de siempre en :root", () => {
 });
 test("no quedan textos fijos en blanco sobre fondos de la página (usan el color de texto del tema)", () => {
   const css = html.slice(0, html.indexOf("</style>"));
-  const sueltos = css.split("\n").filter((l) => /(^|[;{ ])color:#fff/.test(l) && !/badge|sw-pista|tipFlotante|novedades-badge/.test(l));
+  const sueltos = css.split("\n").filter((l) => /(^|[;{ ])color:#fff/.test(l) && !/badge|sw-pista|tipFlotante|novedades-badge|ag-avatar/.test(l));
   assert.deepEqual(sueltos, []);
 });
 
