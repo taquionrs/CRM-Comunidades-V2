@@ -3,7 +3,7 @@
 import { state } from '../nucleo/estado.js';
 import { esc } from '../util/formato.js';
 
-import { MAX_DIAS, PERIODOS, rangoUltimos, normalizarPeriodo, periodoId, etiquetaPeriodo, leerVistas, guardarVistas, nuevaVista, filtrosDeVista, favorita, alternarFavorita, quitarVista } from './vistas-filtros.js';
+import { MAX_DIAS, MAX_DIAS_DATOS, PERIODOS, PERIODOS_DATOS, rangoUltimos, normalizarPeriodo, periodoId, etiquetaPeriodo, leerVistas, guardarVistas, nuevaVista, filtrosDeVista, favorita, alternarFavorita, quitarVista } from './vistas-filtros.js';
 
 // Siempre en hora de Buenos Aires (la misma zona con que el CRM fecha las entradas). El período es de 30 días como máximo y arranca en los últimos 30.
 const ZONA_AR = 'America/Argentina/Buenos_Aires';
@@ -26,7 +26,7 @@ export function declaracionPeriodo(desde, hasta, aviso, extra = ''){
   const hoy = hoyAR();
   return `<div class="filtros-declara" role="status"><b>Mostrando:</b> ${esc(etiquetaPeriodo(desde, hasta, hoy))}${extra ? ' · ' + extra : ''}${aviso ? ` <span style="color:var(--warn)">· ${esc(aviso)}</span>` : ''}</div>`;
 }
-const opcionesPeriodo = (idp) => PERIODOS.map(n => `<option value="${n}" ${idp === String(n) ? 'selected' : ''}>Últimos ${n} días</option>`).join('') + `<option value="personalizado" ${idp === 'personalizado' ? 'selected' : ''}>Personalizado</option>`;
+const opcionesPeriodo = (idp, lista = PERIODOS) => lista.map(n => `<option value="${n}" ${idp === String(n) ? 'selected' : ''}>Últimos ${n} días</option>`).join('') + `<option value="personalizado" ${idp === 'personalizado' ? 'selected' : ''}>Personalizado</option>`;
 // Los ids de los controles: Control_Comunidades y Overview usan unos; las tablas de Datos, otros (los de siempre, fd*).
 export const IDS_CONTROL = { com: 'selFiltroComunidad', desde: 'inpFechaDesde', hasta: 'inpFechaHasta', per: 'selPeriodo', guardar: 'btnVistaGuardar', treinta: 'btnPeriodo30' };
 export const IDS_DATOS = { com: 'fdCom', desde: 'fdDesde', hasta: 'fdHasta', per: 'fdPeriodo', guardar: 'fdVistaGuardar', treinta: 'fdTreinta' };
@@ -44,7 +44,7 @@ export function renderPanelFiltros({ comunidades, comunidad, canal, conCanal, de
       <div class="panel-vistas"><span class="panel-rotulo">Mis vistas</span>${lista}</div>
       ${comunidades ? `<label>Comunidad<select id="${ids.com}">${opc}</select></label>` : ''}
       ${conCanal ? `<label>Canal<select id="selCanal" aria-label="Canal"><option value="todos" ${canal === 'todos' ? 'selected' : ''}>Todos</option><option value="instagram" ${canal === 'instagram' ? 'selected' : ''}>Instagram</option><option value="whatsapp" ${canal === 'whatsapp' ? 'selected' : ''}>WhatsApp</option></select></label>` : ''}
-      <label>Período<select id="${ids.per}" class="campo-clave" aria-label="Período">${opcionesPeriodo(idp)}</select></label>
+      <label>Período<select id="${ids.per}" class="campo-clave" aria-label="Período">${opcionesPeriodo(idp, ids === IDS_DATOS ? PERIODOS_DATOS : PERIODOS)}</select></label>
       <label>Desde<input type="date" id="${ids.desde}" value="${esc(desde)}"></label>
       <label>Hasta<input type="date" id="${ids.hasta}" value="${esc(hasta)}"></label>
       <button class="btn" id="${ids.guardar}" type="button">☆ Guardar como vista</button>
@@ -54,7 +54,8 @@ export function renderPanelFiltros({ comunidades, comunidad, canal, conCanal, de
 // Cableado genérico del panel. leer() devuelve { comunidad, canal, desde, hasta }; escribir(parcial) guarda lo que cambió (y `aviso`).
 export function wirePanelFiltros({ ids, area, leer, escribir, recargar, cliente }){
   const el = (id) => document.getElementById(id);
-  const fechas = (desde, hasta) => { const p = normalizarPeriodo(desde, hasta, hoyAR()); escribir({ desde: p.desde, hasta: p.hasta, aviso: p.aviso || '' }); recargar(); };
+  const maxDe = area === 'datos' ? MAX_DIAS_DATOS : MAX_DIAS;
+  const fechas = (desde, hasta) => { const p = normalizarPeriodo(desde, hasta, hoyAR(), maxDe); escribir({ desde: p.desde, hasta: p.hasta, aviso: p.aviso || '' }); recargar(); };
   if (el(ids.com)) el(ids.com).onchange = (e) => { escribir({ comunidad: e.target.value || null }); recargar(); };
   if (el(ids.desde)) el(ids.desde).onchange = (e) => fechas(e.target.value || null, leer().hasta);
   if (el(ids.hasta)) el(ids.hasta).onchange = (e) => fechas(leer().desde, e.target.value || null);
@@ -75,7 +76,7 @@ export function wirePanelFiltros({ ids, area, leer, escribir, recargar, cliente 
   };
   document.querySelectorAll('[data-vista-aplicar]').forEach(b => { b.onclick = () => {
     const v = vistas().find(x => x.id === b.dataset.vistaAplicar); if (!v) return;
-    const f = filtrosDeVista(v, hoyAR());
+    const f = filtrosDeVista(v, hoyAR(), maxDe);
     escribir({ comunidad: f.comunidad, canal: f.canal, desde: f.desde, hasta: f.hasta, aviso: '' }); recargar();
   }; });
   document.querySelectorAll('[data-vista-fav]').forEach(b => { b.onclick = () => { guardarTodas(alternarFavorita(vistas(), b.dataset.vistaFav)); recargar(); }; });

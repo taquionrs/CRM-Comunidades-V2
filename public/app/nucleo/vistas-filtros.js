@@ -2,6 +2,9 @@
 // Las vistas se guardan en este navegador (localStorage), por cliente: comunidad, canal y período. Una sola puede ser la favorita: es la que se abre sola al entrar.
 export const MAX_DIAS = 30;
 export const PERIODOS = [7, 14, 30];
+// Las tablas de Datos (Personas, Respuestas, Base_Limpia, Data_Deduplicada, Data_Cruda) también ofrecen 60 y 90 días.
+export const MAX_DIAS_DATOS = 90;
+export const PERIODOS_DATOS = [7, 14, 30, 60, 90];
 
 export function sumarDias(fecha, n){
   const [a, m, d] = fecha.split('-').map(Number);
@@ -15,22 +18,22 @@ export const rangoUltimos = (hoy, n) => ({ desde: sumarDias(hoy, -(n - 1)), hast
 const dm = (f) => f.slice(8, 10) + '/' + f.slice(5, 7);
 
 // Siempre devuelve un período válido: sin fechas = últimos 30 días; más de 30 días = se acorta el «Desde» y se avisa.
-export function normalizarPeriodo(desde, hasta, hoy){
+export function normalizarPeriodo(desde, hasta, hoy, max = MAX_DIAS){
   let d = desde || null, h = hasta || null;
   if (!d && !h) return { ...rangoUltimos(hoy, MAX_DIAS), aviso: '', porDefecto: true };
   if (!h) h = d > hoy ? d : hoy;
-  if (!d) d = sumarDias(h, -(MAX_DIAS - 1));
+  if (!d) d = sumarDias(h, -(max - 1));
   if (d > h) [d, h] = [h, d];
   let aviso = '';
-  if (diasEntre(d, h) > MAX_DIAS) {
-    d = sumarDias(h, -(MAX_DIAS - 1));
-    aviso = `El período máximo es de ${MAX_DIAS} días: se ajustó el «Desde» al ${dm(d)}/${d.slice(0, 4)}.`;
+  if (diasEntre(d, h) > max) {
+    d = sumarDias(h, -(max - 1));
+    aviso = `El período máximo es de ${max} días: se ajustó el «Desde» al ${dm(d)}/${d.slice(0, 4)}.`;
   }
   return { desde: d, hasta: h, aviso, porDefecto: false };
 }
 // '7' | '14' | '30' si el período termina hoy y dura eso; si no, 'personalizado'.
 export function periodoId(desde, hasta, hoy){
-  const n = PERIODOS.find(p => { const r = rangoUltimos(hoy, p); return desde === r.desde && hasta === r.hasta; });
+  const n = PERIODOS_DATOS.find(p => { const r = rangoUltimos(hoy, p); return desde === r.desde && hasta === r.hasta; });
   return n ? String(n) : 'personalizado';
 }
 export function etiquetaPeriodo(desde, hasta, hoy){
@@ -47,7 +50,7 @@ export function leerVistas(cliente, almacen = almacenPorDefecto(), area = ''){
   try {
     const v = JSON.parse((almacen && almacen.getItem(clave(cliente, area))) || '[]');
     return (Array.isArray(v) ? v : []).filter(x => x && typeof x.id === 'string' && typeof x.nombre === 'string' && x.periodo
-      && (PERIODOS.includes(x.periodo) || (FECHA.test(x.periodo.desde || '') && FECHA.test(x.periodo.hasta || '')))).slice(0, 12);
+      && (PERIODOS_DATOS.includes(x.periodo) || (FECHA.test(x.periodo.desde || '') && FECHA.test(x.periodo.hasta || '')))).slice(0, 12);
   } catch { return []; }
 }
 export function guardarVistas(cliente, vistas, almacen = almacenPorDefecto(), area = ''){
@@ -60,8 +63,8 @@ export function nuevaVista(nombre, f, hoy, id){
   return { id: id || 'v' + Date.now().toString(36), nombre: n, comunidad: f.comunidad || null, canal: f.canal || 'todos',
     periodo: pid === 'personalizado' ? { desde: f.desde, hasta: f.hasta } : Number(pid), favorita: false };
 }
-export function filtrosDeVista(v, hoy){
-  const r = typeof v.periodo === 'number' ? rangoUltimos(hoy, v.periodo) : normalizarPeriodo(v.periodo.desde, v.periodo.hasta, hoy);
+export function filtrosDeVista(v, hoy, max = MAX_DIAS){
+  const r = typeof v.periodo === 'number' ? rangoUltimos(hoy, v.periodo) : normalizarPeriodo(v.periodo.desde, v.periodo.hasta, hoy, max);
   return { comunidad: v.comunidad || null, canal: v.canal || 'todos', desde: r.desde, hasta: r.hasta };
 }
 export const favorita = (vistas) => (vistas || []).find(v => v.favorita) || null;

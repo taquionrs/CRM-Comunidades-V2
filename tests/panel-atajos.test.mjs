@@ -75,14 +75,15 @@ test("leerVistas descarta lo roto y no se cae sin almacén", () => {
 // ---- Tablas de Datos: mismo período de 30 días, mismo panel ----
 import { state } from "../public/app/nucleo/estado.js";
 import { filtroDatos, renderFiltrosDatos } from "../public/app/nucleo/filtros-datos.js";
-test("el filtro de las tablas de Datos arranca en 30 días y no pasa de 30", () => {
+test("el filtro de las tablas de Datos arranca en 30 días y no pasa de 90", () => {
   state.datosFiltro = null; state.clienteId = "sin-vistas-en-este-test";
   const f = filtroDatos();
   assert.equal(V.diasEntre(f.desde, f.hasta), 30);
   assert.equal(f.hasta, hoyAR());
   f.desde = "2020-01-01";
-  assert.equal(V.diasEntre(filtroDatos().desde, filtroDatos().hasta), 30);
-  assert.match(filtroDatos().aviso, /máximo es de 30 días/);
+  assert.equal(V.diasEntre(filtroDatos().desde, filtroDatos().hasta), 90);
+  assert.match(filtroDatos().aviso, /máximo es de 90 días/);
+  assert.match(renderFiltrosDatos(filtroDatos(), null), /<option value="90"[^>]*>Últimos 90 días<\/option>/);
 });
 test("el panel de Datos lleva los ids de siempre (fd*), la línea «Mostrando» y no tiene «Todo el histórico»", () => {
   state.datosFiltro = null; state.clienteId = "sin-vistas-en-este-test";
@@ -106,4 +107,14 @@ test("Overview usa el panel de filtros (sin canal), con la línea «Mostrando» 
   assert.doesNotMatch(h, /Global<\/option>/);
   assert.match(h, /Mostrando:<\/b> Últimos 30 días \(\d\d\/\d\d al \d\d\/\d\d\) · Cortado/);
   assert.doesNotMatch(h, /Todo el histórico/);
+});
+
+test("Datos: los períodos de 60 y 90 días valen en Datos y el resto sigue en 30", () => {
+  const hoy = "2026-12-13";
+  assert.deepEqual(V.PERIODOS_DATOS, [7, 14, 30, 60, 90]);
+  assert.equal(V.periodoId(V.rangoUltimos(hoy, 90).desde, hoy, hoy), "90");
+  assert.equal(V.periodoId(V.rangoUltimos(hoy, 60).desde, hoy, hoy), "60");
+  assert.equal(V.normalizarPeriodo(V.rangoUltimos(hoy, 90).desde, hoy, hoy, V.MAX_DIAS_DATOS).aviso, "");
+  assert.ok(V.normalizarPeriodo("2026-01-01", hoy, hoy, V.MAX_DIAS_DATOS).aviso.includes("90 días"));
+  assert.ok(V.normalizarPeriodo(V.rangoUltimos(hoy, 90).desde, hoy, hoy).aviso.includes("30 días"));
 });
