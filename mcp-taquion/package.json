@@ -1,0 +1,15 @@
+{
+  "name": "taquion-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Servidor MCP de Taquion: Brújula, CRM de comunidades y Pulso desde el chat de Claude (fase 1: solo lectura).",
+  "bin": { "taquion-mcp": "dist/index.js" },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
+    "start": "node dist/index.js"
+  },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.12.0", "zod": "^3.25.0" },
+  "devDependencies": { "@types/node": "^20.14.0", "typescript": "^5.5.4" }
+}
