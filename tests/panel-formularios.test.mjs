@@ -190,3 +190,74 @@ test("todas las páginas: el CSV agrega la columna Página solo cuando se pide",
   assert.match(api.csvFormularios(filas).split(String.fromCharCode(13, 10))[0], /^"Fecha y hora \(AR\)";"Fecha y hora \(UTC\)";"Formulario"/);
   assert.match(api.csvFormularios(filas, true).split(String.fromCharCode(13, 10))[1], /;"El Enjambre";/);
 });
+
+// ---- Formularios reales de cada comunidad (publicados el 14/12/2026): ningún campo se pierde y cada página se ve por separado ----
+const C = (label, value) => ({ label, value });
+const ENJ = R("e1", "fhnhp9j", "Sumate al Enjambre", "2026-12-14T15:00:00Z", [C("Nombre", "Ana Pérez"), C("Email", ""), C("WhatsApp", "11 2345 6789"), C("Cargo", "Directora"), C("Organización", "ACME"), C("¿Sobre qué querés conversar?", "Investigación | Estado y reglas"), C("¿Qué lugar ocupa la IA en tu trabajo?", "La uso yo"), C("¿Qué es lo que todavía no entendés de la IA en tu trabajo?", "Casi todo"), C("Tu LinkedIn (opcional)", "linkedin.com/in/ana"), C("Acepto la política de privacidad", "Sí")], { landing: "el-enjambre" });
+const COM = R("c1", "f_alta", "Conectemos", "2026-12-14T16:00:00Z", [C("Nombre y apellido", "Luis Gómez"), C("Teléfono (WhatsApp)", "11 5555 0000"), C("Mail", "luis@mail.com"), C("Localidad", "Tigre"), C("Acepto que me contacten y que usen mis datos para responderme.", "Sí")], { landing: "la-comunidad" });
+const ESC = R("s1", "f_nominar", "¿A dónde nos escapamos ahora?", "2026-12-14T17:00:00Z", [C("Nombre", "Marta"), C("Email", "marta@mail.com"), C("Destino o historia", "Mendoza")], { landing: "la-escapada" });
+const COR = R("j1", "f_alta", "Sumate a la comunidad", "2026-12-14T18:00:00Z", [C("Nombre", "Pedro"), C("Teléfono", "11 6666 1111"), C("Email", "p@mail.com"), C("Barrio", "Boedo")], { landing: "cortado-en-jarrito", crm: "copiada" });
+const TODAS = [ENJ, COM, ESC, COR];
+
+test("columnas: el mismo dato con distinto nombre (Mail/Email, Teléfono/WhatsApp, Nombre y apellido) cae en una sola columna", () => {
+  assert.equal(api.etiquetaCanonica("Mail"), "Email");
+  assert.equal(api.etiquetaCanonica("E-mail"), "Email");
+  assert.equal(api.etiquetaCanonica("Teléfono (WhatsApp)"), "Teléfono");
+  assert.equal(api.etiquetaCanonica("WhatsApp"), "Teléfono");
+  assert.equal(api.etiquetaCanonica("Nombre y apellido"), "Nombre");
+  assert.equal(api.etiquetaCanonica("Cargo"), "Cargo");
+  assert.equal(api.etiquetaCanonica("¿De qué fogata venís?"), "¿De qué fogata venís?");
+  const cols = api.columnasFormularios(TODAS);
+  assert.equal(cols.filter((c) => c === "Email").length, 1);
+  assert.equal(cols.filter((c) => c === "Teléfono").length, 1);
+  assert.equal(cols.filter((c) => c === "Nombre").length, 1);
+});
+
+test("el CSV de todas las páginas ordena por página y no pierde ninguna respuesta del Enjambre", () => {
+  const csv = api.csvFormularios(TODAS, true);
+  const lineas = csv.trim().split("\r\n");
+  assert.equal(lineas.length, 5);
+  const paginas = lineas.slice(1).map((l) => l.split(";")[2]);
+  assert.deepEqual(paginas, ['"Cortado en Jarrito"', '"El Enjambre"', '"La Comunidad"', '"La Escapada"']);
+  const enj = lineas.find((l) => l.includes('"El Enjambre"'));
+  for (const v of ["Ana Pérez", "11 2345 6789", "Directora", "ACME", "Investigación | Estado y reglas", "La uso yo", "Casi todo", "linkedin.com/in/ana"]) assert.ok(enj.includes(v), v);
+  const com = lineas.find((l) => l.includes('"La Comunidad"'));
+  assert.ok(com.includes("luis@mail.com") && com.includes("11 5555 0000") && com.includes("Tigre"));
+});
+
+test("todas las páginas: se puede filtrar por página y la tabla ordena por página", () => {
+  assert.deepEqual(api.paginasDeFilas(TODAS).map((p) => [p.nombre, p.n]), [["Cortado en Jarrito", 1], ["El Enjambre", 1], ["La Comunidad", 1], ["La Escapada", 1]]);
+  assert.equal(api.filtrarPagina(TODAS, "el-enjambre").length, 1);
+  assert.equal(api.filtrarPagina(TODAS, "").length, 4);
+  const f = { desde: "", hasta: "" };
+  const h = api.renderFormularios(TODAS, "", f, 1000, undefined, {}, true, "");
+  assert.match(h, /data-form-pagina="el-enjambre"/);
+  assert.ok(h.indexOf("Cortado en Jarrito") < h.indexOf("El Enjambre"));
+  const solo = api.renderFormularios(TODAS, "", f, 1000, undefined, {}, true, "el-enjambre");
+  assert.match(solo, /Directora/);
+  assert.doesNotMatch(solo, /Luis Gómez/);
+  assert.doesNotMatch(api.renderFormularios(TODAS, "", f, 1000, undefined, {}, false), /data-form-pagina/);
+});
+
+test("personas: el Enjambre entra por WhatsApp aunque no deje mail; cargo y organización se ven en la persona; Localidad cuenta como barrio", () => {
+  const p = api.personasDeFilas([ENJ, COM]);
+  const ana = p.find((x) => x.nombre === "Ana Pérez");
+  assert.equal(ana.whatsapp, true);
+  assert.equal(ana.cargo, "Directora");
+  assert.equal(ana.org, "ACME");
+  assert.equal(p.find((x) => x.nombre === "Luis Gómez").barrio, "Tigre");
+  assert.equal(p.find((x) => x.nombre === "Luis Gómez").email, "luis@mail.com");
+  const ficha = api.renderFichaPersona(ana);
+  for (const v of ["Directora", "ACME", "Investigación | Estado y reglas", "La uso yo", "Casi todo", "linkedin.com/in/ana"]) assert.ok(ficha.includes(v), v);
+  assert.ok(!ficha.includes("Acepto la política"), "la aceptación no se repite en la ficha");
+  assert.match(api.csvPersonas(p).split("\r\n")[0], /;"Cargo";"Organización"$/);
+});
+
+test("personas: sin WhatsApp pero con mail, la persona se agrupa por mail", () => {
+  const sin = R("e2", "fhnhp9j", "Sumate al Enjambre", "2026-12-14T15:30:00Z", [C("Nombre", "Eva"), C("Email", "eva@mail.com"), C("WhatsApp", "")], { landing: "el-enjambre" });
+  const otra = R("e3", "fhnhp9j", "Sumate al Enjambre", "2026-12-14T15:40:00Z", [C("Nombre", "Eva R."), C("Email", "EVA@mail.com")], { landing: "el-enjambre" });
+  const p = api.personasDeFilas([sin, otra]);
+  assert.equal(p.length, 1);
+  assert.equal(p[0].whatsapp, false);
+  assert.equal(p[0].envios.length, 2);
+});
