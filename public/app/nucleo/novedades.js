@@ -8,6 +8,7 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id:'2026-12-15-celular-barra-inferior', fecha:'2026-12-15', tipo:'nuevo', area:'general', marketing:true, titulo:'En el celular: barra inferior con Personas, Activación y Reportes', detalle:'En el teléfono el CRM muestra abajo tres accesos (Personas, Activación y Reportes) y un botón «Más» que avisa que el resto se usa desde una computadora de Taquion.' },
   { id: '2026-12-14-logo-de-cada-cliente', fecha: '2026-12-14', tipo: 'mejora', area: 'general', marketing: false,
     titulo: 'La barra lateral muestra el logo del cliente elegido',
     detalle: 'En lugar del nombre en texto, el recuadro de arriba a la izquierda muestra el logo del cliente (Cortado en Jarrito, El Enjambre, La Escapada y La Comunidad). Los clientes que todavía no tienen logo cargado siguen mostrando su nombre.' },
