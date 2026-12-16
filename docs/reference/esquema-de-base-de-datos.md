@@ -258,6 +258,11 @@ Métricas de Meta (Windsor) por día y anuncio. El detalle por anuncio de meta_a
 | `clics_enlace` | integer |  |
 | `conversaciones_meta` | integer | no nulo · por defecto 0 |
 | `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
+| `alcance` | integer | 077 · NULL = no llegó · no es aditivo entre días |
+| `reproducciones_3s` | integer | 077 · NULL = no llegó · Hook rate = esto ÷ impresiones |
+| `thruplays` | integer | 077 · NULL = no llegó · Hold rate = esto ÷ reproducciones_3s |
+| `visitas_perfil` | integer | 077 · NULL = no llegó |
+| `seguidores_ig` | integer | 077 · NULL = no llegó · Meta lo informa desde 2025-07-07 |
 
 ### `meta_ads_metrica` (001)
 Poblada por la función windsor-sync (Sección 4.A del documento) — spend/impresiones/conversaciones de Meta Ads por adset, mapeado a comunidad.adset_name. Sin WINDSOR_API_KEY configurada, esta tabla se mantiene vacía a propósito.
