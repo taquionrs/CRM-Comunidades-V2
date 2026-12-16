@@ -23,6 +23,13 @@ test("Marketing ve todas las pestañas; Usuarios solo si es administrador", () =
   assert.deepEqual(claves({ rol: "general", admin: true }), ["overview", "control", "atribucion", "usuarios"]);
 });
 
+test("login: cada motivo por el que la función de ingreso puede decir que no tiene su mensaje, también los de Taquion Gluon (db/077)", () => {
+  // Los códigos salen de decidirIngreso (supabase/functions/_shared/equipo.mjs) y vuelven al panel como #sso_error=<código>.
+  for (const codigo of ["dominio", "sin_alta", "sin_acceso", "sin_verificar"]) assert.match(html, new RegExp(`\\n  ${codigo}: \\(`), codigo);
+  assert.ok(html.includes("sin_verificar: () => 'No pudimos verificar tu acceso. Probá en unos minutos.',"));
+  assert.match(html, /sin_acceso: \(email\) => `La cuenta \$\{email \|\| ''\} no tiene acceso al CRM\. Los accesos se administran desde Taquion Gluon/);
+});
+
 test("sin acceso cargado no se ofrece nada de Marketing ni de administración", () => {
   const a = api(null);
   assert.equal(a.esMarketing(), false);

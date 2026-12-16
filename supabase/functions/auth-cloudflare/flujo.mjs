@@ -7,11 +7,17 @@
 // crm_comunidades_v2.usuario_crm (db/030), se le crea la sesión de Supabase y se vuelve al panel con los tokens en el
 // fragmento de la URL (#access_token=…), que supabase-js lee solo. Qué ve cada uno lo decide la base (db/031).
 //
+// Con el secreto EQUIPO_DATABASE_URL cargado, antes de crear la sesión se le pregunta a la base central «equipo» (Taquion Gluon)
+// si esa cuenta entra y con qué nivel: la tabla de decisión está en _shared/equipo.mjs (decidirIngreso). Sin ese secreto no llega
+// ningún `central` y todo sigue como arriba.
+//
 //   GET …/auth-cloudflare/login     → redirige al login de Cloudflare
 //   GET …/auth-cloudflare/callback  → vuelta de Cloudflare: valida y crea la sesión
 //   GET …/auth-cloudflare/logout    → cierra también la sesión de Cloudflare (el panel antes cierra la de Supabase)
 //
 // Supabase no deja mostrar páginas HTML desde *.supabase.co: los errores vuelven al panel como #sso_error=<código>.
+
+import { crearLocal, describirError, resolverIngreso } from "../_shared/equipo.mjs";
 
 const LOGIN_COOKIE = "crm_sso_login";
 const LOGIN_TTL_S = 10 * 60;
@@ -117,8 +123,14 @@ const cookie = (valor, maxAge) =>
 // ---------------------------------------------------------------------------
 // OIDC: descubrimiento, código → tokens y validación del ID token
 // ---------------------------------------------------------------------------
-export function crearSso({ env, fetchFn = fetch, ahora = () => Date.now() }) {
+/**
+ * @param {object} o
+ * @param {object|null} [o.central]   La conexión a la base central (crearCentral, _shared/equipo-central.mjs). null = sin
+ *                                    EQUIPO_DATABASE_URL: decide usuario_crm, como siempre.
+ */
+export function crearSso({ env, fetchFn = fetch, ahora = () => Date.now(), central = null }) {
   const { config: c, falta } = leerConfig(env);
+  const local = central ? crearLocal({ supabaseUrl: c.supabaseUrl, serviceKey: c.serviceKey, fetchFn }) : null;
   let descubrimiento = null;
   const jwks = { cargado: 0, intento: 0, claves: new Map() };
   const callbackUrl = `${c.supabaseUrl}/functions/v1/auth-cloudflare/callback`;
@@ -283,8 +295,21 @@ export function crearSso({ env, fetchFn = fetch, ahora = () => Date.now() }) {
     const claims = await canjearCodigo(codigo, tx.verificador, tx.nonce);
     const email = String(claims.email || "").trim().toLowerCase();
     if (!email.includes("@") || claims.email_verified === false) return volver({ sso_error: "sin_email" }, borrar);
-    if (!c.dominios.includes(email.slice(email.lastIndexOf("@") + 1))) return volver({ sso_error: "dominio", email }, borrar);
-    if (!(await estaDadoDeAlta(email))) return volver({ sso_error: "sin_alta", email }, borrar);
+    const dominioPropio = c.dominios.includes(email.slice(email.lastIndexOf("@") + 1));
+    if (!central) {
+      if (!dominioPropio) return volver({ sso_error: "dominio", email }, borrar);
+      if (!(await estaDadoDeAlta(email))) return volver({ sso_error: "sin_alta", email }, borrar);
+    } else {
+      // Con la central configurada el dominio no alcanza para decir que no: un proveedor de afuera entra si Gluon lo habilitó.
+      let decision;
+      try {
+        decision = await resolverIngreso({ email, dominioPropio, central, local, ahora });
+      } catch (e) {
+        // No se pudo leer el registro de usuarios o dejar en él lo que mandó la central: sin eso la base no lo autorizaría bien.
+        throw new ErrorSso("supabase", describirError(e));
+      }
+      if (!decision.entra) return volver({ sso_error: decision.error, email }, borrar);
+    }
 
     const s = await crearSesion(email);
     return volver({
