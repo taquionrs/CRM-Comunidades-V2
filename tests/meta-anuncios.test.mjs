@@ -1,7 +1,7 @@
 // Pruebas de la función "meta-anuncios" (supabase/functions/meta-anuncios/campos.mjs). Correr: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAMPOS_ANUNCIO, CAMPOS_ANUNCIO_SIN_ENLACE, CAMPO_CLICS_ENLACE, CAMPO_CONVERSACIONES, prepararFilasAnuncio } from "../supabase/functions/meta-anuncios/campos.mjs";
+import { CAMPOS_ANUNCIO, CAMPOS_ANUNCIO_SIN_ENLACE, CAMPOS_BASE, CAMPOS_OPCIONALES, CAMPO_CLICS_ENLACE, CAMPO_CONVERSACIONES, camposConAceptados, prepararFilasAnuncio } from "../supabase/functions/meta-anuncios/campos.mjs";
 
 test("se piden a Windsor el id y el nombre del anuncio, además de lo que ya se pedía por conjunto", () => {
   for (const c of ["date", "account_id", "campaign", "adset_name", "ad_id", "ad_name", "spend", "impressions", "clicks", CAMPO_CONVERSACIONES, CAMPO_CLICS_ENLACE]) {
@@ -24,7 +24,32 @@ test("una fila completa se prepara como texto, con los nombres que espera la bas
   assert.deepEqual(f, {
     d: "2026-11-10", account_id: "1669338306456901", campaign: "C", adset_name: "A", ad_id: "123456789", ad_name: "PALERMO_01",
     spend: "12.5", impressions: "1000", clicks: "40", lc: "30", conv: "3",
+    reach: "", v3: "", tp: "", pv: "", fol: "",   // los cinco opcionales nuevos: "" = no llegó
   });
+});
+
+test("alcance, video y perfil de Instagram: ids de Windsor, candidatos y '' cuando no llegan (0 es 0)", () => {
+  assert.equal(CAMPOS_OPCIONALES.reach[0], "reach");
+  assert.equal(CAMPOS_OPCIONALES.v3[0], "actions_video_view");
+  assert.equal(CAMPOS_OPCIONALES.pv[0], "instagram_profile_visits");
+  assert.equal(CAMPOS_OPCIONALES.fol[0], "instagram_profile_follow");
+  assert.ok(CAMPOS_OPCIONALES.tp.length >= 2, "ThruPlay tiene más de un id candidato");
+  for (const c of Object.values(CAMPOS_OPCIONALES).map((x) => x[0])) assert.ok(CAMPOS_ANUNCIO.includes(c), c);
+
+  const [a, b, c] = prepararFilasAnuncio([
+    { date: "2026-12-10", ad_id: "1", reach: 900, actions_video_view: 400, video_thruplay_watched_actions_video_view: 60, instagram_profile_visits: 12, instagram_profile_follow: 2 },
+    { date: "2026-12-10", ad_id: "2", video_thruplay_watched_actions: 7, instagram_profile_follow: 0 },   // segundo candidato de ThruPlay
+    { date: "2026-12-10", ad_id: "3" },
+  ]);
+  assert.deepEqual([a.reach, a.v3, a.tp, a.pv, a.fol], ["900", "400", "60", "12", "2"]);
+  assert.deepEqual([b.tp, b.fol, b.reach], ["7", "0", ""]);
+  assert.deepEqual([c.reach, c.v3, c.tp, c.pv, c.fol], ["", "", "", "", ""]);
+});
+
+test("camposConAceptados: la base más lo que Windsor aceptó, sin lo rechazado", () => {
+  const todos = camposConAceptados({ lc: CAMPO_CLICS_ENLACE, reach: "reach", tp: "video_thruplay_watched_actions" });
+  assert.deepEqual(todos, [...CAMPOS_BASE, CAMPO_CLICS_ENLACE, "reach", "video_thruplay_watched_actions"]);
+  assert.deepEqual(camposConAceptados({}), CAMPOS_BASE);
 });
 
 test("clics en el enlace ausente o vacío llegan como '' (la base lo guarda como NULL), pero 0 es 0", () => {

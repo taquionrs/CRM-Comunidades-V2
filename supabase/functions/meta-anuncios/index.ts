@@ -1,6 +1,7 @@
 // Meta por anuncio: consulta a Windsor.ai, a pedido y para el rango de fechas elegido, las métricas de CADA ANUNCIO y las guarda en
 // meta_ads_anuncio_metrica (db/040). No toca meta_ads_metrica: es el detalle por anuncio de lo mismo.
 //
+// POST { "probar": true }  → no guarda nada: dice qué campos opcionales (alcance, video, perfil de Instagram) acepta Windsor (PR #188).
 // POST { "desde": "AAAA-MM-DD", "hasta": "AAAA-MM-DD" }  (hasta 31 días, sin fechas futuras)
 //   1. Pide a Windsor (conector facebook) el rango a nivel anuncio, en ventanas de 14 días y en paralelo.
 //   2. Le pasa las filas a la base (crm_comunidades_v2.meta_anuncios_aplicar), que aplica las MISMAS reglas de comunidad y de
@@ -15,7 +16,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { exigirMarketing } from "../_shared/acceso.mjs";
 import { dividirVentanas, validarRango } from "../meta-en-vivo/ventanas.mjs";
-import { CAMPOS_ANUNCIO, CAMPOS_ANUNCIO_SIN_ENLACE, prepararFilasAnuncio } from "./campos.mjs";
+import { CAMPOS_ANUNCIO, CAMPOS_OPCIONALES, camposConAceptados, prepararFilasAnuncio } from "./campos.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -63,13 +64,34 @@ Deno.serve(async (req) => {
   if (!acceso.ok) return json({ error: acceso.error }, acceso.status);
   if (!WINDSOR_API_KEY) return json({ error: "Falta cargar la clave de Windsor como secreto de la función (WINDSOR_API_KEY)" }, 501);
 
-  let cuerpo: { desde?: string; hasta?: string };
+  let cuerpo: { desde?: string; hasta?: string; probar?: boolean };
   try { cuerpo = await req.json(); } catch { return json({ error: "El cuerpo tiene que ser un JSON { desde, hasta }" }, 400); }
+
+  // Prueba de campos: { "probar": true } consulta a Windsor UN día (ayer) con cada campo opcional por separado y dice cuáles
+  // acepta. No guarda nada. Sirve para confirmar los ids (por ejemplo el de ThruPlay) sin mirar la clave.
+  const sondear = async () => {
+    const ayer = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(Date.now() - 86_400_000));
+    const aceptados: Record<string, string> = {};
+    const omitidos: string[] = [];
+    await Promise.all(Object.entries(CAMPOS_OPCIONALES).map(async ([clave, candidatos]) => {
+      for (const c of candidatos) {
+        try { await consultarVentana(WINDSOR_API_KEY, ayer, ayer, ["date", "ad_id", c]); aceptados[clave] = c; return; }
+        catch (e) { if (!/HTTP (400|422)/.test(String((e as Error).message ?? e))) throw e; }
+      }
+      omitidos.push(clave);
+    }));
+    return { aceptados, omitidos };
+  };
+  if (cuerpo.probar === true) {
+    try { return json({ ok: true, probado_el: hoyAR(), ...(await sondear()) }); }
+    catch (e) { return json({ error: String((e as Error).message ?? e).replaceAll(WINDSOR_API_KEY, "***") }, 502); }
+  }
+
   const v = validarRango(String(cuerpo.desde ?? ""), String(cuerpo.hasta ?? ""), hoyAR());
   if (!v.ok) return json({ error: v.error }, 400);
 
   let datos: unknown[];
-  let sinEnlace = false;   // true si Windsor rechazó el campo de clics en el enlace y se pidió sin él
+  let omitidos: string[] = [];   // campos opcionales que Windsor rechazó: quedan NULL, el resto se guarda igual
   const ventanas = dividirVentanas(v.desde, v.hasta);
   const pedir = (campos: string[]) => Promise.all(ventanas.map((w) => consultarVentana(WINDSOR_API_KEY, w.desde, w.hasta, campos))).then((x) => x.flat());
   try {
@@ -77,8 +99,9 @@ Deno.serve(async (req) => {
       datos = await pedir(CAMPOS_ANUNCIO);
     } catch (e) {
       if (!/HTTP (400|422)/.test(String((e as Error).message ?? e))) throw e;
-      datos = await pedir(CAMPOS_ANUNCIO_SIN_ENLACE);
-      sinEnlace = true;
+      const s = await sondear();
+      omitidos = s.omitidos;
+      datos = await pedir(camposConAceptados(s.aceptados));
     }
   } catch (e) {
     return json({ error: String((e as Error).message ?? e).replaceAll(WINDSOR_API_KEY, "***") }, 502);
@@ -96,6 +119,8 @@ Deno.serve(async (req) => {
     filas_sin_comunidad: r.filas_sin_comunidad ?? 0, gasto_sin_comunidad: r.gasto_sin_comunidad ?? 0,
     filas_sin_anuncio: r.filas_sin_anuncio ?? 0,
     // true = Windsor no devolvió los clics en el enlace en esta consulta (el resto se guardó igual).
-    clics_enlace_omitidos: sinEnlace,
+    clics_enlace_omitidos: omitidos.includes("lc"),
+    // Claves de los campos opcionales que Windsor rechazó (lc, reach, v3, tp, pv, fol): quedaron NULL.
+    campos_omitidos: omitidos,
   });
 });

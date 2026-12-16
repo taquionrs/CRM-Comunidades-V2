@@ -75,6 +75,23 @@ test("clics en el enlace: NULL si ninguna fila lo trae (no es 0), suma si alguna
   assert.deepEqual(g, { P1: null, P2: null, P3: 0 });
 });
 
+test("alcance, video y perfil de Instagram (db/077): se suman por día y anuncio, y NULL si ninguna fila los trae (no es 0)", async () => {
+  await aplicar([
+    fila({ reach: "100", v3: "40", tp: "6", pv: "9", fol: "1" }),
+    fila({ reach: "50", v3: "10", tp: "2", pv: "1", fol: "0" }),   // misma fila de anuncio y día: suma
+    fila({ ad_id: "P2", reach: "", v3: "", tp: "", pv: "", fol: "" }),
+    fila({ ad_id: "P3" }),                                             // las claves ni vienen (versión vieja de la función)
+    fila({ ad_id: "P4", reach: "0", fol: "0" }),                       // 0 es 0
+  ]);
+  const { rows } = await db.query(`select ad_id, alcance, reproducciones_3s as v3, thruplays as tp, visitas_perfil as pv, seguidores_ig as fol
+                                     from ${S}.meta_ads_anuncio_metrica order by ad_id`);
+  const g = Object.fromEntries(rows.map((x) => [x.ad_id, [x.alcance, x.v3, x.tp, x.pv, x.fol]]));
+  assert.deepEqual(g.P1, [150, 50, 8, 10, 1]);
+  assert.deepEqual(g.P2, [null, null, null, null, null]);
+  assert.deepEqual(g.P3, [null, null, null, null, null]);
+  assert.deepEqual(g.P4, [0, null, null, null, 0]);
+});
+
 test("una fila sin ad_id no se guarda y se informa; una campaña que no está en el mapeo se ignora", async () => {
   const r = await aplicar([fila({}), fila({ ad_id: "" }), fila({ campaign: "CAMPAÑA_AJENA", ad_id: "X1" })]);
   assert.equal(r.filas_sin_anuncio, 1);
