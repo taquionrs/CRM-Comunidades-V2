@@ -1,4 +1,4 @@
-﻿-- ============================================================================
+-- ============================================================================
 -- CRM de Comunidades V2 — Arreglo: el catálogo automático de anuncios fallaba con "DELETE requires a WHERE clause" (PR #189)
 --
 -- registrar_anuncios_en_catalogo (db/042) vaciaba su tabla temporal con "delete from _anu_ult;" (sin WHERE). Supabase corta
