@@ -133,6 +133,8 @@ Los valores esperados salen de correr lo mismo sobre el Postgres local de `npm r
 
 ## Usuarios: altas, bajas y administradores
 
+> Cuando los accesos se pasan a Taquion Gluon ([cómo](pasar-los-accesos-a-gluon.md)), esta pestaña queda en solo lectura: las altas, los cambios y las bajas se hacen en Gluon. Los administradores fijos siguen igual.
+
 Todo se hace en la pestaña **Usuarios**, que solo ven los administradores:
 
 - **Alta:** email `@taquion.com.ar`, rol (Marketing o General) y, si corresponde, Administrador. No hace falta tocar Cloudflare.
@@ -151,6 +153,7 @@ Todo se hace en la pestaña **Usuarios**, que solo ven los administradores:
 | "Tu sesión venció o tu usuario no tiene acceso" | Pasaron 24 h desde el login, o la persona fue dada de baja |
 | El panel entra pero no muestra nada | Se aplicó `031` sin `030`, o la persona no está en `usuario_crm` |
 | La planilla deja de recibir contactos | Se aplicó `031` antes de cambiar el nodo de n8n (paso 5) |
+| "No tiene acceso al CRM. Los accesos se administran desde Taquion Gluon" o "No pudimos verificar tu acceso" | Los accesos se administran en Gluon: ver [pasar los accesos a Gluon](pasar-los-accesos-a-gluon.md#si-algo-falla) |
 
 ## Probar en local
 

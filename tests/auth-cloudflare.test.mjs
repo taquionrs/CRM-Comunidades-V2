@@ -31,9 +31,10 @@ async function idToken(claims, privada = CLAVES.privada) {
   return `${cab}.${cuerpo}.${b64url(firma)}`;
 }
 
-/** Cloudflare + Supabase simulados. `opciones` cambia cómo responde cada uno; `llamadas` registra lo pedido. */
+/** Cloudflare + Supabase simulados. `opciones` cambia cómo responde cada uno; `llamadas` registra lo pedido y `rpc` lo que se le pidió escribir a la base. */
 function mundo(opciones = {}) {
   const llamadas = [];
+  const rpc = [];
   const estado = { desafio: null, nonce: null };
   const fetchFn = async (url, init = {}) => {
     const u = new URL(url);
@@ -53,7 +54,19 @@ function mundo(opciones = {}) {
     }
     if (u.pathname === "/rest/v1/usuario_crm") {
       assert.equal(init.headers["Accept-Profile"], "crm_comunidades_v2");
-      return json(opciones.dadoDeAlta === false ? [] : [{ email: u.searchParams.get("email").slice(3) }]);
+      if (!u.searchParams.has("email")) return json(opciones.usuarios || []);   // la lista entera, para la siembra (db/077)
+      return json(opciones.dadoDeAlta === false ? [] : [{ email: u.searchParams.get("email").slice(3), ...(opciones.fila || {}) }]);
+    }
+    // Lo que agrega db/077 y solo se usa con la base central configurada (EQUIPO_DATABASE_URL).
+    if (u.pathname === "/rest/v1/acceso_central") {
+      return opciones.sinEstado ? json({ message: "no existe" }, 404) : json([{ central_manda: false, centralizado_en: null, ultima_siembra_en: null, ...(opciones.estado || {}) }]);
+    }
+    if (u.pathname === "/rest/v1/rpc/sincronizar_usuario_crm" || u.pathname === "/rest/v1/rpc/anotar_central") {
+      assert.equal(init.headers["Content-Profile"], "crm_comunidades_v2");
+      assert.equal(init.headers.Authorization, "Bearer service-key");
+      rpc.push([u.pathname.split("/").pop(), JSON.parse(init.body)]);
+      if (opciones.fallaAlSincronizar && u.pathname.endsWith("sincronizar_usuario_crm")) return json({ message: "error" }, 500);
+      return u.pathname.endsWith("anotar_central") ? new Response(null, { status: 204 }) : json("alta");
     }
     if (u.pathname === "/auth/v1/admin/users") return json({ msg: "A user with this email address has already been registered" }, 422);
     if (u.pathname === "/auth/v1/admin/generate_link") return json({ hashed_token: "hash-123", verification_type: "magiclink" });
@@ -64,13 +77,13 @@ function mundo(opciones = {}) {
     }
     return json({ error: "no simulado: " + url }, 599);
   };
-  return { fetchFn, llamadas, estado };
+  return { fetchFn, llamadas, estado, rpc };
 }
 
 /** Recorre login → Cloudflare → callback como lo haría el navegador. Devuelve la redirección final al panel. */
 async function recorrer(opciones = {}, { manipularCookie, manipularEstado } = {}) {
   const m = mundo(opciones);
-  const sso = crearSso({ env: { ...ENV, ...(opciones.env || {}) }, fetchFn: m.fetchFn });
+  const sso = crearSso({ env: { ...ENV, ...(opciones.env || {}) }, fetchFn: m.fetchFn, ...(opciones.central ? { central: opciones.central } : {}) });
   const login = await sso.manejar(new Request(`${SB}/functions/v1/auth-cloudflare/login`));
   assert.equal(login.status, 302);
   const destino = new URL(login.headers.get("location"));
@@ -82,7 +95,7 @@ async function recorrer(opciones = {}, { manipularCookie, manipularEstado } = {}
   const vuelta = opciones.errorProveedor ? `error=${opciones.errorProveedor}&state=${state}` : `code=codigo-ok&state=${state}`;
   const cb = await sso.manejar(new Request(`${SB}/functions/v1/auth-cloudflare/callback?${vuelta}`, { headers: { cookie: galleta } }));
   const loc = new URL(cb.headers.get("location"));
-  return { login, destino, cb, fragmento: new URLSearchParams(loc.hash.slice(1)), loc, llamadas: m.llamadas };
+  return { login, destino, cb, fragmento: new URLSearchParams(loc.hash.slice(1)), loc, llamadas: m.llamadas, rpc: m.rpc };
 }
 
 test("login: redirige a Cloudflare con PKCE S256, state, nonce y la vuelta a Supabase; la cookie es segura", async () => {
@@ -153,6 +166,100 @@ test("sin configuración no abre nada; logout cierra la sesión de Cloudflare", 
   const salir = await sso.manejar(new Request(`${SB}/functions/v1/auth-cloudflare/logout`));
   assert.equal(salir.headers.get("location"), "https://equipo.cloudflareaccess.com/cdn-cgi/access/logout");
   assert.equal((await sso.manejar(new Request(`${SB}/functions/v1/auth-cloudflare/login`, { method: "POST" }))).status, 405);
+});
+
+// ---------------------------------------------------------------------------
+// Con la base central «equipo» configurada (EQUIPO_DATABASE_URL): quién entra lo decide _shared/equipo.mjs.
+// La central se simula con lo que index.ts le pasaría a crearSso (crearCentral); todas las combinaciones están en accesos-equipo.test.mjs.
+// ---------------------------------------------------------------------------
+function central({ manda, nivel = null, caida = false } = {}) {
+  const c = {
+    preguntas: [], siembras: [],
+    async accesoA(mail) {
+      c.preguntas.push(mail);
+      if (caida) throw Object.assign(new Error("la central no respondió a tiempo"), { code: "ETIMEDOUT" });
+      return { central: manda, permitido: nivel !== null, nivel };
+    },
+    async sembrar(lista) { c.siembras.push(lista); return lista.length; },
+  };
+  return c;
+}
+const entro = (r) => r.fragmento.get("access_token") === "acceso.jwt" && r.llamadas.includes("/auth/v1/admin/generate_link");
+const sinSesion = (r) => r.fragmento.get("access_token") === null && !r.llamadas.some((p) => p.startsWith("/auth/v1/"));
+
+test("sin la base central configurada no se consulta nada nuevo: ni el estado de los accesos ni las funciones de sincronización", async () => {
+  const r = await recorrer();
+  assert.ok(entro(r));
+  assert.deepEqual(r.llamadas.filter((p) => p.startsWith("/rest/")), ["/rest/v1/usuario_crm"]);
+  assert.deepEqual(r.rpc, []);
+});
+
+test("central = false: decide la lista local como siempre y, de paso, se le siembra esa lista a la central", async () => {
+  const usuarios = [{ email: "ana@taquion.com.ar", rol: "marketing", admin: true, fijo: false }, { email: "beto@taquion.com.ar", rol: "general", admin: false, fijo: false }];
+  const c = central({ manda: false });
+  const r = await recorrer({ central: c, usuarios, fila: usuarios[0] });
+  assert.ok(entro(r));
+  assert.deepEqual(c.preguntas, ["ana@taquion.com.ar"]);
+  assert.deepEqual(c.siembras, [[{ mail: "ana@taquion.com.ar", niveles: ["admin"] }, { mail: "beto@taquion.com.ar", niveles: ["general"] }]]);
+  assert.deepEqual(r.rpc, [["anotar_central", { p_sembrados: 2 }]], "no se toca ningún usuario local");
+
+  const sinAlta = await recorrer({ central: central({ manda: false }), dadoDeAlta: false });
+  assert.equal(sinAlta.fragmento.get("sso_error"), "sin_alta");
+  assert.ok(sinSesion(sinAlta));
+  assert.equal((await recorrer({ central: central({ manda: false }), email: "alguien@gmail.com", dadoDeAlta: false })).fragmento.get("sso_error"), "dominio");
+});
+
+test("central = true y permite: entra con el nivel de la central, también un mail de afuera de taquion.com.ar, y su fila local queda sincronizada", async () => {
+  const proveedor = await recorrer({ central: central({ manda: true, nivel: "general" }), email: "proveedora@estudio.com.ar", dadoDeAlta: false });
+  assert.ok(entro(proveedor));
+  assert.deepEqual(proveedor.rpc, [["sincronizar_usuario_crm", { p_email: "proveedora@estudio.com.ar", p_rol: "general", p_admin: false }]]);
+
+  const admin = await recorrer({ central: central({ manda: true, nivel: "admin" }), fila: { rol: "general", admin: false, fijo: false } });
+  assert.ok(entro(admin));
+  assert.deepEqual(admin.rpc, [["sincronizar_usuario_crm", { p_email: "ana@taquion.com.ar", p_rol: "marketing", p_admin: true }]]);
+
+  // Con la fila ya igual solo se deja anotado (una vez) que la central manda.
+  const igual = await recorrer({ central: central({ manda: true, nivel: "marketing" }), fila: { rol: "marketing", admin: false, fijo: false } });
+  assert.ok(entro(igual));
+  assert.deepEqual(igual.rpc, [["anotar_central", { p_central: true }]]);
+  const yaAnotado = await recorrer({ central: central({ manda: true, nivel: "marketing" }), fila: { rol: "marketing", admin: false, fijo: false },
+    estado: { central_manda: true, centralizado_en: "2026-12-10T12:00:00Z" } });
+  assert.ok(entro(yaAnotado));
+  assert.deepEqual(yaAnotado.rpc, []);
+});
+
+test("central = true y no permite: no entra aunque esté dado de alta en la lista local; la fila se da de baja y no se crea sesión", async () => {
+  const r = await recorrer({ central: central({ manda: true }), fila: { rol: "marketing", admin: false, fijo: false } });
+  assert.equal(r.fragmento.get("sso_error"), "sin_acceso");
+  assert.equal(r.fragmento.get("email"), "ana@taquion.com.ar");
+  assert.ok(sinSesion(r));
+  assert.deepEqual(r.rpc, [["sincronizar_usuario_crm", { p_email: "ana@taquion.com.ar", p_admin: false }]], "sin p_rol: baja");
+  // Un nivel que el CRM no conoce tampoco entra.
+  assert.equal((await recorrer({ central: central({ manda: true, nivel: "analista" }) })).fragmento.get("sso_error"), "sin_acceso");
+});
+
+test("la central no responde: antes de centralizar decide la lista local; después, nadie nuevo entra (sin_verificar) salvo un usuario fijo", async () => {
+  const antes = await recorrer({ central: central({ caida: true }), fila: { rol: "general", admin: false, fijo: false } });
+  assert.ok(entro(antes));
+  assert.deepEqual(antes.rpc, [["anotar_central", { p_error: "ETIMEDOUT la central no respondió a tiempo" }]]);
+
+  const centralizado = { central_manda: true, centralizado_en: "2026-12-10T12:00:00Z" };
+  const despues = await recorrer({ central: central({ caida: true }), fila: { rol: "marketing", admin: true, fijo: false }, estado: centralizado });
+  assert.equal(despues.fragmento.get("sso_error"), "sin_verificar");
+  assert.ok(sinSesion(despues), "no se usa la lista local para dar un acceso que la central no confirmó");
+
+  const fijo = await recorrer({ central: central({ caida: true }), fila: { rol: "marketing", admin: true, fijo: true }, estado: centralizado });
+  assert.ok(entro(fijo), "acceso de emergencia de Tecnología");
+
+  // Sin poder leer la marca (falta db/077) tampoco se vuelve a la lista local a ciegas.
+  const sinMarca = await recorrer({ central: central({ caida: true }), fila: { rol: "marketing", admin: false, fijo: false }, sinEstado: true });
+  assert.equal(sinMarca.fragmento.get("sso_error"), "sin_verificar");
+});
+
+test("central = true: si no se puede dejar en la base lo que mandó la central, no se crea la sesión", async () => {
+  const r = await recorrer({ central: central({ manda: true, nivel: "general" }), dadoDeAlta: false, fallaAlSincronizar: true });
+  assert.equal(r.fragmento.get("sso_error"), "supabase");
+  assert.ok(sinSesion(r));
 });
 
 // ---------------------------------------------------------------------------

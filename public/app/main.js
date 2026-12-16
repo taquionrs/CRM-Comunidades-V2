@@ -1729,6 +1729,9 @@ const configError = document.getElementById('configError');
 const SSO_URL = cfg.SUPABASE_URL ? String(cfg.SUPABASE_URL).replace(/\/+$/, '') + '/functions/v1/auth-cloudflare' : '';
 const MENSAJES_SSO = {
   sin_alta: (email) => `La cuenta ${email || ''} todavía no está dada de alta en el CRM. Pedile el acceso a un administrador.`,
+  // Los dos que siguen solo aparecen cuando los accesos se administran desde Taquion Gluon (db/077, _shared/equipo.mjs).
+  sin_acceso: (email) => `La cuenta ${email || ''} no tiene acceso al CRM. Los accesos se administran desde Taquion Gluon: pedíselo a quien lidera tu área.`,
+  sin_verificar: () => 'No pudimos verificar tu acceso. Probá en unos minutos.',
   dominio: (email) => `Solo pueden entrar cuentas @taquion.com.ar${email ? ` (entraste con ${email})` : ''}.`,
   cancelado: () => 'Cloudflare no autorizó el ingreso con esa cuenta.',
   vencido: () => 'El intento de ingreso venció o no es válido. Volvé a intentarlo.',

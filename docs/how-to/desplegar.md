@@ -17,6 +17,7 @@ supabase functions deploy windsor-sync
 supabase functions deploy nominacion-sync
 supabase functions deploy panel-data
 supabase functions deploy auth-cloudflare --no-verify-jwt   # login con SSO: ver configurar-sso-cloudflare.md
+supabase functions deploy accesos-equipo --no-verify-jwt    # accesos desde Taquion Gluon: ver pasar-los-accesos-a-gluon.md
 ```
 
 ## Frontend (Vercel)

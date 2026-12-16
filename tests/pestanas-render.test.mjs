@@ -52,6 +52,35 @@ test("Usuarios se dibuja: alta, lista (con Fijo y Vos bloqueados) y últimos cam
   state.acceso = null;
 });
 
+test("Usuarios con los accesos administrados desde Taquion Gluon (db/077): solo lectura, con el aviso y sin nada para dar de alta, cambiar o quitar", () => {
+  state.acceso = { email: "yo@taquion.com.ar", rol: "marketing", admin: true };
+  const datos = {
+    usuarios: [
+      { email: "fijo@taquion.com.ar", rol: "marketing", admin: true, fijo: true, actualizado_en: "2026-10-21T10:00:00Z", actualizado_por: "sistema" },
+      { email: "yo@taquion.com.ar", rol: "marketing", admin: true, fijo: false, actualizado_en: "2026-12-16T10:00:00Z", actualizado_por: "Taquion Gluon" },
+      { email: "proveedora@estudio.com.ar", rol: "general", admin: false, fijo: false, actualizado_en: "2026-12-16T11:00:00Z", actualizado_por: "Taquion Gluon" },
+    ],
+    auditoria: [{ en: "2026-12-16T11:00:00Z", por: "Taquion Gluon", accion: "alta", email: "proveedora@estudio.com.ar", rol: "general", admin: false }],
+    central: { manda: true, centralizado_en: "2026-12-16T09:00:00Z", ultima_respuesta_en: "2026-12-16T12:00:00Z", ultima_reconciliacion_en: "2026-12-16T12:00:00Z", ultimo_error_en: "2026-12-16T11:30:00Z" },
+  };
+  const h = renderUsuarios(datos);
+  assert.ok(h.includes("<h3>Los accesos al CRM se administran desde Taquion Gluon</h3>"));
+  for (const t of ["Dar de alta", "formUsuario", "usr-guardar", "usr-quitar", "usr-rol", "usr-admin", "<select", "<input", "<button"]) assert.ok(!h.includes(t), t);
+  for (const t of ["Usuarios (3)", "Fijo", "acceso de emergencia de Tecnología", "Vos", "proveedora@estudio.com.ar", "<td>General</td>", "<b>Taquion Gluon</b> dio de alta a", "Últimos cambios", "cada 15 minutos"]) assert.ok(h.includes(t), t);
+  assert.ok(!h.includes("La última consulta a Gluon falló"), "después de ese error Gluon volvió a responder");
+
+  // Si lo último que se supo de Gluon es un error, se avisa (por eso no puede entrar nadie nuevo).
+  for (const ultima_respuesta_en of [null, "2026-12-16T11:00:00Z"]) {
+    assert.ok(renderUsuarios({ ...datos, central: { ...datos.central, ultima_respuesta_en } }).includes("La última consulta a Gluon falló"), String(ultima_respuesta_en));
+  }
+  // Mientras la central no manda (o la base todavía no tiene db/077), la pestaña es la de siempre.
+  for (const central of [{ manda: false, ultimo_error_en: "2026-12-16T11:30:00Z" }, null, undefined]) {
+    const editable = renderUsuarios({ ...datos, central });
+    assert.ok(editable.includes("Dar de alta") && editable.includes("usr-guardar") && !editable.includes("Taquion Gluon</h3>"), JSON.stringify(central));
+  }
+  state.acceso = null;
+});
+
 test("las pantallas completas (Campañas, Consultas, Cargar miembros) se importan y exponen su función de apertura", async () => {
   assert.equal(typeof (await import("../public/app/pantallas/campanas.js")).abrirCampanas, "function");
   assert.equal(typeof (await import("../public/app/pantallas/consultas-windsor.js")).abrirConsultasWindsor, "function");

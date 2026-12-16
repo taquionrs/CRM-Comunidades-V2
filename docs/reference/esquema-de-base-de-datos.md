@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 69 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 76 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **35 tablas, 4 vistas y 86 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **36 tablas, 4 vistas y 89 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -16,6 +16,22 @@
 - **`033_objetivos_puesto`**: se quitó (PR #63) junto con la pestaña Objetivos, porque nunca se aplicó. El número quedó libre.
 
 ## Tablas
+
+### `acceso_central` (077)
+Accesos desde Taquion Gluon (una sola fila). central_manda: lo último que contestó la base central «equipo» (true = los accesos se administran en Gluon y la pestaña Usuarios es de solo lectura). centralizado_en: la primera vez que contestó que manda; con esa marca puesta, si la central no responde no entra nadie nuevo (no se vuelve a la lista local). El resto es para diagnóstico: última respuesta, última siembra, última reconciliación y último error. Solo se escribe con anotar_central() y sincronizar_usuario_crm().
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | boolean | PK · no nulo · por defecto true |
+| `central_manda` | boolean | no nulo · por defecto false |
+| `centralizado_en` | timestamp with time zone |  |
+| `ultima_respuesta_en` | timestamp with time zone |  |
+| `ultima_siembra_en` | timestamp with time zone |  |
+| `ultima_siembra_agregados` | integer |  |
+| `ultima_reconciliacion_en` | timestamp with time zone |  |
+| `ultima_reconciliacion` | jsonb |  |
+| `ultimo_error` | text |  |
+| `ultimo_error_en` | timestamp with time zone |  |
 
 ### `accion_pospuesta` (045)
 Acciones del centro de acciones puestas en silencio hasta una fecha, con el motivo. Solo se escribe con posponer_accion().
@@ -391,7 +407,7 @@ Avisos "se entregó el primer mensaje del flow" que manda ManyChat al empezar. N
 | `recibido_en` | timestamp with time zone | no nulo · por defecto now() |
 
 ### `usuario_crm` (030)
-Quién entra al CRM y con qué rol. marketing: ve y edita todo. general: conteos sin plata ni datos personales, solo lectura. admin: además gestiona usuarios. fijo: no se cambia desde el panel (solo por SQL).
+Quién entra al CRM y con qué rol. marketing: ve y edita todo. general: conteos sin plata ni datos personales, solo lectura. admin: además gestiona usuarios. fijo: no se cambia desde el panel ni desde Taquion Gluon (solo por SQL); es el acceso de emergencia de Tecnología. Cuando los accesos se administran en Gluon (acceso_central.central_manda), las demás filas las escribe sincronizar_usuario_crm() con lo que dice la base central «equipo».
 
 | Columna | Tipo | Notas |
 |---|---|---|
@@ -526,6 +542,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `_windsor_registrar_entrega()` 🔒 | 018 | — |
 | `acciones_pendientes(p_cliente uuid)` 🔒 | 045 | Centro de acciones: lo que el CRM necesita que completes para sus propias métricas, con el mensaje ya escrito y a dónde lleva. Una fila por acción, por prioridad. Solo Marketing. |
 | `acciones_personas(p_cliente uuid, p_hoy date)` 🔒 | 065 | Acciones del centro de acciones que salen de las etapas de las personas (en riesgo, posibles embajadores, nuevos sin grupo). Mismas columnas que acciones_pendientes. Solo Marketing. Solo lee. |
+| `anotar_central(p_central boolean, p_sembrados integer, p_resumen jsonb, p_error text)` 🔒 | 077 | Anota en acceso_central lo que contestó la base central «equipo»: si manda (p_central), cuántos accesos agregó la última siembra (p_sembrados), el resumen de la última reconciliación (p_resumen) o el último error (p_error). Lo que viene en null no se toca. Solo la clave de servicio (funciones auth-cloudflare y accesos-equipo). |
 | `asegurar_usuario_curado()` | 001 | — |
 | `asistencia_encuentros()` 🔒 | 062 | Todas las marcas de asistencia a encuentros (página, encuentro, persona, asistió, quién y cuándo). Solo Marketing. Solo lee. |
 | `bajas_reales_comunidad(p_comunidad uuid, p_desde date, p_hasta date)` 🔒 | 021 | Cantidad de salidas registradas al cargar la lista completa del grupo. NULL hasta la segunda carga de lista completa. Solo devuelve un número. |
@@ -559,7 +576,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid)` 🔒 | 026 | — |
 | `guardar_segmento(p_cliente uuid, p_nombre text, p_filtros jsonb)` 🔒 | 067 | Guarda (o reemplaza, si el nombre ya existe) un segmento de Contactos: nombre y filtros validados. Hasta 30 por cliente. Solo Marketing. |
 | `guardar_sponsor(p_cliente uuid, p_id uuid, p_marca text, p_comunidad uuid, p_precio numeric, p_moneda text, p_desde date, p_hasta date, p_incluye text[], p_notas text)` 🔒 | 071 | Crea (id nulo) o edita un sponsor de un barrio. Valida marca, barrio, precio, moneda USD/ARS, fechas y qué incluye; un barrio no puede tener dos sponsors con fechas que se pisan. Solo Marketing. |
-| `guardar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 030 | — |
+| `guardar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 030 | Alta o cambio de un usuario desde la pestaña Usuarios: cuenta @taquion.com.ar, nadie se cambia a sí mismo y los fijos no se tocan. Solo administradores. Rechaza el cambio cuando los accesos se administran desde Taquion Gluon (acceso_central.central_manda). |
 | `intereses_personas(p_cliente uuid)` 🔒 | 070 | Una fila por persona con los intereses que declaró (misma clave que Contactos). Solo Marketing. Solo lee. |
 | `lista_en_texto(p_items text[])` | 045 | — |
 | `mapa_grupos(p_cliente uuid, p_hoy date)` 🔒 | 069 | Para el mapa de CABA: por cada grupo del cliente, integrantes actuales, cuántos están también en otro grupo y su reparto por etapa. Solo cantidades. Solo Marketing. Solo lee. |
@@ -580,8 +597,9 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `personas_etapa(p_cliente uuid, p_hoy date, p_clave text)` 🔒 | 064 | Etapa (salio, embajador, en_riesgo, participa, nuevo, en_grupo, contacto) y puntaje de participación de cada persona, calculados al leer sobre Contactos, el registro unificado y la asistencia a encuentros. Solo Marketing. Solo lee. |
 | `posponer_accion(p_cliente uuid, p_codigo text, p_dias integer, p_motivo text)` 🔒 | 045 | Pone una acción del centro de acciones en silencio de 1 a 30 días, con un motivo. Solo Marketing. |
 | `prefijo_zona(p_nombre text)` | 042 | — |
-| `quitar_usuario_crm(p_email text)` 🔒 | 030 | — |
+| `quitar_usuario_crm(p_email text)` 🔒 | 030 | Baja de un usuario desde la pestaña Usuarios (false si no existía): nadie se quita a sí mismo y los fijos no se tocan. Solo administradores. Rechaza el cambio cuando los accesos se administran desde Taquion Gluon (acceso_central.central_manda). |
 | `recalcular_meta_windsor(p_por text)` 🔒 | 026 | Corre la sincronización de Meta con Windsor ya mismo, con las reglas vigentes. Deja constancia en el historial. Máximo una vez cada 10 segundos. |
+| `reconciliar_accesos_programado()` 🔒 | 078 | Pide a la función accesos-equipo (por pg_net) que reconcilie los usuarios del CRM con la base central «equipo» (Taquion Gluon): baja o cambio de rol de quien corresponda, o la siembra si la central todavía no manda. La llama pg_cron cada 15 minutos. Usa dos secretos del Vault (crm_service_role_key y crm_project_url). No es llamable desde el panel. |
 | `registrar_anuncios_en_catalogo(p_cliente uuid)` | 042 | Registra en anuncio_codigo cada anuncio de meta_ads_anuncio_metrica que todavía no tiene código (ZONA-NN) y actualiza los nombres. Idempotente. La corre meta_anuncios_aplicar. |
 | `registrar_cambio_estado()` 🔒 | 004 | — |
 | `registrar_envio_planilla(p_evento_id uuid, p_estado text, p_motivo text)` 🔒 | 023 | Registra si n8n pudo escribir un evento en la planilla. Exige el encabezado x-crm-secret (hash en config_n8n). Solo guarda estado y motivo. |
@@ -596,8 +614,9 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `segmentos_guardados(p_cliente uuid)` 🔒 | 067 | Lista los segmentos guardados de un cliente, del más nuevo al más viejo. Solo Marketing. Solo lee. |
 | `set_updated_at()` | 001 | — |
 | `sincronizar_meta_desde_windsor(p_tabla text)` | 015 | Convierte la tabla cruda que aterriza Windsor (windsor_raw) en meta_ads_metrica por comunidad, con comunidad_meta_origen. Idempotente. Deja el resultado en windsor_sync_log. |
+| `sincronizar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 077 | Deja la fila de usuario_crm de una persona como dice la base central «equipo» (Taquion Gluon): alta, cambio de rol o, con p_rol null, baja. Acepta mails de cualquier dominio, nunca toca a un usuario fijo, deja auditoría a nombre de «Taquion Gluon» y anota que la central manda. Devuelve alta, cambio, baja, sin_cambios o fijo. Solo la clave de servicio (funciones auth-cloudflare y accesos-equipo): nadie la puede llamar desde el panel. |
 | `sponsors_cliente(p_cliente uuid, p_hoy date)` 🔒 | 071 | Barrios del cliente (con integrantes actuales) y todos sus sponsors con su estado hoy (activo, próximo o vencido). Solo Marketing. Solo lee. |
-| `usuarios_crm()` 🔒 | 030 | — |
+| `usuarios_crm()` 🔒 | 030 | Pestaña Usuarios: los usuarios, los últimos 200 cambios y «central» (si los accesos se administran desde Taquion Gluon y cuándo se revisó por última vez). Solo administradores. Solo lee. |
 | `ver_miembros_grupo(p_clave text, p_comunidad uuid)` 🔒 | 019 | — |
 | `vista_previa_carga_miembros(p_clave text, p_comunidad uuid, p_filas jsonb, p_lista_completa boolean)` 🔒 | 019 | — |
 
