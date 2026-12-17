@@ -29,10 +29,10 @@ export function cambioContra(actual, anterior, mejorSiBaja = false){
 }
 
 // Frases de "qué cambió", ordenadas por tamaño del cambio; solo las que se movieron 10 % o más.
-export function queCambio(actual, previo, conPlata){
+export function queCambio(actual, previo, conPlata, conFlow = true){
   const filas = [
     
-    ['Entradas únicas al flow', 'clics_unicos_totales', false, fmtInt],
+    ...(conFlow ? [['Entradas únicas al flow', 'clics_unicos_totales', false, fmtInt]] : []),
     
     ['Conversaciones de Meta', 'conversaciones_totales', false, fmtInt],
     
@@ -89,6 +89,18 @@ function bloqueAnuncios(video){
     <div class="table-wrap"><table><thead><tr><th>Anuncio</th><th>Comunidad</th><th>Inversión</th><th>Impresiones</th><th>Hook</th><th>Hold</th><th>Seguidores IG</th><th>Costo por seguidor</th><th>Diagnóstico</th></tr></thead><tbody>${filas}</tbody></table></div></div>`;
 }
 
+// ¿El cliente usa ManyChat? Si su embudo no tiene el paso «entradas al flow», esa tarjeta no aplica. Sin embudo cargado se muestra como siempre.
+export const usaManychat = (embudo) => !Array.isArray(embudo) || !embudo.length || embudo.some(p => p.fuente === 'manychat_entradas');
+
+function bloqueEmbudo(embudo){
+  if (embudo == null) return '';
+  if (!embudo.length) return `<div class="card"><h3>Embudo</h3><div class="sub">Este cliente todavía no tiene un embudo definido.</div></div>`;
+  const pasos = embudo.map((p, i) => `<div class="kpi" title="${esc(p.nota || '')}"><div class="v">${p.valor == null ? '—' : fmtInt(p.valor)}</div><div class="l">${i + 1}. ${esc(p.etiqueta)}</div><div class="sub" style="margin:4px 0 0">Fuente: ${esc(p.origen || '')}</div></div>`).join('');
+  return `<div class="card"><h3>Embudo del cliente</h3>
+    <div class="sub">Cada cliente tiene su propio embudo y cada número dice de dónde sale. La landing solo ve el clic en «unirme» a WhatsApp: el <b>ingreso real al grupo</b> lo cuentan ManyChat y las cargas de listas de miembros. «—» = la fuente no tiene dato.</div>
+    <div class="kpi-grid">${pasos}</div></div>`;
+}
+
 const CLAVE_NOTAS = (cliente) => 'crm_v2_vista_general_notas:' + (cliente || '');
 export function leerNotas(cliente, almacen = almacenPorDefecto()){ try { return (almacen && almacen.getItem(CLAVE_NOTAS(cliente))) || ''; } catch (_) { return ''; } }
 export function guardarNotas(cliente, texto, almacen = almacenPorDefecto()){ try { almacen.setItem(CLAVE_NOTAS(cliente), String(texto || '')); return true; } catch (_) { return false; } }
@@ -104,6 +116,7 @@ export function renderVistaGeneral(datos, filtros = {}){
   const filtro = renderFiltrosPeriodo(filtros.todas || [], filtros.comunidad || '', filtros.desde || '', filtros.hasta || '', filtros.aviso || '');
   const cliente = (state.clientes || []).find(c => c.id === state.clienteId);
   const nombre = cliente ? cliente.nombre : 'El cliente';
+  const flow = usaManychat(datos.embudo);
   const tarjetas = [
     
     ...(marketing ? [tarjetaVg(fmtMoney(a.inversion_total), 'Inversión en Meta', cambioContra(a.inversion_total, p && p.inversion_total))] : []),
@@ -112,14 +125,14 @@ export function renderVistaGeneral(datos, filtros = {}){
     
     ...(marketing ? [tarjetaVg(fmtMoney(a.cpl_global), 'Costo por mensaje iniciado', cambioContra(a.cpl_global, p && p.cpl_global, true))] : []),
     
-    tarjetaVg(fmtInt(a.clics_unicos_totales), 'Entradas únicas al flow', cambioContra(a.clics_unicos_totales, p && p.clics_unicos_totales)),
+    ...(flow ? [tarjetaVg(fmtInt(a.clics_unicos_totales), 'Entradas únicas al flow', cambioContra(a.clics_unicos_totales, p && p.clics_unicos_totales))] : []),
     
     tarjetaVg(fmtInt(a.miembros_efectivos_totales), 'Miembros efectivos', null),
     
     tarjetaVg(fmtPct(a.tasa_fuga_global_pct), 'Tasa de fuga', null),
   ].join('');
-  const cambios = queCambio(a, p, marketing);
-  const ef = datos.entradasFlow;
+  const cambios = queCambio(a, p, marketing, flow);
+  const ef = flow ? datos.entradasFlow : null;
   const lista = cambios.length
     
     ? cambios.map(c => `<li><b>${esc(c.signo)} ${esc(c.texto)} ${c.pct > 0 ? '+' : ''}${c.pct} %</b> <span style="color:var(--text-muted)">(de ${esc(c.desde)} a ${esc(c.hasta)})</span></li>`).join('')
@@ -128,7 +141,7 @@ export function renderVistaGeneral(datos, filtros = {}){
   const filasCom = (datos.comunidades || []).map(c => `<tr><td>${esc(c.nombre)}</td><td class="mono">${fmtInt(c.clics_unicos)}</td><td class="mono">${fmtInt(c.miembros_finales)}</td><td class="mono">${c.bajas_estimadas == null ? '<span class="na">No calculable</span>' : fmtInt(c.bajas_estimadas)}</td></tr>`).join('')
     
     || '<tr class="empty-row"><td colspan="4">Sin comunidades cargadas todavía.</td></tr>';
-  return filtro + bloqueSemaforo(datos.semaforo) + `
+  return filtro + bloqueSemaforo(datos.semaforo) + (marketing ? bloqueEmbudo(datos.embudo) : '') + `
     
     <div class="card"><h3>Lo importante de ${esc(nombre)}</h3>
     
