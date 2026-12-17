@@ -130,6 +130,20 @@ export async function loadRendimientoAnuncios(desde, hasta, comunidad){
   if (error) { console.warn('rendimiento_por_anuncio:', error.message); return null; }
   return data || [];
 }
+// Video y perfil por anuncio (db/079): para Hook y Hold. Solo Marketing; null si falta la migración.
+export async function loadVideoPorAnuncio(desde, hasta, comunidad){
+  if (!esMarketing()) return null;
+  const { data, error } = await supabase.rpc('video_por_anuncio', { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta, p_comunidad: comunidad });
+  if (error) { console.warn('video_por_anuncio:', error.message); return null; }
+  return data || [];
+}
+// Semáforo de todos los clientes (db/079): acciones pendientes por prioridad. Solo Marketing; null si falta la migración.
+export async function loadSemaforoClientes(){
+  if (!esMarketing()) return null;
+  const { data, error } = await supabase.rpc('semaforo_clientes');
+  if (error) { console.warn('semaforo_clientes:', error.message); return null; }
+  return data || [];
+}
 // CRR: retención de miembros entre dos cargas de lista completa (db/043). Solo conteos: lo ve cualquier usuario del CRM. Si falla, el resto de la página sigue igual.
 export async function loadCrr(desde, hasta){
   // Con la inversión del período (db/046) para el costo por miembro neto; si esa función todavía no está aplicada, los conteos salen igual (db/043).

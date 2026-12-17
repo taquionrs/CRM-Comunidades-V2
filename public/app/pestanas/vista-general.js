@@ -31,16 +31,62 @@ export function cambioContra(actual, anterior, mejorSiBaja = false){
 // Frases de "qué cambió", ordenadas por tamaño del cambio; solo las que se movieron 10 % o más.
 export function queCambio(actual, previo, conPlata){
   const filas = [
+    
     ['Entradas únicas al flow', 'clics_unicos_totales', false, fmtInt],
+    
     ['Conversaciones de Meta', 'conversaciones_totales', false, fmtInt],
+    
     ...(conPlata ? [['Inversión en Meta', 'inversion_total', false, fmtMoney], ['Costo por mensaje iniciado', 'cpl_global', true, fmtMoney], ['Costo por miembro (CPME)', 'cpme_global', true, fmtMoney]] : []),
   ];
   const sal = [];
   for (const [txt, campo, mejorSiBaja, f] of filas) {
+    
     const c = cambioContra(actual[campo], previo && previo[campo], mejorSiBaja);
+    
     if (c && Math.abs(c.pct) >= 10) sal.push({ texto: txt, pct: c.pct, signo: c.signo, bueno: c.bueno, desde: f(previo[campo]), hasta: f(actual[campo]) });
   }
   return sal.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+}
+
+// Hook y Hold de un anuncio a partir de las sumas por anuncio. null = no hay dato (no es 0).
+export function hookHold(f){
+  const imp = Number(f.imp_con_video) || 0, v3 = f.reproducciones_3s == null ? null : Number(f.reproducciones_3s), tp = f.thruplays == null ? null : Number(f.thruplays);
+  return { hook: v3 != null && imp > 0 ? v3 / imp * 100 : null, hold: tp != null && v3 > 0 ? tp / v3 * 100 : null };
+}
+// Criterios de «a revisar»: Hook bajo = menos de 30 %, Hold bajo = menos de 15 %. Son una pauta de trabajo, no una regla de Meta.
+export const UMBRAL_HOOK = 30, UMBRAL_HOLD = 15;
+export function diagnosticoAnuncio(f){
+  const { hook, hold } = hookHold(f);
+  if (hook == null) return { texto: 'Sin video', tipo: 'nd' };
+  const falla = [hook < UMBRAL_HOOK ? 'Hook bajo' : '', hold != null && hold < UMBRAL_HOLD ? 'Hold bajo' : ''].filter(Boolean);
+  return falla.length ? { texto: 'A revisar: ' + falla.join(' y '), tipo: 'rev' } : { texto: 'Funciona', tipo: 'ok' };
+}
+// Semáforo de un cliente: rojo si hay acciones de prioridad 1, amarillo si de prioridad 2, si no verde.
+export function colorSemaforo(s){ return s.rojas > 0 ? 'rojo' : s.amarillas > 0 ? 'amarillo' : 'verde'; }
+
+function bloqueSemaforo(sem){
+  if (!sem) return '';
+  const col = { rojo: 'var(--danger)', amarillo: 'var(--warn)', verde: 'var(--ok)' };
+  const txt = { rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde' };
+  const tarj = sem.map(s => { const c = colorSemaforo(s); return `<div class="kpi" style="border-left:4px solid ${col[c]}"><div class="v" style="font-size:16px">${esc(s.nombre)}</div><div class="l"><b style="color:${col[c]}">${txt[c]}</b> · ${s.rojas} urgentes, ${s.amarillas} importantes</div><div class="sub" style="margin:4px 0 0">${esc(s.principal || 'Sin acciones pendientes')}</div></div>`; }).join('');
+  return `<div class="card"><h3>Semáforo por cliente</h3><div class="sub">Sale de «Para completar»: rojo = hay algo urgente (prioridad 1), amarillo = algo importante (prioridad 2). Fuente: acciones pendientes del CRM.</div><div class="kpi-grid">${tarj}</div></div>`;
+}
+function bloqueAnuncios(video){
+  if (video == null) return '';
+  if (!video.length) return `<div class="card"><h3>Anuncios</h3><div class="sub">Todavía no hay anuncios con datos de este cliente en el período. Si es un cliente nuevo, falta traer el histórico de Meta (ver «Clientes y campañas de Meta» en la documentación).</div></div>`;
+  const filas = video.map(f => {
+    
+    const { hook, hold } = hookHold(f), d = diagnosticoAnuncio(f);
+    
+    const color = d.tipo === 'ok' ? 'var(--ok)' : d.tipo === 'rev' ? 'var(--warn)' : 'var(--text-muted)';
+    
+    return `<tr><td title="${esc(f.ad_nombre)}">${esc(String(f.ad_nombre || f.ad_id).slice(0, 60))}</td><td>${esc(f.comunidad)}</td><td class="mono">${fmtMoney(f.inversion)}</td><td class="mono">${fmtInt(f.impresiones)}</td><td class="mono">${fmtPct(hook)}</td><td class="mono">${fmtPct(hold)}</td><td class="mono">${f.seguidores_ig == null ? '—' : fmtInt(f.seguidores_ig)}</td><td class="mono">${f.seguidores_ig > 0 ? fmtMoney(f.inversion / f.seguidores_ig) : '—'}</td><td style="color:${color}"><b>${esc(d.texto)}</b></td></tr>`;
+  }).join('');
+  return `<div class="card"><h3>Anuncios: Hook y Hold</h3>
+    
+    <div class="sub">Fuente: Meta (por Windsor), por anuncio. Hook = reproducciones de 3 s ÷ impresiones. Hold = ThruPlays ÷ reproducciones de 3 s. «A revisar» = Hook menor a ${UMBRAL_HOOK} % o Hold menor a ${UMBRAL_HOLD} % (pauta de trabajo). «—» = Meta no informó el dato.</div>
+    
+    <div class="table-wrap"><table><thead><tr><th>Anuncio</th><th>Comunidad</th><th>Inversión</th><th>Impresiones</th><th>Hook</th><th>Hold</th><th>Seguidores IG</th><th>Costo por seguidor</th><th>Diagnóstico</th></tr></thead><tbody>${filas}</tbody></table></div></div>`;
 }
 
 const CLAVE_NOTAS = (cliente) => 'crm_v2_vista_general_notas:' + (cliente || '');
@@ -59,35 +105,59 @@ export function renderVistaGeneral(datos, filtros = {}){
   const cliente = (state.clientes || []).find(c => c.id === state.clienteId);
   const nombre = cliente ? cliente.nombre : 'El cliente';
   const tarjetas = [
+    
     ...(marketing ? [tarjetaVg(fmtMoney(a.inversion_total), 'Inversión en Meta', cambioContra(a.inversion_total, p && p.inversion_total))] : []),
+    
     tarjetaVg(fmtInt(a.conversaciones_totales), 'Conversaciones de Meta', cambioContra(a.conversaciones_totales, p && p.conversaciones_totales)),
+    
     ...(marketing ? [tarjetaVg(fmtMoney(a.cpl_global), 'Costo por mensaje iniciado', cambioContra(a.cpl_global, p && p.cpl_global, true))] : []),
+    
     tarjetaVg(fmtInt(a.clics_unicos_totales), 'Entradas únicas al flow', cambioContra(a.clics_unicos_totales, p && p.clics_unicos_totales)),
+    
     tarjetaVg(fmtInt(a.miembros_efectivos_totales), 'Miembros efectivos', null),
+    
     tarjetaVg(fmtPct(a.tasa_fuga_global_pct), 'Tasa de fuga', null),
   ].join('');
   const cambios = queCambio(a, p, marketing);
   const ef = datos.entradasFlow;
   const lista = cambios.length
+    
     ? cambios.map(c => `<li><b>${esc(c.signo)} ${esc(c.texto)} ${c.pct > 0 ? '+' : ''}${c.pct} %</b> <span style="color:var(--text-muted)">(de ${esc(c.desde)} a ${esc(c.hasta)})</span></li>`).join('')
+    
     : `<li style="color:var(--text-muted)">${p ? 'Nada se movió 10 % o más contra el período anterior.' : 'Elegí un período con fecha de inicio y de fin para ver qué cambió contra el anterior.'}</li>`;
   const filasCom = (datos.comunidades || []).map(c => `<tr><td>${esc(c.nombre)}</td><td class="mono">${fmtInt(c.clics_unicos)}</td><td class="mono">${fmtInt(c.miembros_finales)}</td><td class="mono">${c.bajas_estimadas == null ? '<span class="na">No calculable</span>' : fmtInt(c.bajas_estimadas)}</td></tr>`).join('')
+    
     || '<tr class="empty-row"><td colspan="4">Sin comunidades cargadas todavía.</td></tr>';
-  return filtro + `
+  return filtro + bloqueSemaforo(datos.semaforo) + `
+    
     <div class="card"><h3>Lo importante de ${esc(nombre)}</h3>
-      <div class="sub">${p ? `Período elegido contra el anterior de igual largo (${esc(p.desde)} al ${esc(p.hasta)}).` : 'Sin período anterior para comparar.'} Los anuncios (Hook y Hold) llegan en la próxima entrega.</div>
+    
+      <div class="sub">${p ? `Período elegido contra el anterior de igual largo (${esc(p.desde)} al ${esc(p.hasta)}).` : 'Sin período anterior para comparar.'} Fuente de los números: filas por comunidad del CRM (Meta, ManyChat y cargas de miembros).</div>
+    
       <div class="kpi-grid">${tarjetas}</div>
+    
       ${ef ? `<div class="sub">Entradas totales al flow (con y sin comunidad): <b>${fmtInt(ef.total)}</b> · sin elegir comunidad: <b>${fmtInt(ef.sin_clasificar)}</b> · tasa de clasificación: <b>${fmtPct(ef.tasa_clasificacion_pct)}</b></div>` : ''}
+    
     </div>
+    
     <div class="card"><h3>Qué cambió contra el período anterior</h3><ul style="margin:6px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:6px">${lista}</ul></div>
+    
     ${marketing ? renderAcciones(datos.acciones) : ''}
+    
     <div class="card"><h3>Comunidad</h3>
+    
       <div class="table-wrap"><table><thead><tr><th>Comunidad</th><th>Entradas al flow</th><th>Miembros</th><th>Bajas</th></tr></thead><tbody>${filasCom}</tbody></table></div>
+    
     </div>
+    
     <div class="card"><h3>Decisiones de la reunión</h3>
+    
       <div class="sub">Notas rápidas de ${esc(nombre)}. Se guardan en este navegador, sin mandar nada al servidor.</div>
+    
       <textarea id="vgNotas" rows="4" style="width:100%; margin-top:8px" aria-label="Decisiones de la reunión">${esc(leerNotas(state.clienteId))}</textarea>
+    
       <div class="sub" id="vgNotasEstado" role="status"></div>
+    
     </div>`;
 }
 
@@ -97,7 +167,9 @@ export function wireVistaGeneral(){
   if (!t) return;
   let espera = null;
   t.addEventListener('input', () => {
+    
     clearTimeout(espera);
+    
     espera = setTimeout(() => { const ok = guardarNotas(state.clienteId, t.value); if (e) e.textContent = ok ? 'Guardado.' : 'No se pudo guardar en este navegador.'; }, 400);
   });
 }
