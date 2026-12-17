@@ -2,7 +2,7 @@
 // Solo cambia cómo se ve el menú: las claves de las pestañas, los permisos por rol y el menú personal (ocultar y ordenar) siguen igual.
 // Funciones puras, sin acceso al navegador.
 export const AREAS = [
-  { key:'inicio', label:'Inicio', sub:'Qué pasó y cómo viene la base', tabs:['overview', 'resumen'] },
+  { key:'inicio', label:'Inicio', sub:'Qué pasó y cómo viene la base', tabs:['vista_general', 'overview', 'resumen'] },
   { key:'personas', label:'Personas', sub:'Quiénes son y de dónde vienen', tabs:['contactos', 'formularios', 'cruces', 'base_limpia'] },
   { key:'comunidades', label:'Comunidades', sub:'Cómo está cada barrio y cada grupo', tabs:['control', 'mapa', 'encuentros'] },
   { key:'crecimiento', label:'Crecimiento', sub:'De dónde llega la gente y qué ingresa', tabs:['atribucion', 'ingresos', 'destacadas', 'activacion'] },

@@ -120,7 +120,7 @@ test("la carga de miembros se abre con la comunidad elegida cuando viene del cen
   assert.match(html, /btnCargar\.onclick = abrirCargaMiembros;/);
 });
 
-test("Overview y Control_Comunidades conectan los botones de la franja", () => {
-  assert.equal((html.match(/wireAcciones\(\(\) => renderAll\(\), traerMetaEnVivo\);/g) || []).length, 2);
+test("Overview y Control_Comunidades conectan los botones de la franja (Vista general, Overview y Control)", () => {
+  assert.equal((html.match(/wireAcciones\(\(\) => renderAll\(\), traerMetaEnVivo\);/g) || []).length, 3);
   assert.ok(!/key:'acciones'/.test(html), "no tiene que haber una pestaña aparte");
 });

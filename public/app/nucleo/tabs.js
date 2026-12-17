@@ -1,6 +1,7 @@
 // Las pestañas del CRM y el subtítulo de cada pantalla (incluye las que no están en el menú: usuarios y configuración).
 // Una pestaña = una ruta: cuando el panel migre a Next.js, cada clave de acá pasa a ser una carpeta de app/. Módulo nativo (PR 3).
 export const TABS = [
+  { key:'vista_general', label:'Vista general' },
   { key:'overview', label:'Overview' },
   { key:'resumen', label:'Resumen' },
   { key:'control', label:'Control_Comunidades' },
@@ -19,6 +20,7 @@ export const TABS = [
   { key:'activacion', label:'Activación (Email)' },
 ];
 export const TAB_SUB = {
+  vista_general:'Lo importante del cliente en una pantalla — para el daily y el weekly (15 minutos)',
   overview:'Panel ejecutivo macro — KPIs globales y distribución por comunidad',
   resumen:'Cómo crece la base de personas — altas por origen y por semana, personas activas y calidad de los datos',
   control:'Métricas de performance por plataforma (Meta Ads · ManyChat · WhatsApp)',
