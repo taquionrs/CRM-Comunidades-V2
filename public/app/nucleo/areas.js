@@ -6,7 +6,7 @@ export const AREAS = [
   { key:'personas', label:'Personas', sub:'Quiénes son y de dónde vienen', tabs:['contactos', 'formularios', 'cruces', 'base_limpia'] },
   { key:'comunidades', label:'Comunidades', sub:'Cómo está cada barrio y cada grupo', tabs:['control', 'mapa', 'encuentros'] },
   { key:'crecimiento', label:'Crecimiento', sub:'De dónde llega la gente y qué ingresa', tabs:['atribucion', 'ingresos', 'destacadas', 'activacion'] },
-  { key:'datos', label:'Datos y ajustes', sub:'Para quien administra el CRM', tabs:['crudo', 'dedup', 'integraciones', 'usuarios', 'configuracion'] },
+  { key:'datos', label:'Datos y ajustes', sub:'Para quien administra el CRM', tabs:['crudo', 'dedup', 'integraciones', 'usuarios', 'configuracion', 'biblioteca'] },
 ];
 // Área de una pestaña; una pestaña que no figura (una nueva) cae en la última, así nunca desaparece del menú.
 export function areaDe(clave){

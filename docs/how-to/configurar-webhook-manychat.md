@@ -58,7 +58,7 @@ En el flow publicado todos los pasos están encadenados con "Siguiente paso": de
 
 ## Aviso de "trigger entregado" (opcional)
 
-Control_Comunidades muestra **Trigger entregados**: personas distintas que recibieron el primer mensaje del flow. Con el flow actual este número queda cerca de las entradas al flow (el POST final también sale automáticamente), pero se decidió medirlo desde ManyChat igual. Hay un [instructivo en PDF](../instructivos/instructivo-trigger-manychat-cortado.pdf) para quien configura el flow de Cortado. Para que el número aparezca, cada rama del flow manda un segundo POST **antes del primer mensaje**:
+Control_Comunidades muestra **Trigger entregados**: personas distintas que recibieron el primer mensaje del flow. Con el flow actual este número queda cerca de las entradas al flow (el POST final también sale automáticamente), pero se decidió medirlo desde ManyChat igual. Hay un [instructivo en PDF](../../biblioteca/procedimientos/instructivo-trigger-manychat-cortado.pdf) para quien configura el flow de Cortado. Para que el número aparezca, cada rama del flow manda un segundo POST **antes del primer mensaje**:
 
 - Mismo nodo "Solicitud externa", mismos encabezados (`x-cliente`, `x-webhook-secret`) y misma URL que el POST final.
 - Body: igual que el del POST final, **agregando** `"evento": "trigger"`:
