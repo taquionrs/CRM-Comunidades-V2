@@ -32,6 +32,7 @@ import { loadCruces, renderCruces } from './pestanas/cruces.js';
 import { loadMapa, renderMapa, wireMapa } from './pestanas/mapa.js';
 import { loadIngresos, renderIngresos, wireIngresos } from './pestanas/ingresos.js';
 import { loadResumen, renderResumen, wireResumen } from './pestanas/resumen.js';
+import { renderVistaGeneral, wireVistaGeneral, periodoAnterior } from './pestanas/vista-general.js';
 import { loadContactos, renderContactos, wireContactos } from './pestanas/contactos.js';
 import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
@@ -1567,7 +1568,7 @@ async function renderAll(opts = {}){
   document.getElementById('hTitle').textContent = tituloDeTab(state.tab, tabsVisibles());
   document.getElementById('hMigas').textContent = migasDe(state.tab, tituloDeTab(state.tab, tabsVisibles()));
   document.getElementById('hSub').textContent = TAB_SUB[state.tab];
-  if (state.tab === 'overview' || state.tab === 'control') iniciarFiltros();   // período de 30 días como máximo y vista favorita
+  if (state.tab === 'vista_general' || state.tab === 'overview' || state.tab === 'control') iniciarFiltros();   // período de 30 días como máximo y vista favorita
   const content = document.getElementById('content');
   content.innerHTML = '<div class="card"><h3>Cargando…</h3></div>';
 
@@ -1594,7 +1595,28 @@ async function renderAll(opts = {}){
   }
 
   try {
-    if (state.tab === 'overview') {
+    if (state.tab === 'vista_general') {
+      // Vista general: lo mismo que Overview, más el período anterior de igual largo para ver qué cambió.
+      const prev = periodoAnterior(state.fechaDesde, state.fechaHasta);
+      const [todas, global, entradasFlow, acciones, todasPrev, globalPrev] = await Promise.all([
+        loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
+        loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
+        state.filtroComunidad ? Promise.resolve(null) : loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
+        esMarketing() ? loadAcciones() : Promise.resolve(null),
+        prev ? loadComunidadesRango(prev.desde, prev.hasta, 'todos') : Promise.resolve(null),
+        prev && !state.filtroComunidad ? loadGlobalCliente(prev.desde, prev.hasta) : Promise.resolve(null),
+      ]);
+      const filtrar = (l) => state.filtroComunidad ? l.filter(c => c.id === state.filtroComunidad) : l;
+      const visibles = filtrar(todas);
+      const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
+      const previo = todasPrev ? kpisDesdeComunidades(globalPrev && !state.filtroComunidad ? [...filtrar(todasPrev), globalPrev] : filtrar(todasPrev)) : null;
+      content.innerHTML = renderVistaGeneral({ actual: kpisDesdeComunidades(paraKpis), previo: previo && { ...previo, desde: prev.desde, hasta: prev.hasta }, comunidades: visibles, entradasFlow, acciones },
+        { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '', aviso: state.avisoPeriodo || '' });
+      wireFiltrosPeriodo((o) => renderAll(o));
+      wireVistaGeneral();
+      wireAcciones(() => renderAll(), traerMetaEnVivo);
+
+    } else if (state.tab === 'overview') {
       // Overview usa las mismas filas que Control_Comunidades para el período elegido; los totales se calculan con ellas.
       const [todas, global, entradasFlow, acciones, semanales] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),

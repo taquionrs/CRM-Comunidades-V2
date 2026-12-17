@@ -1,7 +1,7 @@
-// Pantalla con la que abre el CRM: la primera vez, «Resumen» (área Inicio); después, la última donde se quedó cada usuario.
+// Pantalla con la que abre el CRM: la primera vez, «Vista general» (área Inicio); después, la última donde se quedó cada usuario.
 // Se recuerda en este navegador (localStorage) por persona (su email), sin tocar la base. «Configuración» no se recuerda
 // (tiene cambios sin guardar). Módulo nativo: sin DOM ni estado global; recibe todo por parámetro.
-export const PANTALLA_INICIAL = 'resumen';
+export const PANTALLA_INICIAL = 'vista_general';
 export const claveUltimaPantalla = (email) => 'crm_v2_ultima_pantalla:' + String(email || '').trim().toLowerCase();
 
 export function leerUltimaPantalla(email, almacen = almacenPorDefecto()){
