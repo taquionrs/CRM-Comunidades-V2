@@ -57,3 +57,11 @@ select fecha, ad_nombre, adset_nombre, inversion, clics_enlace, conversaciones_m
 
 ## Volver atrás
 La tabla es solo de lectura para el panel y no la usa nada todavía. Para dejarla vacía: `delete from crm_comunidades_v2.meta_ads_anuncio_metrica;`. No afecta a `meta_ads_metrica`.
+
+## Alcance, video y perfil (db/077, 17/12/2026)
+Cada fila por anuncio y día guarda también `alcance`, `reproducciones_3s`, `thruplays`, `visitas_perfil` y `seguidores_ig`. Vacío (NULL) significa que Meta no lo informó; no es lo mismo que 0.
+- **Hook rate** = reproducciones de 3 s ÷ impresiones. **Hold rate** = ThruPlays ÷ reproducciones de 3 s.
+- El alcance no se suma entre días.
+- Para comprobar qué campos acepta Windsor sin guardar nada, la función acepta `{"probar": true}`. Si un campo no existe, se omite y la respuesta trae `campos_omitidos`.
+- Rango máximo de 31 días por pedido; la consulta tarda más de 45 segundos.
+- Solo se guardan los anuncios cuya campaña y conjunto tengan una regla en [clientes y campañas de Meta](../reference/clientes-y-campanas-de-meta.md).

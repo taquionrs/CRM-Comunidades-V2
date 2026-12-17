@@ -18,6 +18,9 @@ Un cliente es una cuenta de ManyChat con sus propias comunidades. Aparece en el 
    `slug` va en minúsculas, números y guiones. `manychat_account_id` es el ID que aparece en la URL de la cuenta de ManyChat.
 3. Recargar el panel: el cliente aparece en el selector.
 4. Cargar las comunidades del cliente desde la tab Overview (con el cliente elegido en el selector).
-5. Configurar el flow de ManyChat de esa cuenta: ver [configurar el webhook de ManyChat](configurar-webhook-manychat.md).
+5. Para que sus anuncios de Meta se asignen: cargar la cuenta de Meta (`cliente.meta_cuenta_id`) y, por cada comunidad, las reglas de campañas (`comunidad_meta_origen`). Ejemplo y estado actual de cada cliente: [clientes y campañas de Meta](../reference/clientes-y-campanas-de-meta.md). Una regla con `adset_nombre` nulo cubre toda la campaña.
+6. Si el cliente entra por ManyChat, configurar el flow de esa cuenta: ver [configurar el webhook de ManyChat](configurar-webhook-manychat.md).
+
+Los clientes que entran por landing y home (hoy El Enjambre, La Comunidad y La Escapada) no necesitan el flow de ManyChat; el secreto del webhook queda sin usar.
 
 Para rotar el secreto, actualizar `webhook_secret_hash` con el hash del nuevo y cambiar el header en ManyChat.
