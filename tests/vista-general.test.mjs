@@ -30,3 +30,22 @@ test("notas: se guardan por cliente", () => {
   assert.equal(leerNotas("c1", alm), "hola");
   assert.equal(leerNotas("c2", alm), "");
 });
+
+import { hookHold, diagnosticoAnuncio, colorSemaforo } from "../public/app/pestanas/vista-general.js";
+test("Hook y Hold: salen de las sumas; sin dato de video es null y no cuenta como 0", () => {
+  const f = { imp_con_video: 1000, reproducciones_3s: 400, thruplays: 100 };
+  assert.deepEqual(hookHold(f), { hook: 40, hold: 25 });
+  assert.deepEqual(hookHold({ imp_con_video: 0, reproducciones_3s: null, thruplays: null }), { hook: null, hold: null });
+  assert.equal(hookHold({ imp_con_video: 1000, reproducciones_3s: 0, thruplays: 0 }).hold, null);
+});
+test("diagnóstico: Funciona, A revisar (qué falla) o Sin video", () => {
+  assert.equal(diagnosticoAnuncio({ imp_con_video: 1000, reproducciones_3s: 400, thruplays: 100 }).texto, "Funciona");
+  assert.equal(diagnosticoAnuncio({ imp_con_video: 1000, reproducciones_3s: 200, thruplays: 10 }).texto, "A revisar: Hook bajo y Hold bajo");
+  assert.equal(diagnosticoAnuncio({ imp_con_video: 1000, reproducciones_3s: 400, thruplays: 20 }).texto, "A revisar: Hold bajo");
+  assert.equal(diagnosticoAnuncio({ imp_con_video: 0, reproducciones_3s: null, thruplays: null }).tipo, "nd");
+});
+test("semáforo: rojo manda sobre amarillo", () => {
+  assert.equal(colorSemaforo({ rojas: 1, amarillas: 3 }), "rojo");
+  assert.equal(colorSemaforo({ rojas: 0, amarillas: 1 }), "amarillo");
+  assert.equal(colorSemaforo({ rojas: 0, amarillas: 0 }), "verde");
+});
