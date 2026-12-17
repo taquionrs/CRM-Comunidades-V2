@@ -514,6 +514,8 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 
 | Función | Desde | Qué hace |
 |---|---|---|
+| `video_por_anuncio(p_cliente, p_desde, p_hasta, p_comunidad)` | 079 | Sumas por anuncio de video y perfil (para Hook y Hold). Solo Marketing |
+| `semaforo_clientes()` | 079 | Acciones pendientes por prioridad de cada cliente activo. Solo Marketing |
 | `_clasificar_carga(p_comunidad uuid, p_filas jsonb)` 🔒 | 020 | — |
 | `_email_sesion()` 🔒 | 030 | — |
 | `_exigir_admin_crm()` 🔒 | 030 | — |

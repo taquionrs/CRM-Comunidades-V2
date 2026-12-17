@@ -8,7 +8,7 @@ import { celdaCsv, celdaContacto } from './util/csv.js';
 import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
 import { supabase, cfg } from './datos/cliente.js';
 import { limitesFecha, aplicarFiltrosDatos } from './datos/filtros.js';
-import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
+import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadVideoPorAnuncio, loadSemaforoClientes, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
 import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/encuentros.js';
 import { renderActivacion, wireActivacion, loadActivacion } from './pestanas/activacion.js';
 import { renderDestacadas, wireDestacadas, loadDestacadas, estadoDestacadas } from './pestanas/destacadas.js';
@@ -25,6 +25,7 @@ import { renderAcciones, wireAcciones } from './pestanas/acciones.js';
 import { renderOverview, wireComunidadesForm, kpisDesdeComunidades } from './pestanas/overview.js';
 import { renderAtribucion } from './pestanas/atribucion.js';
 import { renderUsuarios, wireUsuarios } from './pestanas/usuarios.js';
+import { renderBiblioteca, wireBiblioteca } from './pestanas/biblioteca.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
 import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
@@ -32,6 +33,7 @@ import { loadCruces, renderCruces } from './pestanas/cruces.js';
 import { loadMapa, renderMapa, wireMapa } from './pestanas/mapa.js';
 import { loadIngresos, renderIngresos, wireIngresos } from './pestanas/ingresos.js';
 import { loadResumen, renderResumen, wireResumen } from './pestanas/resumen.js';
+import { renderVistaGeneral, wireVistaGeneral, periodoAnterior } from './pestanas/vista-general.js';
 import { loadContactos, renderContactos, wireContactos } from './pestanas/contactos.js';
 import { loadRegistroUnificado, renderRegistroUnificado, wireRegistroUnificado } from './pestanas/registro-unificado.js';
 import { filtroDatos, renderFiltrosDatos, wireFiltrosDatos } from './nucleo/filtros-datos.js';
@@ -234,7 +236,7 @@ function renderNav(){
   pintarMarca(document.getElementById('clienteMarca'), opcion ? opcion.textContent : '', esc);   // logo del cliente (o su nombre en texto si todavía no tiene)
   nav.innerHTML = grupos.map(a => `<div class="nav-area${a.key===activa.key?' activa':''}">${a.tabs.map(t => `<button class="nav-item ${state.tab===t.key?'active':''}" data-t="${t.key}">${t.label}</button>`).join('')}</div>`).join('');
   const fijo = document.getElementById('navFijo');
-  fijo.innerHTML = `<button class="nav-item ${state.tab==='configuracion'?'active':''}" data-t="configuracion">⚙ Configuración</button>`;
+  fijo.innerHTML = `<button class="nav-item ${state.tab==='configuracion'?'active':''}" data-t="configuracion">⚙ Configuración</button><button class="nav-item ${state.tab==='biblioteca'?'active':''}" data-t="biblioteca">📚 Biblioteca</button>`;   // fijos: se ven siempre, Biblioteca debajo de Configuración
   [...nav.querySelectorAll('.nav-item'), ...fijo.querySelectorAll('.nav-item')].forEach(btn => btn.onclick = () => { state.tab = btn.dataset.t; renderAll(); });
   const barra = document.getElementById('barraMovil');   // celular: barra inferior (solo se ve hasta 768 px)
   barra.innerHTML = renderBarraMovil(state.tab, tabsEnMenu(), esc);
@@ -1567,7 +1569,7 @@ async function renderAll(opts = {}){
   document.getElementById('hTitle').textContent = tituloDeTab(state.tab, tabsVisibles());
   document.getElementById('hMigas').textContent = migasDe(state.tab, tituloDeTab(state.tab, tabsVisibles()));
   document.getElementById('hSub').textContent = TAB_SUB[state.tab];
-  if (state.tab === 'overview' || state.tab === 'control') iniciarFiltros();   // período de 30 días como máximo y vista favorita
+  if (state.tab === 'vista_general' || state.tab === 'overview' || state.tab === 'control') iniciarFiltros();   // período de 30 días como máximo y vista favorita
   const content = document.getElementById('content');
   content.innerHTML = '<div class="card"><h3>Cargando…</h3></div>';
 
@@ -1575,6 +1577,12 @@ async function renderAll(opts = {}){
     content.innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabsVisibles(), state.menuBorrador || menuNormalizado(tabsVisibles(), vigente()), vigente(), TAB_SUB, opcionesMenu());
     wireMenuConfig();
     wireTema();
+    return;
+  }
+
+  if (state.tab === 'biblioteca') {
+    content.innerHTML = renderBiblioteca();
+    wireBiblioteca();
     return;
   }
 
@@ -1594,7 +1602,30 @@ async function renderAll(opts = {}){
   }
 
   try {
-    if (state.tab === 'overview') {
+    if (state.tab === 'vista_general') {
+      // Vista general: lo mismo que Overview, más el período anterior de igual largo para ver qué cambió.
+      const prev = periodoAnterior(state.fechaDesde, state.fechaHasta);
+      const [todas, global, entradasFlow, acciones, todasPrev, globalPrev, video, semaforo] = await Promise.all([
+        loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
+        loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
+        state.filtroComunidad ? Promise.resolve(null) : loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
+        esMarketing() ? loadAcciones() : Promise.resolve(null),
+        prev ? loadComunidadesRango(prev.desde, prev.hasta, 'todos') : Promise.resolve(null),
+        prev && !state.filtroComunidad ? loadGlobalCliente(prev.desde, prev.hasta) : Promise.resolve(null),
+        loadVideoPorAnuncio(state.fechaDesde || null, state.fechaHasta || null, state.filtroComunidad || null),
+        loadSemaforoClientes(),
+      ]);
+      const filtrar = (l) => state.filtroComunidad ? l.filter(c => c.id === state.filtroComunidad) : l;
+      const visibles = filtrar(todas);
+      const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
+      const previo = todasPrev ? kpisDesdeComunidades(globalPrev && !state.filtroComunidad ? [...filtrar(todasPrev), globalPrev] : filtrar(todasPrev)) : null;
+      content.innerHTML = renderVistaGeneral({ actual: kpisDesdeComunidades(paraKpis), previo: previo && { ...previo, desde: prev.desde, hasta: prev.hasta }, comunidades: visibles, entradasFlow, acciones, video, semaforo },
+        { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '', aviso: state.avisoPeriodo || '' });
+      wireFiltrosPeriodo((o) => renderAll(o));
+      wireVistaGeneral();
+      wireAcciones(() => renderAll(), traerMetaEnVivo);
+
+    } else if (state.tab === 'overview') {
       // Overview usa las mismas filas que Control_Comunidades para el período elegido; los totales se calculan con ellas.
       const [todas, global, entradasFlow, acciones, semanales] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),

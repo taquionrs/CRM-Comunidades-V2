@@ -47,7 +47,7 @@ El detalle y las prioridades están en el [spec](specs/2026-09-29-estado-hacia-s
 ## Cómo trabajamos
 
 - **Un cambio, una PR numerada**: se trabaja y se prueba en una rama, y recién después se fusiona en `master`.
-- **Dar de alta un cliente**: seguir el [SOP-001](docs/sop/SOP-001-alta-de-cliente.pdf) (fuente editable en [HTML](docs/sop/SOP-001-alta-de-cliente.html)). La prueba final se verifica en la pestaña Data_Cruda.
+- **Dar de alta un cliente**: seguir el [SOP-001](biblioteca/procedimientos/sop-001-alta-de-cliente.pdf) (fuente editable en [HTML](docs/sop/SOP-001-alta-de-cliente.html)). La prueba final se verifica en la pestaña Data_Cruda.
 
 ## Documentación
 

@@ -8,6 +8,7 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id:'2026-12-17-vista-general', fecha:'2026-12-17', tipo:'nuevo', area:'general', marketing:false, ruta:'vista_general', titulo:'Vista general: la nueva primera pantalla para el daily y el weekly', detalle:'En Inicio hay una pantalla nueva con lo importante del cliente: inversión, conversaciones, entradas y miembros contra el período anterior, qué cambió, lo que falta completar, la comunidad y un cuadro de notas para las decisiones de la reunión (se guardan en tu navegador). Marketing además ve el semáforo de todos los clientes y los anuncios con Hook y Hold (hace falta aplicar db/079).' },
   { id: '2026-12-15-respuestas-por-pagina', fecha: '2026-12-15', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'formularios',
     titulo: 'Respuestas de formularios: filtro por página y todos los campos a la vista',
     detalle: 'En «Todas las páginas» hay botones para ver cada comunidad por separado y el CSV sale ordenado por página. Mail/Email y Teléfono/WhatsApp quedan en una sola columna aunque cada formulario los nombre distinto. En Personas, la ficha muestra también cargo, organización y las demás respuestas (temas, lugar de la IA, etc.), y «Localidad» cuenta como barrio.' },

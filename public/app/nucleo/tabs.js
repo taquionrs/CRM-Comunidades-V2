@@ -1,6 +1,7 @@
 // Las pestañas del CRM y el subtítulo de cada pantalla (incluye las que no están en el menú: usuarios y configuración).
 // Una pestaña = una ruta: cuando el panel migre a Next.js, cada clave de acá pasa a ser una carpeta de app/. Módulo nativo (PR 3).
 export const TABS = [
+  { key:'vista_general', label:'Vista general' },
   { key:'overview', label:'Overview' },
   { key:'resumen', label:'Resumen' },
   { key:'control', label:'Control_Comunidades' },
@@ -19,6 +20,7 @@ export const TABS = [
   { key:'activacion', label:'Activación (Email)' },
 ];
 export const TAB_SUB = {
+  vista_general:'Lo importante del cliente en una pantalla — para el daily y el weekly (15 minutos)',
   overview:'Panel ejecutivo macro — KPIs globales y distribución por comunidad',
   resumen:'Cómo crece la base de personas — altas por origen y por semana, personas activas y calidad de los datos',
   control:'Métricas de performance por plataforma (Meta Ads · ManyChat · WhatsApp)',
@@ -37,14 +39,16 @@ export const TAB_SUB = {
   activacion:'Campañas de email por Mailchimp — el recorrido paso a paso y cuál es el próximo paso ideal',
   usuarios:'Quién entra al CRM y con qué rol — solo administradores',
   configuracion:'Elegí qué pestañas ver en el menú y en qué orden — es una preferencia de este navegador',
+  biblioteca:'Los documentos del CRM: guías, definiciones, tracking, procedimientos y proyectos — la versión vigente a la vista',
 };
-// Pestaña a mostrar: la pedida si el rol la ve (o es Configuración, que siempre se ve); si no, Overview.
+// Pestaña a mostrar: la pedida si el rol la ve (o es Configuración o Biblioteca, que siempre se ven); si no, Overview.
 export function tabValida(clave, visibles){
-  return clave === 'configuracion' || (visibles || []).some(t => t.key === clave) ? clave : 'overview';
+  return clave === 'configuracion' || clave === 'biblioteca' || (visibles || []).some(t => t.key === clave) ? clave : 'overview';
 }
 // Título del encabezado para una pestaña ('Configuración' no está en la lista de pestañas visibles).
 export function tituloDeTab(clave, visibles){
   if (clave === 'configuracion') return 'Configuración';
+  if (clave === 'biblioteca') return 'Biblioteca';
   const t = (visibles || []).find(x => x.key === clave);
   return t ? t.label : 'Overview';
 }

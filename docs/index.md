@@ -28,16 +28,17 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 - [Desplegar](how-to/desplegar.md)
 - [Configurar el login con SSO (Cloudflare) y los usuarios](how-to/configurar-sso-cloudflare.md)
 - [Configurar el menú lateral](how-to/configurar-el-menu.md)
+- [Agregar un documento a la Biblioteca](how-to/agregar-un-documento-a-la-biblioteca.md): los PDF viven en `biblioteca/` y se ven en el CRM, debajo de Configuración
 - [Agregar un cliente](how-to/agregar-un-cliente.md)
 - [Actualizar supabase-js](how-to/actualizar-supabase-js.md)
 - [Agregar una novedad al CRM](how-to/agregar-una-novedad.md)
-- [SOP-001: alta de un cliente en el CRM (PDF)](sop/SOP-001-alta-de-cliente.pdf), con la prueba final en Data_Cruda
+- [SOP-001: alta de un cliente en el CRM (PDF)](../biblioteca/procedimientos/sop-001-alta-de-cliente.pdf), con la prueba final en Data_Cruda
 
 **ManyChat**
 - [Configurar el webhook y la nominación de ManyChat](how-to/configurar-webhook-manychat.md)
 - [Probar el ID de anuncio en ManyChat](how-to/probar-id-de-anuncio-en-manychat.md)
 - [Código por anuncio (Palermo)](how-to/codigo-por-anuncio-palermo.md)
-- [Instructivo del trigger de ManyChat de Cortado (PDF)](instructivos/instructivo-trigger-manychat-cortado.pdf)
+- [Instructivo del trigger de ManyChat de Cortado (PDF)](../biblioteca/procedimientos/instructivo-trigger-manychat-cortado.pdf)
 
 **Meta y Windsor**
 - [Configurar Windsor.ai](how-to/configurar-windsor-ai.md)
@@ -77,7 +78,7 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 - [Encuentros: anotados y recordatorio](reference/encuentros.md): de dónde salen, qué se ve y qué no se puede hacer desde el CRM
 - [Ingresos y sponsors](reference/ingresos-sponsors.md)
 - [Auditoría de métricas (26/10/2026)](reference/auditoria-de-metricas.md): qué dice cada métrica, de dónde sale y qué límite tiene
-- [Definiciones y líneas de base (v0, PDF)](reference/definiciones-y-lineas-de-base-v0.pdf)
+- [Definiciones y líneas de base (v0, PDF)](../biblioteca/definiciones/definiciones-y-lineas-de-base-v0.pdf)
 - [Informe: contactos sin registro en el CRM (4 al 11/11/2026)](reference/informe-contactos-sin-registro-2026-11.md): qué se reportó, qué se verificó, causas, qué se descartó y qué quedó abierto
 
 ## Explicación
@@ -88,12 +89,12 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 - [Flujo de información: de la campaña al panel](explanation/flujo-de-informacion.md)
 - [Vista general y reportes (plan y estado)](explanation/vista-general-y-reportes.md)
 
-## Guías en PDF
+## Biblioteca de PDF (carpeta `biblioteca/`, también visible en el CRM debajo de Configuración)
 
-- [Documentación de Base_Limpia, Data_Deduplicada y Data_Cruda](guias/documentacion-base-limpia-dedup-cruda.pdf)
-- [Guía de CRR y churn](guias/guia-crr-y-churn.pdf)
-- [Plan de pruebas de campañas de Cortado en Jarrito](guias/plan-de-pruebas-de-campanas-cortado-en-jarrito.pdf)
-- [Revisión de columnas de métricas por comunidad (11/11/2026)](guias/revision-columnas-metricas-por-comunidad-11-11-2026.pdf)
+- Guías de uso, definiciones, procedimientos y proyectos: carpeta [`biblioteca/`](../biblioteca/) ([cómo agregar uno](how-to/agregar-un-documento-a-la-biblioteca.md))
+- [Documentación de Base_Limpia, Data_Deduplicada y Data_Cruda](../biblioteca/definiciones/base-limpia-dedup-y-cruda.pdf)
+- [Guía de CRR y churn](../biblioteca/definiciones/guia-de-crr-y-churn.pdf)
+- [Revisión de columnas de métricas por comunidad (11/11/2026)](../biblioteca/definiciones/revision-de-columnas-y-metricas-por-comunidad.pdf)
 
 ## Especificaciones y decisiones
 

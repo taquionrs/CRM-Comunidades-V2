@@ -1,6 +1,6 @@
 # Auditoría de métricas del CRM (2026-10-26)
 
-Revisión de cada métrica que muestra el CRM: qué dice la fórmula, de dónde sale el dato y qué límite tiene. Hecha leyendo las funciones de la base y el panel, y cruzando con los números de producción del 26/10 (Control_Comunidades y Overview). Ver también las [definiciones y líneas de base v0](definiciones-y-lineas-de-base-v0.pdf).
+Revisión de cada métrica que muestra el CRM: qué dice la fórmula, de dónde sale el dato y qué límite tiene. Hecha leyendo las funciones de la base y el panel, y cruzando con los números de producción del 26/10 (Control_Comunidades y Overview). Ver también las [definiciones y líneas de base v0](../../biblioteca/definiciones/definiciones-y-lineas-de-base-v0.pdf).
 
 **Regla de lectura:** una métrica "correcta" acá significa que la fórmula del panel es la de la base, que el dato de origen es el que dice y que sus límites están escritos. No significa que el número sea bueno.
 
