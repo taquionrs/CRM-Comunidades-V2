@@ -18,3 +18,17 @@ Cada cliente de comunidad tiene su propia lógica: se parecen, pero no son igual
 - El registro de la carga de El Enjambre, La Comunidad y La Escapada: [`db/mantenimiento/2026-12-17_comunidades_enjambre_comunidad_escapada.sql`](../../db/mantenimiento/2026-12-17_comunidades_enjambre_comunidad_escapada.sql) (aplicada el 17/12/2026).
 - Si cambia el criterio (por ejemplo, localidades para El Enjambre), se avisa y se agregan comunidades y reglas nuevas.
 - Para traer el histórico de Meta de un cliente recién cargado: [traer las métricas por anuncio](../how-to/traer-metricas-por-anuncio.md).
+## Embudo de cada cliente y de dónde sale cada número (db/080)
+Cada cliente tiene su propio embudo, guardado en `cliente_embudo` y mostrado en la Vista general con la fuente de cada paso.
+
+| Cliente | Pasos |
+|---|---|
+| Cortado en Jarrito | Visitas a la landing → clics para unirse por WhatsApp → entradas al flow → miembros en los grupos |
+| Todo un País | Entradas al flow → miembros en los grupos |
+| El Enjambre, La Comunidad, La Escapada | Visitas a la landing → formularios enviados → seguidores nuevos en Instagram |
+
+- **Landing:** eventos de `landings.events` (`pageview`, `form_submit`, `whatsapp_click`). El nombre interno de cada landing se asocia a su cliente en `landing_cliente` (por ejemplo, `cortado-home` es de Cortado en Jarrito).
+- **El ingreso real al grupo no se ve desde la landing.** La página solo ve el clic en «unirme» (`whatsapp_click`). El ingreso lo cuentan ManyChat (entradas y clic en el grupo) y las cargas de listas de miembros.
+- La tarjeta «entradas al flow» de la Vista general solo aparece para los clientes cuyo embudo usa ManyChat.
+- Evento futuro, sin implementar: anotarse a un encuentro presencial.
+- El Enjambre (unos 700 seguidores, sin comunidad de WhatsApp prevista): su logro de hoy son los seguidores nuevos y los formularios. Si algún día hay comunidad, se agrega un paso al embudo.

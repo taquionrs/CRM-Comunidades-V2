@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 69 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 78 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **35 tablas, 4 vistas y 86 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **37 tablas, 4 vistas y 90 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -29,6 +29,15 @@ Acciones del centro de acciones puestas en silencio hasta una fecha, con el moti
 | `motivo` | text |  |
 | `por` | text |  |
 | `creada_en` | timestamp with time zone | no nulo · por defecto now() |
+
+### `activacion_config` (074)
+Activación (Email) por cliente: páginas (landings) cuyos formularios cuentan para saber quién aceptó recibir emails. Solo se lee con activacion_destinatarios().
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `cliente_id` | uuid | PK · no nulo |
+| `landings` | text[] | no nulo · por defecto '{}'::text[] |
+| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
 
 ### `ads_campana_dia` (029)
 Gasto y resultados por día, medio, campaña, conjunto y comunidad (solo lo que cuenta para las métricas). Lo escribe la sincronización con Windsor. Sin datos personales.
@@ -132,6 +141,17 @@ Un cliente de Taquion = una cuenta de ManyChat = un universo aislado de comunida
 | `updated_at` | timestamp with time zone | no nulo · por defecto now() |
 | `meta_cuenta_id` | text | ID de la cuenta publicitaria de Meta (Windsor, conector facebook) de la que sale la inversión del cliente. |
 
+### `cliente_embudo` (080)
+Pasos del embudo de cada cliente, en orden, con la fuente de cada número. Cada cliente tiene su propia lógica.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `cliente_id` | uuid | PK · no nulo |
+| `orden` | integer | PK · no nulo |
+| `etiqueta` | text | no nulo |
+| `fuente` | text | no nulo |
+| `nota` | text |  |
+
 ### `comunidad` (001)
 Entidad mínima — solo lo que pide el documento de Jaz. Sin etapa/temporada/arquetipos (eso es de V1, no de este documento).
 
@@ -178,6 +198,17 @@ Hash (sha256) del secreto que n8n manda en el encabezado x-crm-secret. El valor 
 | `id` | boolean | PK · no nulo · por defecto true |
 | `clave_hash` | text | no nulo |
 | `cambiada_en` | timestamp with time zone | no nulo · por defecto now() |
+
+### `destacadas_config` (073)
+Configuración de Destacadas por cliente: página donde se publica, barrios posibles y canal de YouTube. Solo se lee con destacadas_de_cliente().
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `cliente_id` | uuid | PK · no nulo |
+| `landing` | text | no nulo |
+| `barrios` | text[] | no nulo · por defecto '{}'::text[] |
+| `youtube_canal` | text |  |
+| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
 
 ### `encuentro_asistencia` (062)
 Asistencia a encuentros marcada a mano: una fila por (página, encuentro, persona) con asistió sí/no, quién lo marcó y cuándo. Persona = clave de Contactos (últimos 10 dígitos del teléfono). Dato personal: solo se lee y escribe con las funciones de Marketing.
@@ -240,6 +271,24 @@ Avisos "la persona le escribió al número y no eligió comunidad" que manda la 
 | `recibido_en` | timestamp with time zone | no nulo · por defecto now() |
 | `anuncio_codigo` | text | Código de anuncio reconocido en el mensaje de la persona (catálogo anuncio_codigo). null = no venía código. |
 
+### `landing_cliente` (080)
+Nombre interno de cada landing o home (landings.events.client) y el cliente del CRM al que pertenece.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `landing` | text | PK · no nulo |
+| `cliente_id` | uuid | no nulo |
+
+### `menu_predeterminado` (072)
+Menú predeterminado del equipo (una sola fila). Solo se lee y escribe con las funciones de abajo.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | boolean | PK · no nulo · por defecto true |
+| `config` | jsonb | no nulo |
+| `actualizado_por` | text | no nulo · por defecto 'sin usuario'::text |
+| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
+
 ### `meta_ads_anuncio_metrica` (040)
 Métricas de Meta (Windsor) por día y anuncio. El detalle por anuncio de meta_ads_metrica; la suma de los anuncios de una comunidad y un día tiene que dar lo mismo (meta_anuncios_cuadre).
 
@@ -258,11 +307,11 @@ Métricas de Meta (Windsor) por día y anuncio. El detalle por anuncio de meta_a
 | `clics_enlace` | integer |  |
 | `conversaciones_meta` | integer | no nulo · por defecto 0 |
 | `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
-| `alcance` | integer | 077 · NULL = no llegó · no es aditivo entre días |
-| `reproducciones_3s` | integer | 077 · NULL = no llegó · Hook rate = esto ÷ impresiones |
-| `thruplays` | integer | 077 · NULL = no llegó · Hold rate = esto ÷ reproducciones_3s |
-| `visitas_perfil` | integer | 077 · NULL = no llegó |
-| `seguidores_ig` | integer | 077 · NULL = no llegó · Meta lo informa desde 2025-07-07 |
+| `alcance` | integer | Personas alcanzadas ese día. No es aditivo entre días (repite personas): sumado es un tope superior. NULL = no llegó. |
+| `reproducciones_3s` | integer | Reproducciones de video de 3 segundos. Hook rate = reproducciones_3s / impresiones. NULL = no llegó. |
+| `thruplays` | integer | ThruPlays (15 s o el video completo). Hold rate = thruplays / reproducciones_3s. NULL = no llegó. |
+| `visitas_perfil` | integer | Visitas al perfil de Instagram atribuidas al anuncio. NULL = no llegó. |
+| `seguidores_ig` | integer | Seguidores nuevos de Instagram atribuidos al anuncio (Meta lo informa desde 2025-07-07). NULL = no llegó. |
 
 ### `meta_ads_metrica` (001)
 Poblada por la función windsor-sync (Sección 4.A del documento) — spend/impresiones/conversaciones de Meta Ads por adset, mapeado a comunidad.adset_name. Sin WINDSOR_API_KEY configurada, esta tabla se mantiene vacía a propósito.
@@ -295,36 +344,6 @@ Gasto y resultados de Meta por cliente y día de las campañas globales (el pros
 | `clics` | integer | no nulo · por defecto 0 |
 | `leads_meta` | integer | no nulo · por defecto 0 |
 | `clics_enlace` | integer |  |
-
-### `activacion_config` (074)
-Activación (Email) por cliente: las páginas (landings) cuyos formularios cuentan para saber quién aceptó recibir emails. Solo se lee con `activacion_destinatarios()`.
-
-| Columna | Tipo | Notas |
-|---|---|---|
-| `cliente_id` | uuid | PK · no nulo · → cliente |
-| `landings` | text[] | no nulo · por defecto '{}'::text[] |
-| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
-
-### `destacadas_config` (073)
-Configuración de «Destacadas de la semana» por cliente: la página (landing) donde se publica, los barrios posibles y, si hay, el canal de YouTube. Solo se lee con `destacadas_de_cliente()`.
-
-| Columna | Tipo | Notas |
-|---|---|---|
-| `cliente_id` | uuid | PK · no nulo · → cliente |
-| `landing` | text | no nulo |
-| `barrios` | text[] | no nulo · por defecto '{}'::text[] |
-| `youtube_canal` | text |  |
-| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
-
-### `menu_predeterminado` (072)
-Menú predeterminado del equipo (una sola fila): orden de las áreas y de las pantallas de cada área, y cuáles se ven. Solo se lee y escribe con las funciones de abajo.
-
-| Columna | Tipo | Notas |
-|---|---|---|
-| `id` | boolean | PK · no nulo · por defecto true |
-| `config` | jsonb | no nulo |
-| `actualizado_por` | text | no nulo · por defecto 'sin usuario'::text |
-| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
 
 ### `miembro_comunidad` (020)
 Miembros de cada grupo (solo teléfono y fecha). Dato personal: solo se lee con ver_miembros_grupo() y la clave de carga.
@@ -514,8 +533,6 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 
 | Función | Desde | Qué hace |
 |---|---|---|
-| `video_por_anuncio(p_cliente, p_desde, p_hasta, p_comunidad)` | 079 | Sumas por anuncio de video y perfil (para Hook y Hold). Solo Marketing |
-| `semaforo_clientes()` | 079 | Acciones pendientes por prioridad de cada cliente activo. Solo Marketing |
 | `_clasificar_carga(p_comunidad uuid, p_filas jsonb)` 🔒 | 020 | — |
 | `_email_sesion()` 🔒 | 030 | — |
 | `_exigir_admin_crm()` 🔒 | 030 | — |
@@ -528,6 +545,8 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `_windsor_registrar_entrega()` 🔒 | 018 | — |
 | `acciones_pendientes(p_cliente uuid)` 🔒 | 045 | Centro de acciones: lo que el CRM necesita que completes para sus propias métricas, con el mensaje ya escrito y a dónde lleva. Una fila por acción, por prioridad. Solo Marketing. |
 | `acciones_personas(p_cliente uuid, p_hoy date)` 🔒 | 065 | Acciones del centro de acciones que salen de las etapas de las personas (en riesgo, posibles embajadores, nuevos sin grupo). Mismas columnas que acciones_pendientes. Solo Marketing. Solo lee. |
+| `activacion_destinatarios(p_cliente uuid)` 🔒 | 074 | Personas con email que aceptaron recibirlo (formularios de newsletter o suscripción de las páginas del cliente): email, nombre, barrio, página y primera aceptación. Solo Marketing. Solo lee. |
+| `aprobar_destacadas(p_cliente uuid, p_semana date, p_items jsonb)` 🔒 | 073 | Valida y publica las destacadas de una semana (1 a 3): agrega una versión de contenido de la página con «__destacadas» y conserva el resto. Solo Marketing. |
 | `asegurar_usuario_curado()` | 001 | — |
 | `asistencia_encuentros()` 🔒 | 062 | Todas las marcas de asistencia a encuentros (página, encuentro, persona, asistió, quién y cuándo). Solo Marketing. Solo lee. |
 | `bajas_reales_comunidad(p_comunidad uuid, p_desde date, p_hasta date)` 🔒 | 021 | Cantidad de salidas registradas al cargar la lista completa del grupo. NULL hasta la segunda carga de lista completa. Solo devuelve un número. |
@@ -545,6 +564,8 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `cruces_grupos(p_cliente uuid)` 🔒 | 068 | Cruces entre los grupos de un cliente, solo cantidades: integrantes actuales de cada grupo, personas que están en cada par de grupos, personas distintas y personas en 2 o más grupos. Solo Marketing. Solo lee. |
 | `datos_comunidad_planilla(p_comunidad uuid)` 🔒 | 030 | Para n8n: nombre de la comunidad y del cliente de un evento. Exige el encabezado x-crm-secret (o webhook-crm-secret), igual que registrar_envio_planilla. |
 | `desglose_campanas(p_cliente uuid, p_desde date, p_hasta date, p_comunidad uuid)` | 029 | Desglose por medio, campaña y conjunto de las campañas que cuentan. Incluye clics e impresiones del enlace (solo días con dato) para el CTR del enlace. Solo Marketing. |
+| `destacadas_de_cliente(p_cliente uuid)` 🔒 | 073 | Configuración de Destacadas de un cliente (página, barrios, canal de YouTube) y las destacadas vigentes. Solo Marketing. Solo lee. |
+| `embudo_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 080 | Embudo del cliente: cada paso de cliente_embudo con su valor en el período y la fuente del dato (landing, ManyChat, Meta o cargas de miembros). null = la fuente no tiene dato. Solo Marketing. |
 | `encuentros_publicados()` 🔒 | 056 | Encuentros publicados por página (clave __encuentros de la última versión de landings.content_versions). Solo lee. Solo Marketing. |
 | `entradas_flow_cliente(p_cliente uuid, p_desde date, p_hasta date, p_canal text)` 🔒 | 035 | Entradas al flow de un cliente en un período: clasificadas, sin clasificar (consultas generales sin registrar), total y tasa; más consultas generales (personas que escribieron sin elegir comunidad) y cuántas de ellas ya quedaron registradas en una comunidad. |
 | `entradas_por_anuncio(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 039 | Personas distintas por código de anuncio (entradas a flows de comunidad y sin clasificar) en un período. Solo conteos. |
@@ -552,12 +573,11 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `es_admin_crm()` 🔒 | 030 | — |
 | `es_marketing()` 🔒 | 030 | — |
 | `es_usuario_crm()` 🔒 | 030 | — |
+| `eventos_landing_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 080 | Conteo de eventos de las landings de un cliente (landings.events, emparejado con landing_cliente): eventos y visitantes distintos por landing, evento y destino. Solo Marketing. |
 | `ficha_persona(p_cliente uuid, p_clave text)` 🔒 | 060 | Ficha de una persona (clave de Contactos): sus datos, la línea de tiempo de todos sus registros de cualquier fuente y su estado con el historial de cambios. Más la asistencia a encuentros. Sin consentimientos todavía. Solo Marketing. Solo lee. |
+| `fijar_meta_encuentro(p_landing text, p_encuentro text, p_dias integer)` 🔒 | 076 | Elige el plazo (7, 14, 21, 30, 45, 60 o 90 días) en que se espera llenar el cupo de un encuentro publicado; con null borra la elección. Guarda quién y cuándo. Solo Marketing. |
 | `frescura_miembros(p_cliente uuid)` 🔒 | 049 | Última carga de lista completa de cada comunidad visible y días transcurridos (null si nunca se cargó). Solo conteos y fechas. |
-| `activacion_destinatarios(p_cliente uuid)` 🔒 | 074 | Personas con email que aceptaron recibirlo (formularios de newsletter o suscripción de las páginas del cliente): email, nombre, barrio, página y primera aceptación. Solo Marketing. Solo lee. |
-| `aprobar_destacadas(p_cliente uuid, p_semana date, p_items jsonb)` 🔒 | 073 | Valida y publica las destacadas de una semana (1 a 3): agrega una versión de contenido de la página con «__destacadas» y conserva el resto. Solo Marketing. |
-| `destacadas_de_cliente(p_cliente uuid)` 🔒 | 073 | Configuración de Destacadas de un cliente (página, barrios, canal de YouTube) y las destacadas vigentes. Solo Marketing. |
-| `guardar_menu_predeterminado(p_config jsonb)` 🔒 | 072 | Guarda el menú predeterminado del equipo (áreas, orden de pantallas y ocultas); con null lo borra. Solo administradores. |
+| `guardar_menu_predeterminado(p_config jsonb)` 🔒 | 072 | — |
 | `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid)` 🔒 | 026 | — |
 | `guardar_segmento(p_cliente uuid, p_nombre text, p_filtros jsonb)` 🔒 | 067 | Guarda (o reemplaza, si el nombre ya existe) un segmento de Contactos: nombre y filtros validados. Hasta 30 por cliente. Solo Marketing. |
 | `guardar_sponsor(p_cliente uuid, p_id uuid, p_marca text, p_comunidad uuid, p_precio numeric, p_moneda text, p_desde date, p_hasta date, p_incluye text[], p_notas text)` 🔒 | 071 | Crea (id nulo) o edita un sponsor de un barrio. Valida marca, barrio, precio, moneda USD/ARS, fechas y qué incluye; un barrio no puede tener dos sponsors con fechas que se pisan. Solo Marketing. |
@@ -565,16 +585,15 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `intereses_personas(p_cliente uuid)` 🔒 | 070 | Una fila por persona con los intereses que declaró (misma clave que Contactos). Solo Marketing. Solo lee. |
 | `lista_en_texto(p_items text[])` | 045 | — |
 | `mapa_grupos(p_cliente uuid, p_hoy date)` 🔒 | 069 | Para el mapa de CABA: por cada grupo del cliente, integrantes actuales, cuántos están también en otro grupo y su reparto por etapa. Solo cantidades. Solo Marketing. Solo lee. |
-| `fijar_meta_encuentro(p_landing text, p_encuentro text, p_dias integer)` 🔒 | 076 | Elige el plazo (7, 14, 21, 30, 45, 60 o 90 días) en que se espera llenar el cupo de un encuentro publicado; con null borra la elección. Guarda quién y cuándo. Solo Marketing. |
 | `marcar_asistencia(p_landing text, p_encuentro text, p_clave text, p_asistio boolean)` 🔒 | 062 | Marca si una persona (clave de Contactos) asistió a un encuentro publicado: true/false, o null para borrar la marca. Guarda quién y cuándo. Solo Marketing. |
-| `meta_en_vivo_programado()` 🔒 | 075 | Pide a la función meta-en-vivo (por pg_net) los últimos 3 días de Meta; la llama pg_cron cada 4 horas con dos secretos del Vault. No es llamable desde el panel. |
-| `menu_predeterminado()` 🔒 | 072 | Menú predeterminado del equipo y quién lo guardó (null si no hay). Lo puede leer cualquier usuario del CRM. |
-| `meta_anuncios_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 040 | Guarda en meta_ads_anuncio_metrica las filas por anuncio que la función meta-anuncios trajo de Windsor, con las reglas de comunidad_meta_origen. Reemplaza los días del rango. Solo service_role. |
+| `menu_predeterminado()` 🔒 | 072 | — |
+| `meta_anuncios_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 040 | Guarda en meta_ads_anuncio_metrica las filas por anuncio que la función meta-anuncios trajo de Windsor (gasto, clics, conversaciones, alcance, video y perfil de Instagram), con las reglas de comunidad_meta_origen. Reemplaza los días del rango. Solo service_role. |
 | `meta_anuncios_cuadre(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 040 | Suma de los anuncios contra meta_ads_metrica por comunidad (gasto, conversaciones y clics en el enlace). Debe coincidir salvo redondeo. Solo Marketing. |
 | `meta_en_vivo_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 027 | Aplica a meta_ads_metrica las filas que la función del servidor trajo de Windsor para un rango (hasta 31 días), con las reglas de comunidad_meta_origen. Solo service_role. |
+| `meta_en_vivo_programado()` 🔒 | 075 | Pide a la función meta-en-vivo (por pg_net) los últimos 3 días de Meta. La llama pg_cron cada 4 horas. Usa dos secretos del Vault (crm_service_role_key y crm_project_url). No es llamable desde el panel. |
 | `meta_sin_comunidad(p_tabla text)` | 015 | Conjuntos de anuncios de una campaña mapeada que no tienen comunidad: su gasto no se asigna hasta que se agreguen a comunidad_meta_origen. |
+| `metas_encuentros()` 🔒 | 076 | Plazo de la meta de cada encuentro con su fecha de inicio (primera publicación del encuentro; si no se sabe, el día en que se eligió). Solo Marketing. Solo lee. |
 | `metricas_globales_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 034 | Gasto y resultados de las campañas globales de un cliente en un período. Solo conteos para el rol General; la inversión solo para Marketing. |
-| `metas_encuentros()` 🔒 | 076 | Plazo de la meta de cada encuentro con su fecha de inicio (primera publicación; si no se sabe, el día en que se eligió). Solo Marketing. Solo lee. |
 | `mi_acceso()` 🔒 | 030 | Rol y permiso de administrador del usuario de la sesión. Vacío si no tiene acceso o la sesión venció (24 h). |
 | `miembros_nuevos_por_semana(p_cliente uuid, p_semanas integer)` 🔒 | 057 | Miembros nuevos por comunidad y por semana (lunes a domingo, hora de Buenos Aires), desde la fecha de ingreso de miembro_comunidad. Solo conteos, sin teléfonos. |
 | `normalizar_nombre(t text)` | 010 | Normaliza un nombre de Meta para compararlo: recorta, quita tildes, colapsa espacios, minúsculas. Igual a normalizarNombre() de scripts/lib/windsor-mapeo.mjs. |
@@ -596,11 +615,13 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `resumen_intereses(p_cliente uuid)` 🔒 | 070 | Cuántas personas declararon cada interés (solo cantidades) y cuántas declararon alguno. Solo Marketing. Solo lee. |
 | `retencion_por_alta(p_cliente uuid, p_hoy date)` 🔒 | 066 | Por mes de alta de las personas: cuántas son, cuántas entraron a un grupo, cuántas siguen, cuántas salieron y cuántas tuvieron actividad en los últimos 30 días. Solo Marketing. Solo lee. |
 | `segmentos_guardados(p_cliente uuid)` 🔒 | 067 | Lista los segmentos guardados de un cliente, del más nuevo al más viejo. Solo Marketing. Solo lee. |
+| `semaforo_clientes()` 🔒 | 079 | Semáforo por cliente activo: acciones pendientes (db/045) contadas por prioridad. Rojo = prioridad 1, amarillo = 2. Solo Marketing. |
 | `set_updated_at()` | 001 | — |
 | `sincronizar_meta_desde_windsor(p_tabla text)` | 015 | Convierte la tabla cruda que aterriza Windsor (windsor_raw) en meta_ads_metrica por comunidad, con comunidad_meta_origen. Idempotente. Deja el resultado en windsor_sync_log. |
 | `sponsors_cliente(p_cliente uuid, p_hoy date)` 🔒 | 071 | Barrios del cliente (con integrantes actuales) y todos sus sponsors con su estado hoy (activo, próximo o vencido). Solo Marketing. Solo lee. |
 | `usuarios_crm()` 🔒 | 030 | — |
 | `ver_miembros_grupo(p_clave text, p_comunidad uuid)` 🔒 | 019 | — |
+| `video_por_anuncio(p_cliente uuid, p_desde date, p_hasta date, p_comunidad uuid)` 🔒 | 079 | Video y perfil por anuncio (db/077): sumas por anuncio para calcular Hook y Hold. null = Meta no lo informó. El alcance no se suma. Solo Marketing. |
 | `vista_previa_carga_miembros(p_clave text, p_comunidad uuid, p_filas jsonb, p_lista_completa boolean)` 🔒 | 019 | — |
 
 🔒 = corre con permisos del dueño (`security definer`) y valida el rol dentro de la función.

@@ -8,7 +8,7 @@ import { celdaCsv, celdaContacto } from './util/csv.js';
 import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
 import { supabase, cfg } from './datos/cliente.js';
 import { limitesFecha, aplicarFiltrosDatos } from './datos/filtros.js';
-import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadVideoPorAnuncio, loadSemaforoClientes, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
+import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadVideoPorAnuncio, loadSemaforoClientes, loadEmbudoCliente, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
 import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/encuentros.js';
 import { renderActivacion, wireActivacion, loadActivacion } from './pestanas/activacion.js';
 import { renderDestacadas, wireDestacadas, loadDestacadas, estadoDestacadas } from './pestanas/destacadas.js';
@@ -1605,7 +1605,7 @@ async function renderAll(opts = {}){
     if (state.tab === 'vista_general') {
       // Vista general: lo mismo que Overview, más el período anterior de igual largo para ver qué cambió.
       const prev = periodoAnterior(state.fechaDesde, state.fechaHasta);
-      const [todas, global, entradasFlow, acciones, todasPrev, globalPrev, video, semaforo] = await Promise.all([
+      const [todas, global, entradasFlow, acciones, todasPrev, globalPrev, video, semaforo, embudo] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
         state.filtroComunidad ? Promise.resolve(null) : loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
@@ -1614,12 +1614,13 @@ async function renderAll(opts = {}){
         prev && !state.filtroComunidad ? loadGlobalCliente(prev.desde, prev.hasta) : Promise.resolve(null),
         loadVideoPorAnuncio(state.fechaDesde || null, state.fechaHasta || null, state.filtroComunidad || null),
         loadSemaforoClientes(),
+        loadEmbudoCliente(state.fechaDesde || null, state.fechaHasta || null),
       ]);
       const filtrar = (l) => state.filtroComunidad ? l.filter(c => c.id === state.filtroComunidad) : l;
       const visibles = filtrar(todas);
       const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
       const previo = todasPrev ? kpisDesdeComunidades(globalPrev && !state.filtroComunidad ? [...filtrar(todasPrev), globalPrev] : filtrar(todasPrev)) : null;
-      content.innerHTML = renderVistaGeneral({ actual: kpisDesdeComunidades(paraKpis), previo: previo && { ...previo, desde: prev.desde, hasta: prev.hasta }, comunidades: visibles, entradasFlow, acciones, video, semaforo },
+      content.innerHTML = renderVistaGeneral({ actual: kpisDesdeComunidades(paraKpis), previo: previo && { ...previo, desde: prev.desde, hasta: prev.hasta }, comunidades: visibles, entradasFlow, acciones, video, semaforo, embudo },
         { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '', aviso: state.avisoPeriodo || '' });
       wireFiltrosPeriodo((o) => renderAll(o));
       wireVistaGeneral();

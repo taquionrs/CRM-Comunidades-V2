@@ -137,6 +137,13 @@ export async function loadVideoPorAnuncio(desde, hasta, comunidad){
   if (error) { console.warn('video_por_anuncio:', error.message); return null; }
   return data || [];
 }
+// Embudo del cliente (db/080): cada paso con su valor y su fuente (landing, ManyChat, Meta o cargas de miembros). Solo Marketing; null si falta la migración.
+export async function loadEmbudoCliente(desde, hasta){
+  if (!esMarketing()) return null;
+  const { data, error } = await supabase.rpc('embudo_cliente', { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta });
+  if (error) { console.warn('embudo_cliente:', error.message); return null; }
+  return data || [];
+}
 // Semáforo de todos los clientes (db/079): acciones pendientes por prioridad. Solo Marketing; null si falta la migración.
 export async function loadSemaforoClientes(){
   if (!esMarketing()) return null;

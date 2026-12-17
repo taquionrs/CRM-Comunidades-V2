@@ -49,3 +49,13 @@ test("semáforo: rojo manda sobre amarillo", () => {
   assert.equal(colorSemaforo({ rojas: 0, amarillas: 1 }), "amarillo");
   assert.equal(colorSemaforo({ rojas: 0, amarillas: 0 }), "verde");
 });
+
+import { usaManychat } from "../public/app/pestanas/vista-general.js";
+test("la tarjeta de entradas al flow solo aplica si el embudo del cliente usa ManyChat", () => {
+  assert.equal(usaManychat(null), true);
+  assert.equal(usaManychat([]), true);
+  assert.equal(usaManychat([{ fuente: "landing_formularios" }, { fuente: "meta_seguidores" }]), false);
+  assert.equal(usaManychat([{ fuente: "landing_visitas" }, { fuente: "manychat_entradas" }]), true);
+  const sinFlow = queCambio({ clics_unicos_totales: 200 }, { clics_unicos_totales: 100 }, false, false);
+  assert.deepEqual(sinFlow, []);
+});
