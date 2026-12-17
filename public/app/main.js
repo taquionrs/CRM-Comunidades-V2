@@ -25,6 +25,7 @@ import { renderAcciones, wireAcciones } from './pestanas/acciones.js';
 import { renderOverview, wireComunidadesForm, kpisDesdeComunidades } from './pestanas/overview.js';
 import { renderAtribucion } from './pestanas/atribucion.js';
 import { renderUsuarios, wireUsuarios } from './pestanas/usuarios.js';
+import { renderBiblioteca, wireBiblioteca } from './pestanas/biblioteca.js';
 import { renderBaseLimpia, wireBaseLimpia } from './pestanas/base-limpia.js';
 import { renderDedup } from './pestanas/dedup.js';
 import { renderCrudo, wireCrudo, renderRepetidos, wireRepetidos, detenerRefrescoCrudo } from './pestanas/crudo.js';
@@ -234,7 +235,7 @@ function renderNav(){
   pintarMarca(document.getElementById('clienteMarca'), opcion ? opcion.textContent : '', esc);   // logo del cliente (o su nombre en texto si todavía no tiene)
   nav.innerHTML = grupos.map(a => `<div class="nav-area${a.key===activa.key?' activa':''}">${a.tabs.map(t => `<button class="nav-item ${state.tab===t.key?'active':''}" data-t="${t.key}">${t.label}</button>`).join('')}</div>`).join('');
   const fijo = document.getElementById('navFijo');
-  fijo.innerHTML = `<button class="nav-item ${state.tab==='configuracion'?'active':''}" data-t="configuracion">⚙ Configuración</button>`;
+  fijo.innerHTML = `<button class="nav-item ${state.tab==='configuracion'?'active':''}" data-t="configuracion">⚙ Configuración</button><button class="nav-item ${state.tab==='biblioteca'?'active':''}" data-t="biblioteca">📚 Biblioteca</button>`;   // fijos: se ven siempre, Biblioteca debajo de Configuración
   [...nav.querySelectorAll('.nav-item'), ...fijo.querySelectorAll('.nav-item')].forEach(btn => btn.onclick = () => { state.tab = btn.dataset.t; renderAll(); });
   const barra = document.getElementById('barraMovil');   // celular: barra inferior (solo se ve hasta 768 px)
   barra.innerHTML = renderBarraMovil(state.tab, tabsEnMenu(), esc);
@@ -1575,6 +1576,12 @@ async function renderAll(opts = {}){
     content.innerHTML = renderTemaConfig(leerTema()) + renderMenuConfig(tabsVisibles(), state.menuBorrador || menuNormalizado(tabsVisibles(), vigente()), vigente(), TAB_SUB, opcionesMenu());
     wireMenuConfig();
     wireTema();
+    return;
+  }
+
+  if (state.tab === 'biblioteca') {
+    content.innerHTML = renderBiblioteca();
+    wireBiblioteca();
     return;
   }
 

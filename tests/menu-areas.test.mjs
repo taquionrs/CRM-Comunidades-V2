@@ -6,7 +6,7 @@ import { AREAS, areaDe, agruparMenu, migasDe } from "../public/app/nucleo/areas.
 import { TABS } from "../public/app/nucleo/tabs.js";
 
 test("toda pestaña del CRM (y Usuarios, Configuración) está en exactamente un área", () => {
-  const todas = [...TABS.map(t => t.key), "usuarios", "configuracion"];
+  const todas = [...TABS.map(t => t.key), "usuarios", "configuracion", "biblioteca"];
   for (const k of todas) assert.equal(AREAS.filter(a => a.tabs.includes(k)).length, 1, k);
   const enAreas = AREAS.flatMap(a => a.tabs);
   assert.equal(new Set(enAreas).size, enAreas.length);

@@ -37,14 +37,16 @@ export const TAB_SUB = {
   activacion:'Campañas de email por Mailchimp — el recorrido paso a paso y cuál es el próximo paso ideal',
   usuarios:'Quién entra al CRM y con qué rol — solo administradores',
   configuracion:'Elegí qué pestañas ver en el menú y en qué orden — es una preferencia de este navegador',
+  biblioteca:'Los documentos del CRM: guías, definiciones, tracking, procedimientos y proyectos — la versión vigente a la vista',
 };
-// Pestaña a mostrar: la pedida si el rol la ve (o es Configuración, que siempre se ve); si no, Overview.
+// Pestaña a mostrar: la pedida si el rol la ve (o es Configuración o Biblioteca, que siempre se ven); si no, Overview.
 export function tabValida(clave, visibles){
-  return clave === 'configuracion' || (visibles || []).some(t => t.key === clave) ? clave : 'overview';
+  return clave === 'configuracion' || clave === 'biblioteca' || (visibles || []).some(t => t.key === clave) ? clave : 'overview';
 }
 // Título del encabezado para una pestaña ('Configuración' no está en la lista de pestañas visibles).
 export function tituloDeTab(clave, visibles){
   if (clave === 'configuracion') return 'Configuración';
+  if (clave === 'biblioteca') return 'Biblioteca';
   const t = (visibles || []).find(x => x.key === clave);
   return t ? t.label : 'Overview';
 }
