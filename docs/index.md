@@ -58,6 +58,7 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 **Contenido y email**
 - [Configurar Destacadas](how-to/configurar-destacadas.md)
 - [Configurar Activación (Email)](how-to/configurar-activacion-email.md)
+- [Configurar pulso-lectura (Vista general de Pulso)](how-to/configurar-pulso-lectura.md)
 
 **Automatizaciones en n8n** (los flujos exportados están en [`n8n/`](n8n/))
 - [Contactos de WhatsApp a una planilla](how-to/configurar-n8n-contactos-wsp.md)
@@ -68,6 +69,7 @@ Organizada según [Diátaxis](https://diataxis.fr/): agrupa por lo que necesitá
 
 - [Esquema de base de datos](reference/esquema-de-base-de-datos.md) (migraciones `db/001` a `db/078`)
 - [Contrato JSON de panel-data](reference/contrato-json-panel-data.md)
+- [Contrato JSON de pulso-lectura](reference/contrato-json-pulso-lectura.md)
 - [Variables de entorno](reference/variables-de-entorno.md)
 - [Integraciones](reference/integraciones.md)
 - [Clientes, comunidades y campañas de Meta](reference/clientes-y-campanas-de-meta.md)
