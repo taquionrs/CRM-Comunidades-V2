@@ -38,3 +38,14 @@ test("la consulta programada: cada 4 horas, 3 días, clave en el Vault y la func
   assert.match(sql, /revoke all on function crm_comunidades_v2\.meta_en_vivo_programado\(\) from public, anon, authenticated/);
   assert.match(leer("../supabase/functions/meta-en-vivo/index.ts"), /aceptarServicio: true/);
 });
+test("la consulta cada hora (db/081): agregado y por anuncio, de 08 a 22 h de Argentina, con los mismos secretos del Vault", () => {
+  const sql = leer("../db/081_meta_cada_hora.sql");
+  assert.match(sql, /cron\.schedule\('meta-en-vivo-programado', '0 0,1,11-23 \* \* \*'/);
+  assert.match(sql, /cron\.schedule\('meta-anuncios-programado', '20 0,1,11-23 \* \* \*'/);
+  assert.match(sql, /functions\/v1\/meta-anuncios/);
+  assert.match(sql, /vault\.decrypted_secrets/);
+  assert.match(sql, /\(v_hoy - 2\)::text/);
+  assert.ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(sql) && !/sb_secret_/.test(sql), "no hay ninguna clave escrita");
+  assert.match(sql, /revoke all on function crm_comunidades_v2\.meta_anuncios_programado\(\) from public, anon, authenticated/);
+  assert.match(leer("../supabase/functions/meta-anuncios/index.ts"), /aceptarServicio: true/);
+});

@@ -26,6 +26,15 @@ Hasta ahora Windsor escribía una vez por día y el panel mostraba eso. Con **"T
    ```
 4. Probar con un rango corto (por ejemplo, los últimos 3 días) y revisar el resumen y Consultas.
 
+## Carga automática cada hora (db/081)
+Desde la migración `db/081`, Meta se trae sola **cada hora, de 08:00 a 22:00 (hora de Argentina)**, sin tocar ningún botón:
+- **Agregado** (`meta-en-vivo-programado`, minuto 0): los últimos 3 días, lo que alimenta Control_Comunidades.
+- **Por anuncio** (`meta-anuncios-programado`, minuto 20): los últimos 3 días de cada anuncio, con video, Hook y Hold. Es lo que lee la Vista general. Solo guarda los anuncios cuya campaña y conjunto tengan una regla en [clientes y campañas de Meta](../reference/clientes-y-campanas-de-meta.md).
+- Usan los dos secretos del Vault de `db/075` (`crm_service_role_key` y `crm_project_url`). Si faltan, la corrida falla y queda el motivo en `cron.job_run_details`.
+- Para ver cómo van las corridas: `select j.jobname, d.status, d.start_time, left(d.return_message,150) from cron.job_run_details d join cron.job j using(jobid) where j.jobname like 'meta-%' order by d.start_time desc limit 10;`
+- Para frenar: `select cron.unschedule('meta-en-vivo-programado');` y `select cron.unschedule('meta-anuncios-programado');`. Para cambiar el horario, volver a correr el `cron.schedule` de `db/081` con otra expresión.
+- Meta y Windsor tienen su propia demora (de minutos a unas horas): «cada hora» es la frecuencia de consulta, no que el dato sea de ese mismo minuto.
+
 ## Seguridad
 - Solo la puede usar un usuario del CRM con rol **Marketing** y sesión vigente (login con SSO, ver [configurar el login](configurar-sso-cloudflare.md)). Además, la acotan dos límites: **31 días por pedido** y **una consulta cada 45 segundos** (se controla en la base).
 - Consume cuota de la API de Windsor. No devuelve teléfonos ni datos de personas: solo un resumen de cuántas filas se actualizaron.

@@ -3,7 +3,7 @@
 import { supabase } from '../datos/cliente.js';
 
 export const CLASE_PULSO = 'btn-pulso';
-// Meta se consulta solo cada 4 horas (db/075): pasadas 6 horas sin una consulta, algo no está llegando y se invita a actualizar.
+// Meta se consulta solo cada hora, de 08 a 22 h de Argentina (db/081; antes cada 4 horas, db/075): pasadas 6 horas sin una consulta, algo no está llegando y se invita a actualizar.
 export const HORAS_META_VIEJA = 6;
 
 export const consultaVieja = (ultima, horas = HORAS_META_VIEJA, ahora = Date.now()) => !ultima || ahora - new Date(ultima).getTime() > horas * 3600000;

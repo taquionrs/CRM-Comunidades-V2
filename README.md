@@ -22,7 +22,7 @@ Hermano de [`crm-comunidades`](https://github.com/MarketingTaquion/CRM-Comunidad
 - **Base de datos**: schema `crm_comunidades_v2`, en el **mismo proyecto Supabase que V1**. Migraciones `db/001` a `db/078` aplicadas (la última: catálogo de anuncios con `DELETE` con `WHERE`); las cargas de datos a mano están en `db/mantenimiento/`. Ver [`docs/reference/esquema-de-base-de-datos.md`](docs/reference/esquema-de-base-de-datos.md).
 - **Edge Functions**:
   - `manychat-webhook` — deployada. Recibe el contacto completo de ManyChat (WhatsApp o Instagram), valida el secreto del cliente, guarda el evento y registra los rechazos.
-  - `meta-anuncios` — trae de Windsor, por anuncio y por día, gasto, impresiones, alcance, video (Hook y Hold) y perfil de Instagram. Se corre cada 4 horas y a pedido.
+  - `meta-anuncios` — trae de Windsor, por anuncio y por día, gasto, impresiones, alcance, video (Hook y Hold) y perfil de Instagram. Se corre cada hora, de 08 a 22 h de Argentina (db/081), y a pedido.
   - `nominacion-sync` — deployada, opcional. Necesita `MANYCHAT_API_KEY`.
   - `panel-data` — endpoint JSON de solo lectura con el contrato de la Sección 4.C del documento de Jaz. Exige un usuario Marketing o la clave de servicio.
   - Otras: `meta-en-vivo`, `destacadas`, `activacion-email`: ver [integraciones](docs/reference/integraciones.md).
