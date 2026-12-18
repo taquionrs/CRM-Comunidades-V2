@@ -44,3 +44,4 @@ Por eso el "backend processing engine" de la Sección 1 se construye como Edge F
 | `windsor-sync` | Trae spend/impresiones/conversaciones → `meta_ads_metrica` | `WINDSOR_API_KEY` — 501 |
 | `nominacion-sync` | Completa nombre/email en `usuario_curado` | `MANYCHAT_API_KEY` — 501 |
 | `panel-data` | Arma el JSON consolidado (Sección 4.C) | Ninguna — siempre responde, con ceros si no hay datos |
+| `pulso-lectura` | Lectura de solo lectura para la Vista general de Pulso (semáforo, video, embudo, eventos) | `PULSO_LECTURA_TOKEN` — 503 (cerrada) |
