@@ -1,0 +1,14 @@
+# Netlify: configuración lista para una posible mudanza desde Vercel. Vercel la ignora (usa vercel.json), así que no cambia nada de lo actual.
+# Para mudar: crear el sitio en Netlify con este repo, cargar SUPABASE_URL y SUPABASE_ANON_KEY (mismas que en Vercel) y seguir docs/how-to/migrar-a-netlify.md.
+
+[build]
+  command = "npm run build"
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Los PDF de la Biblioteca NO están en public/: se copian junto a la función para que los entregue solo con sesión.
+[functions]
+  included_files = ["biblioteca/**"]

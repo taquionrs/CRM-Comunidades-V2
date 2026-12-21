@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { documentoPorId } from '../public/app/nucleo/biblioteca.js';
 
-const RAIZ = path.resolve(process.cwd(), 'biblioteca');
+const RAIZ_POR_DEFECTO = path.resolve(process.cwd(), 'biblioteca');
 
 function responder(res, estado, cuerpo, tipo = 'application/json; charset=utf-8', extra = {}){
   res.statusCode = estado;
@@ -18,7 +18,9 @@ function responder(res, estado, cuerpo, tipo = 'application/json; charset=utf-8'
 const error = (res, estado, mensaje) => responder(res, estado, JSON.stringify({ error: mensaje }));
 
 // Dependencias inyectables: así se prueba sin red ni disco.
-export function crearManejador({ env = process.env, llamar = fetch, leer = (ruta) => readFile(ruta) } = {}){
+// raiz: carpeta de los PDF. Vercel usa la de por defecto; la función de Netlify (netlify/functions/biblioteca.mjs) pasa la suya.
+export function crearManejador({ env = process.env, llamar = fetch, leer = (ruta) => readFile(ruta), raiz = RAIZ_POR_DEFECTO } = {}){
+  const RAIZ = path.resolve(raiz);
   return async function manejador(req, res){
     if (req.method !== 'GET' && req.method !== 'HEAD') return error(res, 405, 'Método no permitido');
     const url = new URL(req.url || '/', 'http://localhost');

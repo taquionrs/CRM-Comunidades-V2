@@ -7,3 +7,6 @@ public/config.js
 supabase/.temp/
 SECRETO-*.txt
 ensayo_*.sql
+
+# Local Netlify folder
+.netlify
