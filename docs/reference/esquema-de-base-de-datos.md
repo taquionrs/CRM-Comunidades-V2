@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 78 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 80 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **37 tablas, 4 vistas y 90 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **37 tablas, 4 vistas y 93 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -180,6 +180,7 @@ Qué campaña / conjunto de anuncios de Meta pertenece a cada comunidad. adset_n
 | `creado_en` | timestamp with time zone | no nulo · por defecto now() |
 | `cuenta` | boolean | no nulo · por defecto true · true = el gasto de esta regla cuenta para las métricas; false = se registra en Consultas pero no se suma (por ejemplo, campañas de interacción). |
 | `motivo_exclusion` | text | Por qué una regla no cuenta (solo si cuenta = false). |
+| `canal` | text | manychat = el anuncio lleva a un flow de ManyChat (suma a comunidades, costo por mensaje, por miembro y cobertura). sin_manychat = no hay flow detrás: va a un bloque aparte, siempre global del cliente. NULL = sin clasificar (se comporta como antes). |
 
 ### `config_carga_miembros` (019)
 Hash de la clave de carga (sha256). El valor real de la clave no se guarda en ningún archivo del repositorio.
@@ -533,6 +534,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 
 | Función | Desde | Qué hace |
 |---|---|---|
+| `_canal_regla(p_cliente uuid, p_campana text, p_adset text)` | 082 | — |
 | `_clasificar_carga(p_comunidad uuid, p_filas jsonb)` 🔒 | 020 | — |
 | `_email_sesion()` 🔒 | 030 | — |
 | `_exigir_admin_crm()` 🔒 | 030 | — |
@@ -553,7 +555,8 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `borrar_respuesta_formulario(p_id uuid)` 🔒 | 055 | Borra UNA respuesta de formulario (landings.form_submissions) por su id. Irreversible. Solo Marketing. Devuelve cuántas filas borró (0 o 1). |
 | `borrar_segmento(p_cliente uuid, p_id uuid)` 🔒 | 067 | Borra un segmento guardado de ese cliente. Devuelve si había algo para borrar. Solo Marketing. |
 | `borrar_sponsor(p_cliente uuid, p_id uuid)` 🔒 | 071 | Borra un sponsor de ese cliente. Devuelve si había algo para borrar. Solo Marketing. |
-| `campanas_windsor(p_dias integer, p_tabla text)` 🔒 | 026 | Campañas y conjuntos de anuncios que llegan de Windsor (últimos N días) con su gasto y estado (cuenta / no cuenta / sin asignar). Una campaña sin regla NO suma. |
+| `campanas_sin_manychat(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 082 | Campañas "sin ManyChat" de un cliente en un período (bloque aparte de Control_Comunidades): inversión, clics en el enlace e impresiones. La inversión solo para Marketing. |
+| `campanas_windsor(p_dias integer, p_tabla text)` 🔒 | 026 | Campañas y conjuntos de anuncios que llegan de Windsor (últimos N días) con su gasto, estado (cuenta / no cuenta / sin asignar) y canal (manychat / sin_manychat / sin clasificar). Una campaña sin regla NO suma. Solo Marketing. |
 | `cargar_miembros_grupo(p_clave text, p_comunidad uuid, p_archivo text, p_filas jsonb, p_cargada_por text, p_filas_leidas integer, p_repetidos integer, p_invalidos integer, p_sin_fecha integer, p_lista_completa boolean, p_duplicados text, p_confirmo_salidas boolean, p_usar_como_mi boolean)` 🔒 | 019 | — |
 | `comunidad_performance_rango(p_cliente uuid, p_desde date, p_hasta date, p_canal text)` 🔒 | 006 | — |
 | `consultas_windsor(p_limite integer)` 🔒 | 018 | Línea de tiempo de todo lo que pasa entre Windsor y el CRM (entregas, conversiones, corridas programadas, importaciones por CSV). Sin datos personales. |
@@ -563,7 +566,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `crr_por_carga_con_inversion(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 046 | CRR por intervalo entre cargas de lista completa (db/043) más la inversión de Meta del intervalo, para el costo por miembro neto. La inversión (plata) solo la ve Marketing; para el resto es null. |
 | `cruces_grupos(p_cliente uuid)` 🔒 | 068 | Cruces entre los grupos de un cliente, solo cantidades: integrantes actuales de cada grupo, personas que están en cada par de grupos, personas distintas y personas en 2 o más grupos. Solo Marketing. Solo lee. |
 | `datos_comunidad_planilla(p_comunidad uuid)` 🔒 | 030 | Para n8n: nombre de la comunidad y del cliente de un evento. Exige el encabezado x-crm-secret (o webhook-crm-secret), igual que registrar_envio_planilla. |
-| `desglose_campanas(p_cliente uuid, p_desde date, p_hasta date, p_comunidad uuid)` | 029 | Desglose por medio, campaña y conjunto de las campañas que cuentan. Incluye clics e impresiones del enlace (solo días con dato) para el CTR del enlace. Solo Marketing. |
+| `desglose_campanas(p_cliente uuid, p_desde date, p_hasta date, p_comunidad uuid)` | 029 | Desglose por medio, campaña y conjunto de las campañas que cuentan CON ManyChat (o sin clasificar). Las "sin ManyChat" van en campanas_sin_manychat. Solo Marketing. |
 | `destacadas_de_cliente(p_cliente uuid)` 🔒 | 073 | Configuración de Destacadas de un cliente (página, barrios, canal de YouTube) y las destacadas vigentes. Solo Marketing. Solo lee. |
 | `embudo_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 080 | Embudo del cliente: cada paso de cliente_embudo con su valor en el período y la fuente del dato (landing, ManyChat, Meta o cargas de miembros). null = la fuente no tiene dato. Solo Marketing. |
 | `encuentros_publicados()` 🔒 | 056 | Encuentros publicados por página (clave __encuentros de la última versión de landings.content_versions). Solo lee. Solo Marketing. |
@@ -578,7 +581,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `fijar_meta_encuentro(p_landing text, p_encuentro text, p_dias integer)` 🔒 | 076 | Elige el plazo (7, 14, 21, 30, 45, 60 o 90 días) en que se espera llenar el cupo de un encuentro publicado; con null borra la elección. Guarda quién y cuándo. Solo Marketing. |
 | `frescura_miembros(p_cliente uuid)` 🔒 | 049 | Última carga de lista completa de cada comunidad visible y días transcurridos (null si nunca se cargó). Solo conteos y fechas. |
 | `guardar_menu_predeterminado(p_config jsonb)` 🔒 | 072 | — |
-| `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid)` 🔒 | 026 | — |
+| `guardar_regla_campana(p_campana text, p_adset text, p_accion text, p_comunidad uuid, p_motivo text, p_por text, p_cliente uuid, p_canal text)` 🔒 | 026 | — |
 | `guardar_segmento(p_cliente uuid, p_nombre text, p_filtros jsonb)` 🔒 | 067 | Guarda (o reemplaza, si el nombre ya existe) un segmento de Contactos: nombre y filtros validados. Hasta 30 por cliente. Solo Marketing. |
 | `guardar_sponsor(p_cliente uuid, p_id uuid, p_marca text, p_comunidad uuid, p_precio numeric, p_moneda text, p_desde date, p_hasta date, p_incluye text[], p_notas text)` 🔒 | 071 | Crea (id nulo) o edita un sponsor de un barrio. Valida marca, barrio, precio, moneda USD/ARS, fechas y qué incluye; un barrio no puede tener dos sponsors con fechas que se pisan. Solo Marketing. |
 | `guardar_usuario_crm(p_email text, p_rol text, p_admin boolean)` 🔒 | 030 | — |
@@ -594,7 +597,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `meta_en_vivo_programado()` 🔒 | 075 | Pide a la función meta-en-vivo (por pg_net) los últimos 3 días de Meta. La llama pg_cron cada 4 horas. Usa dos secretos del Vault (crm_service_role_key y crm_project_url). No es llamable desde el panel. |
 | `meta_sin_comunidad(p_tabla text)` | 015 | Conjuntos de anuncios de una campaña mapeada que no tienen comunidad: su gasto no se asigna hasta que se agreguen a comunidad_meta_origen. |
 | `metas_encuentros()` 🔒 | 076 | Plazo de la meta de cada encuentro con su fecha de inicio (primera publicación del encuentro; si no se sabe, el día en que se eligió). Solo Marketing. Solo lee. |
-| `metricas_globales_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 034 | Gasto y resultados de las campañas globales de un cliente en un período. Solo conteos para el rol General; la inversión solo para Marketing. |
+| `metricas_globales_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 034 | Gasto y resultados de las campañas globales CON ManyChat de un cliente en un período (las "sin ManyChat" van aparte, ver campanas_sin_manychat). Solo conteos para el rol General; la inversión solo para Marketing. |
 | `mi_acceso()` 🔒 | 030 | Rol y permiso de administrador del usuario de la sesión. Vacío si no tiene acceso o la sesión venció (24 h). |
 | `miembros_nuevos_por_semana(p_cliente uuid, p_semanas integer)` 🔒 | 057 | Miembros nuevos por comunidad y por semana (lunes a domingo, hora de Buenos Aires), desde la fecha de ingreso de miembro_comunidad. Solo conteos, sin teléfonos. |
 | `normalizar_nombre(t text)` | 010 | Normaliza un nombre de Meta para compararlo: recorta, quita tildes, colapsa espacios, minúsculas. Igual a normalizarNombre() de scripts/lib/windsor-mapeo.mjs. |

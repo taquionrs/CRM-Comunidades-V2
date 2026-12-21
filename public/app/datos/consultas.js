@@ -59,6 +59,21 @@ export async function loadGlobalCliente(desde, hasta){
   if (error) { console.warn('metricas_globales_cliente:', error.message); return null; }   // si falla, las comunidades se ven igual
   return filaGlobalCliente(Array.isArray(data) ? data[0] : data);
 }
+// Campañas "sin ManyChat" del cliente en el período (db/082): el bloque aparte de Control_Comunidades. Si falla o falta la migración, devuelve null y no se muestra.
+export async function loadCampanasSinManychat(desde, hasta){
+  const { data, error } = await supabase.rpc('campanas_sin_manychat', { p_cliente: state.clienteId, p_desde: desde, p_hasta: hasta });
+  if (error) { console.warn('campanas_sin_manychat:', error.message); return null; }
+  return data || [];
+}
+// Campañas de Windsor con su canal, para el aviso del paso previo (solo Marketing). Se guarda 5 minutos por cliente: la consulta recorre toda la tabla de Windsor.
+export async function loadCampanasParaPasoPrevio(forzar = false){
+  const c = state.pasoPrevioCampanas;
+  if (!forzar && c && c.cliente === state.clienteId && Date.now() - c.t < 300000) return c.filas;
+  const { data, error } = await supabase.rpc('campanas_windsor', { p_dias: 90 });
+  if (error) { console.warn('campanas_windsor:', error.message); return null; }
+  state.pasoPrevioCampanas = { cliente: state.clienteId, t: Date.now(), filas: data || [] };
+  return state.pasoPrevioCampanas.filas;
+}
 // Miembros nuevos por comunidad y por semana (db/057): solo conteos. 6 semanas = las 5 que se muestran + 1 para comparar la primera.
 // Si la función todavía no está en la base (falta aplicar db/057) o falla, devuelve null y Overview se ve igual, sin esta tabla.
 export async function loadMiembrosNuevosSemana(semanas = 6){

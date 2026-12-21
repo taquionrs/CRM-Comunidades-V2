@@ -13,7 +13,8 @@ import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/enc
 import { renderActivacion, wireActivacion, loadActivacion } from './pestanas/activacion.js';
 import { renderDestacadas, wireDestacadas, loadDestacadas, estadoDestacadas } from './pestanas/destacadas.js';
 import { renderFormularios, wireFormularios, wirePersonas } from './pestanas/formularios.js';
-import { abrirCampanas } from './pantallas/campanas.js';
+import { abrirCampanas, pasoPrevioCampanas } from './pantallas/campanas.js';
+import { loadCampanasSinManychat, loadCampanasParaPasoPrevio } from './datos/consultas.js';
 import { abrirConsultasWindsor } from './pantallas/consultas-windsor.js';
 import { abrirCargaMiembros } from './pantallas/carga-miembros.js';
 import { pintarMarca } from './nucleo/logos-cliente.js';
@@ -1131,6 +1132,42 @@ function renderDesglose(filas, inversionTabla, filtroNombre){
     </div>`;
 }
 
+/* SIN-MANYCHAT:INICIO */
+// Campañas "con ManyChat" y "sin ManyChat" (db/082). Las que no llevan a un flow (interacción, alcance, visitas al perfil) van en su propio bloque:
+// no tienen entradas al flow, así que no entran en el costo por mensaje, por miembro ni en la cobertura, y no se suman a las comunidades.
+function renderPasoPrevioCanal(pp){
+  if (!pp) return '';
+  const chip = (txt, estilo) => `<span style="display:inline-block; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; ${estilo}">${txt}</span>`;
+  const mc = chip(`${fmtInt(pp.conManychat)} con ManyChat`, 'background:var(--azul-accion); border:1.5px solid var(--azul-accion); color:#fff');
+  const sin = chip(`${fmtInt(pp.sinManychat)} sin ManyChat`, 'background:transparent; border:1.5px solid var(--text-strong); color:var(--text-strong)');
+  const pend = pp.porClasificar > 0
+    ? chip(`${fmtInt(pp.porClasificar)} sin clasificar`, 'background:transparent; border:1.5px dashed var(--warn); color:var(--warn)') : '';
+  const aviso = pp.porClasificar > 0
+    ? `<div class="sub" style="margin:4px 0 0">Las campañas nuevas no suman hasta que decidas su canal; las que ya contaban siguen igual.</div>` : '';
+  return `<div id="pasoPrevioCanal" class="card" style="${pp.porClasificar > 0 ? 'border:1.5px dashed var(--warn)' : ''}; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+    <div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap"><span class="sub" style="margin:0; text-transform:uppercase; letter-spacing:.06em; font-weight:600">Paso previo</span><b>Clasificar campañas por canal</b>${mc}${sin}${pend}</div>${aviso}</div>
+    <button type="button" class="btn ${pp.porClasificar > 0 ? 'btn-azul' : ''}" id="btnClasificarCanal">${pp.porClasificar > 0 ? 'Clasificar ahora' : 'Revisar'}</button></div>`;
+}
+function renderSinManychat(filas){
+  if (!filas || !filas.length) return '';
+  const n = (v) => Number(v) || 0;
+  const mk = esMarketing();
+  const ctr = (f) => f.clics_enlace != null && n(f.impresiones_enlace) > 0 ? fmtPct(n(f.clics_enlace) / n(f.impresiones_enlace) * 100) : '—';
+  const cpc = (f) => mk && f.clics_enlace != null && n(f.clics_enlace) > 0 && f.inversion_enlace != null ? fmtMoney(Math.round(n(f.inversion_enlace) / n(f.clics_enlace) * 100) / 100) : '—';
+  const tot = filas.reduce((a, f) => ({ inv: a.inv + n(f.inversion), clics: a.clics + (f.clics_enlace != null ? n(f.clics_enlace) : 0), conEnlace: a.conEnlace || f.clics_enlace != null,
+    imp: a.imp + n(f.impresiones_enlace), invEnlace: a.invEnlace + n(f.inversion_enlace), ultimo: !a.ultimo || (f.ultimo_dia && f.ultimo_dia > a.ultimo) ? f.ultimo_dia : a.ultimo }),
+    { inv: 0, clics: 0, conEnlace: false, imp: 0, invEnlace: 0, ultimo: null });
+  const filaTot = { clics_enlace: tot.conEnlace ? tot.clics : null, impresiones_enlace: tot.imp, inversion_enlace: tot.invEnlace };
+  const cuerpo = filas.map(f => `<tr><td style="text-align:left; word-break:break-word">${esc(f.campana)}<div class="sub" style="margin:2px 0 0">${fmtInt(f.conjuntos)} ${f.conjuntos === 1 ? 'conjunto' : 'conjuntos'}</div></td>
+      <td>${mk ? fmtMoney(f.inversion) : '—'}</td><td>${f.clics_enlace != null ? fmtInt(f.clics_enlace) : '—'}</td><td>${ctr(f)}</td><td>${cpc(f)}</td><td>${esc(fmtDia(f.ultimo_dia))}</td></tr>`).join('');
+  return `<div class="card" id="bloqueSinManychat">
+    <div class="tabla-cab"><h3 style="margin:0; display:flex; gap:10px; align-items:center; flex-wrap:wrap"><span style="display:inline-block; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; border:1.5px solid var(--text-strong)">Sin ManyChat</span>Campañas sin flow detrás</h3></div>
+    <div class="sub">Interacción, alcance o visitas al perfil: no llevan a un flow de ManyChat. Van aparte y no entran en el costo por mensaje, por miembro ni en la cobertura, ni en los totales de las comunidades.</div>
+    <div class="tbl-wrap"><table><thead><tr><th style="text-align:left">Campaña</th><th>Inversión</th><th>Clics en el enlace</th><th>CTR del enlace</th><th>Costo por clic</th><th>Último día</th></tr></thead>
+      <tbody>${cuerpo}${filas.length > 1 ? `<tr style="font-weight:700"><td style="text-align:left">Total sin ManyChat</td><td>${mk ? fmtMoney(tot.inv) : '—'}</td><td>${tot.conEnlace ? fmtInt(tot.clics) : '—'}</td><td>${ctr(filaTot)}</td><td>${cpc(filaTot)}</td><td>${esc(fmtDia(tot.ultimo))}</td></tr>` : ''}</tbody></table></div></div>`;
+}
+/* SIN-MANYCHAT:FIN */
+
 function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todos', desglose = null, entradasFlow = null, rendimiento = null, crr = null, acciones = null, frescura = null){
   const porComunidad = filtroComunidad ? comunidades.filter(c => c.id === filtroComunidad) : comunidades;
 
@@ -1225,6 +1262,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
     </div>
     <div class="sub" id="metaVivoEstado" role="status" style="margin:0 0 10px; ${state.metaVivo && state.metaVivo.tipo === 'error' ? 'color:var(--danger)' : state.metaVivo && state.metaVivo.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((state.metaVivo && state.metaVivo.texto) || '')}</div>
     <div class="sub" id="reporteEstado" role="status" style="margin:0 0 10px; ${state.reporteSemanal && state.reporteSemanal.tipo === 'error' ? 'color:var(--danger)' : state.reporteSemanal && state.reporteSemanal.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((state.reporteSemanal && state.reporteSemanal.texto) || '')}</div>
+    ${!esMarketing() ? '' : renderPasoPrevioCanal(state.canalesControl && state.canalesControl.pasoPrevio)}
     <div class="card"><div class="tabla-cab"><h3 style="margin:0">Métricas por comunidad</h3><span class="tabla-botones"><button class="btn" id="btnTablaFlyer" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un PDF de una página con los números clave, el semáforo de cada comunidad y cómo leerlo, listo para mandar al cliente. Usa las fechas y la comunidad elegidas">Flyer del reporte (PDF)</button><button class="btn" id="btnTablaXlsx" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un Excel con formato profesional (etapas con color, números y monedas, semáforos, fila del total) de lo que ves en esta tabla: columnas visibles, comunidad, canal y fechas elegidos. Para elegir qué columnas salen, usá el botón Columnas">Exportar Excel</button><button class="btn" id="btnTablaCsv" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga en CSV lo que ves en esta tabla (columnas visibles, comunidad, canal y fechas elegidos), con formato para presentar a los clientes. Para elegir qué columnas salen, usá el botón Columnas">Exportar CSV</button></span></div>
       <div class="sub" id="tablaXlsxEstado" role="status" style="margin:0 0 6px"></div>
       <div class="sub">Etapas, de izquierda a derecha: Alcanzar · Intención · Control del tracking · Activación · Ingreso · Permanencia (incluye el CRR y el churn entre cargas de lista completa: Retención de miembros)</div>
@@ -1235,6 +1273,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
       <div class="tbl-wrap"><table class="tabla-metricas"><caption class="sr-only">Métricas por comunidad, ordenadas por etapa del recorrido: ${tramosDeGrupos(visibles).map(x => x.grupo).join(', ')}</caption><thead><tr class="fila-grupos"><th rowspan="2" scope="col" class="th-com">Comunidad</th>${encabezadoGrupos}</tr><tr>${encabezados}</tr></thead><tbody>${filas}${filaTotal}</tbody></table></div>
     </div>
     ${!esMarketing() ? '' : renderDesglose(desglose, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : t.inv, filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '')}
+    ${renderSinManychat(state.canalesControl && state.canalesControl.sinManychat)}
     ${renderSemaforoCobertura(comunidades, t.convCom, t.ent, canalActivo)}
     ${!esMarketing() ? '' : renderRendimiento(rendimiento, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : sumaDe(comunidades.filter(c => !c.es_global), 'inversion'), filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '', canalActivo)}</div></div>`;
 }
@@ -1302,7 +1341,9 @@ function wireControl(){
   const consultas = document.getElementById('btnConsultas');
   if (consultas) consultas.onclick = abrirConsultasWindsor;
   const campanasBtn = document.getElementById('btnCampanas');
-  if (campanasBtn) campanasBtn.onclick = abrirCampanas;
+  if (campanasBtn) campanasBtn.onclick = () => abrirCampanas({ alCerrar: () => renderAll() });
+  const clasificarBtn = document.getElementById('btnClasificarCanal');
+  if (clasificarBtn) clasificarBtn.onclick = () => abrirCampanas({ clasificar: true, alCerrar: () => renderAll() });
   resaltarMetaSiHaceFalta('btnMetaVivo');
   const metaVivo = document.getElementById('btnMetaVivo');
   if (metaVivo) metaVivo.onclick = traerMetaEnVivo;
@@ -1656,6 +1697,12 @@ async function renderAll(opts = {}){
         fijos ? fijos.acciones : loadAcciones(),
         fijos ? fijos.frescura : loadFrescura(),
       ]);
+      // Campañas con / sin ManyChat (db/082): si la migración no está aplicada o falla, devuelven null y Control se ve como antes.
+      const [sinManychat, campanasPaso] = await Promise.all([
+        loadCampanasSinManychat(state.fechaDesde || null, state.fechaHasta || null),
+        esMarketing() ? loadCampanasParaPasoPrevio() : Promise.resolve(null),
+      ]);
+      state.canalesControl = { sinManychat, pasoPrevio: campanasPaso ? pasoPrevioCampanas(campanasPaso, (state.clientes || []).find(c => c.id === state.clienteId) || null) : null };
       if (!fijos) state.fijosControl = { cliente: state.clienteId, t: Date.now(), crr, acciones, frescura };
       // La fila de campañas globales va al final y suma en el total del cliente; con una comunidad elegida no aparece (no es de esa comunidad).
       const comunidades = global && state.canalControl === 'todos' ? [...comunidadesRango, global] : comunidadesRango;
