@@ -1054,6 +1054,8 @@ function renderSemaforoCobertura(comunidades, totalConv, totalEnt, canalActivo){
 
 // Bloque "Rendimiento por anuncio" (PR #72, db/041): al final de Control_Comunidades, solo Marketing (lleva gasto). Una fila por anuncio de Meta;
 // las entradas del CRM solo se pueden atribuir a un anuncio cuya plantilla lleve el código (piloto: Palermo, P1 a P4).
+// Oculto el 21/12/2026 por pedido de Juan: la tabla quedó en desuso. Para volver a mostrarla, poner true (el resto del código sigue intacto).
+const MOSTRAR_RENDIMIENTO_POR_ANUNCIO = false;
 function renderRendimiento(filas, inversionTabla, filtroNombre, canalActivo){
   const boton = `<button class="btn" id="btnAnuncios" type="button" title="Consulta a Windsor ahora, para el rango de fechas elegido, el gasto, los clics y las conversaciones de cada anuncio">Traer anuncios de Meta</button>`;
   const am = state.anunciosMeta;
@@ -1280,7 +1282,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
     ${!esMarketing() ? '' : renderDesglose(desglose, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : t.inv, filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '')}
     ${renderSinManychat(state.canalesControl && state.canalesControl.sinManychat)}
     ${renderSemaforoCobertura(comunidades, t.convCom, t.ent, canalActivo)}
-    ${!esMarketing() ? '' : renderRendimiento(rendimiento, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : sumaDe(comunidades.filter(c => !c.es_global), 'inversion'), filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '', canalActivo)}</div></div>`;
+    ${!esMarketing() || !MOSTRAR_RENDIMIENTO_POR_ANUNCIO ? '' : renderRendimiento(rendimiento, filtroComunidad ? (porComunidad[0] ? Number(porComunidad[0].inversion) || 0 : 0) : sumaDe(comunidades.filter(c => !c.es_global), 'inversion'), filtroComunidad && porComunidad[0] ? porComunidad[0].nombre : '', canalActivo)}</div></div>`;
 }
 
 // Panel "Columnas": mostrar/ocultar, reordenar con ↑ ↓ o arrastrando, restablecer.
