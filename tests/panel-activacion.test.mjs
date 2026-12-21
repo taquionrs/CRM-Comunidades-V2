@@ -74,7 +74,7 @@ test("prueba en el panel: emails escritos a mano, enlace solo de Mailchimp y tar
   const base = { personas: { total: 0, conEmail: 0, porBarrio: [] }, destacadas: false };
   assert.ok(!A.renderActivacion({ ...base, mc: { conectado: false, error: "x" } }).includes("actPrueba"));
   const con = A.renderActivacion({ ...base, mc: { conectado: true, cuenta: "C", audiencias: [{ id: "a1", nombre: "<b>Aud</b>", contactos: 0, tieneBarrio: false }], campanas: [] } });
-  assert.ok(con.includes('id="actPrueba"') && con.includes('id="actBorrador"') && con.includes('id="actCampoBarrio"'));
+  assert.ok(con.includes('id="actPrueba"') && con.includes('id="armBorrador"') && con.includes('id="actCampoBarrio"'));
   assert.ok(!con.includes("<b>Aud</b>"), "el nombre de la audiencia va escapado");
   const sinCampo = A.renderActivacion({ ...base, mc: { conectado: true, cuenta: "C", audiencias: [{ id: "a1", nombre: "Aud", contactos: 0, tieneBarrio: true }], campanas: [] } });
   assert.ok(!sinCampo.includes("actCampoBarrio"));

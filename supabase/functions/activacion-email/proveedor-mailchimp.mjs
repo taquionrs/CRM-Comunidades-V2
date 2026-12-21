@@ -132,7 +132,8 @@ export async function subirAudiencia({ clave, audiencia, destinatarios, clienteS
   return { ok: true, ...total };
 }
 
-// ---------- Borrador de campaña (etapa 3). NUNCA envía: no existe ninguna llamada a /actions/send ni a /actions/schedule en este archivo. ----------
+// ---------- Borrador de campaña (etapa 3). NUNCA envía la campaña: no existe ninguna llamada a /actions/send ni a /actions/schedule en este archivo. ----------
+// Lo único que se manda es un email de PRUEBA (/actions/test) a los emails indicados (máx. 5), para ver cómo llega.
 const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Contenido HTML sencillo para el borrador. Lleva el enlace de baja y la dirección de la audiencia, que Mailchimp exige para poder enviar. */
@@ -146,12 +147,22 @@ export function htmlDeBorrador({ titulo, texto }) {
  * le pone contenido y corre el chequeo de «listo para enviar». Devuelve el id, el enlace para abrirlo en Mailchimp y los problemas del chequeo.
  * No envía ni programa nada.
  */
-export async function crearBorrador({ clave, audiencia, emails, asunto, titulo, texto, fetchFn = fetch }) {
+/** Valida el HTML armado en el panel (armador de emails): tamaño, sin scripts y con lo que Mailchimp exige para poder enviar. Devuelve el texto de error o null. */
+export function problemaDeHtml(html) {
+  if (typeof html !== "string" || !html.trim()) return "El email armado está vacío.";
+  if (html.length > 200000) return "El email armado es demasiado grande (máximo 200 KB).";
+  if (/<script|javascript:|\son[a-z]+\s*=/i.test(html)) return "El email armado no puede llevar scripts.";
+  if (!html.includes("*|UNSUB|*") || !html.includes("*|LIST:ADDRESS|*")) return "Al email le faltan el enlace de baja y la dirección de la audiencia (los exige Mailchimp).";
+  return null;
+}
+
+export async function crearBorrador({ clave, audiencia, emails, asunto, titulo, texto, html, fetchFn = fetch }) {
   if (!IDENT.test(String(audiencia ?? ""))) return { ok: false, error: "La audiencia no es válida." };
   const lista = [...new Set((emails ?? []).map((e) => String(e ?? "").trim().toLowerCase()))];
   if (!lista.length || lista.length > 5 || lista.some((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return { ok: false, error: "El borrador de prueba necesita de 1 a 5 emails válidos." };
-  const subject = String(asunto ?? "").trim().slice(0, 150), tit = String(titulo ?? "").trim().slice(0, 150);
+  const subject = String(asunto ?? "").trim().slice(0, 150), tit = (String(titulo ?? "").trim() || (html !== undefined ? String(asunto ?? "").trim() : "")).slice(0, 150);
   if (!subject || !tit) return { ok: false, error: "Faltan el asunto y el título." };
+  if (html !== undefined) { const pr = problemaDeHtml(html); if (pr) return { ok: false, error: pr }; }
   const c = conexion(clave, fetchFn);
   if (c.error) return { ok: false, error: c.error };
 
@@ -168,10 +179,25 @@ export async function crearBorrador({ clave, audiencia, emails, asunto, titulo, 
     settings: { subject_line: subject, title: tit, from_name: def.from_name, reply_to: def.from_email },
   });
   if (!camp.ok) return { ok: false, error: camp.error };
-  const cont = await c.pedir("PUT", `/campaigns/${camp.d.id}/content`, { html: htmlDeBorrador({ titulo: tit, texto }) });
+  const cont = await c.pedir("PUT", `/campaigns/${camp.d.id}/content`, { html: html !== undefined ? html : htmlDeBorrador({ titulo: tit, texto }) });
   if (!cont.ok) return { ok: false, error: cont.error, campana: camp.d.id };
   const chk = await c.pedir("GET", `/campaigns/${camp.d.id}/send-checklist`);
   const items = chk.ok && Array.isArray(chk.d.items) ? chk.d.items.filter((i) => i.type !== "success").map((i) => ({ tipo: txt(i.type), detalle: txt(i.details).slice(0, 200) })) : null;
   const dc = servidorDe(clave);
   return { ok: true, campana: camp.d.id, enlace: camp.d.web_id ? `https://${dc}.admin.mailchimp.com/campaigns/edit?id=${camp.d.web_id}` : null, destinatarios: lista.length, listo: chk.ok ? chk.d.is_ready === true : null, problemas: items, estado: txt(camp.d.status) || "save" };
+}
+
+/**
+ * Manda un email de PRUEBA de un borrador a los `emails` indicados (máx. 5), para ver cómo llega. No es el envío de la campaña:
+ * no llega a la audiencia y no se programa nada.
+ */
+export async function enviarPrueba({ clave, campana, emails, fetchFn = fetch }) {
+  if (!IDENT.test(String(campana ?? ""))) return { ok: false, error: "La campaña no es válida." };
+  const lista = [...new Set((emails ?? []).map((e) => String(e ?? "").trim().toLowerCase()))];
+  if (!lista.length || lista.length > 5 || lista.some((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return { ok: false, error: "La prueba necesita de 1 a 5 emails válidos." };
+  const c = conexion(clave, fetchFn);
+  if (c.error) return { ok: false, error: c.error };
+  const r = await c.pedir("POST", `/campaigns/${campana}/actions/test`, { test_emails: lista, send_type: "html" });
+  if (!r.ok) return { ok: false, error: r.error };
+  return { ok: true, enviados: lista.length };
 }

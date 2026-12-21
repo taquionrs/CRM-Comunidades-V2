@@ -148,5 +148,53 @@ test("borrador: valida emails y textos, escapa el HTML y lleva baja y dirección
 });
 test("el código de Mailchimp no contiene ninguna llamada para enviar ni programar campañas", () => {
   const src = fs.readFileSync(new URL("../supabase/functions/activacion-email/proveedor-mailchimp.mjs", import.meta.url), "utf8");
-  assert.ok(!/["'`/]actions\/(send|schedule|test)/.test(src.replace(/\/\/.*$/gm, "")), "ni send, ni schedule");
+  const codigo = src.replace(/\/\/.*$/gm, "");
+  assert.ok(!/["'`/]actions\/(send|schedule)/.test(codigo), "ni send, ni schedule");
+  assert.equal([...codigo.matchAll(/actions\/([a-z]+)/g)].map((m) => m[1]).join(","), "test", "lo único con 'actions' es el email de prueba");
+});
+
+import { enviarPrueba, problemaDeHtml } from "../supabase/functions/activacion-email/logica.mjs";
+import { construirEmail } from "../public/app/nucleo/email.js";
+const BLOQUES = [{ tipo: "encabezado" }, { tipo: "titulo", texto: "Hola" }, { tipo: "boton", texto: "Ir", url: "https://x.com" }];
+const CLAVE_OK = "a".repeat(32) + "-us2";
+test("borrador con email armado: usa ese HTML tal cual y no exige el título", async () => {
+  const html = construirEmail({ nombre: "Cortado" }, BLOQUES);
+  assert.equal(problemaDeHtml(html), null, "lo que genera el armador pasa la validación");
+  const llamadas = [];
+  const fetchFn = async (url, o = {}) => {
+    llamadas.push([o.method ?? "GET", url, o.body ? JSON.parse(o.body) : null]);
+    const r = (d) => ({ ok: true, status: 200, json: async () => d });
+    if (url.includes("/segments")) return r({ id: 5 });
+    if (url.includes("/send-checklist")) return r({ is_ready: true, items: [] });
+    if (url.includes("/content")) return r({});
+    if (url.endsWith("/campaigns")) return r({ id: "c9", web_id: 1 });
+    return r({ campaign_defaults: { from_name: "T", from_email: "t@x.com" } });
+  };
+  const r = await crearBorrador({ clave: CLAVE_OK, audiencia: "5e9693b5d5", emails: ["a@x.com"], asunto: "Asunto", html, fetchFn });
+  assert.equal(r.ok, true); assert.equal(r.listo, true);
+  assert.equal(llamadas.find((l) => l[1].endsWith("/content"))[2].html, html);
+  assert.equal(llamadas.find((l) => l[0] === "POST" && l[1].endsWith("/campaigns"))[2].settings.title, "Asunto");
+});
+test("borrador con email armado: rechaza HTML vacío, enorme, con scripts o sin baja y dirección", async () => {
+  for (const [html, re] of [["", /vac/], ["x".repeat(200001), /grande/], ["<p>*|UNSUB|* *|LIST:ADDRESS|*</p><script>1</script>", /scripts/], ["<p onclick=\"x()\">*|UNSUB|* *|LIST:ADDRESS|*</p>", /scripts/], ["<p>hola</p>", /baja/]]) {
+    const r = await crearBorrador({ clave: CLAVE_OK, audiencia: "5e9693b5d5", emails: ["a@x.com"], asunto: "A", html, fetchFn: async () => { throw new Error("no debe llamar"); } });
+    assert.equal(r.ok, false); assert.match(r.error, re);
+  }
+});
+test("enviar prueba: manda un email de prueba del borrador a los emails indicados y nada más", async () => {
+  const llamadas = [];
+  const fetchFn = async (url, o = {}) => { llamadas.push([o.method, url, JSON.parse(o.body)]); return { ok: true, status: 204, json: async () => ({}) }; };
+  const r = await enviarPrueba({ clave: CLAVE_OK, campana: "abc123def", emails: ["A@x.com", "a@x.com", "b@x.com"], fetchFn });
+  assert.deepEqual(r, { ok: true, enviados: 2 });
+  assert.equal(llamadas.length, 1);
+  assert.match(llamadas[0][1], /\/campaigns\/abc123def\/actions\/test$/);
+  assert.deepEqual(llamadas[0][2], { test_emails: ["a@x.com", "b@x.com"], send_type: "html" });
+});
+test("enviar prueba: valida campaña y emails antes de llamar a Mailchimp", async () => {
+  const nada = async () => { throw new Error("no debe llamar"); };
+  for (const [campana, emails] of [["../x", ["a@x.com"]], ["abc123def", []], ["abc123def", ["no-email"]], ["abc123def", ["a@x.com", "b@x.com", "c@x.com", "d@x.com", "e@x.com", "f@x.com"]]]) {
+    assert.equal((await enviarPrueba({ clave: CLAVE_OK, campana, emails, fetchFn: nada })).ok, false);
+  }
+  const ts = fs.readFileSync(new URL("../supabase/functions/activacion-email/index.ts", import.meta.url), "utf8");
+  assert.match(ts, /accion === "enviar_prueba"[\s\S]*P\.enviarPrueba/);
 });

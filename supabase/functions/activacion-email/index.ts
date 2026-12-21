@@ -43,7 +43,12 @@ Deno.serve(async (req) => {
   }
   if (c.accion === "borrador") {
     // Borrador de prueba: solo a los emails indicados (máx. 5). Nunca envía.
-    const r = await P.crearBorrador({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia, emails: c.emails, asunto: c.asunto, titulo: c.titulo, texto: c.texto });
+    const r = await P.crearBorrador({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia, emails: c.emails, asunto: c.asunto, titulo: c.titulo, texto: c.texto, html: c.html });
+    return r.ok ? json(r) : json({ error: r.error }, 422);
+  }
+  if (c.accion === "enviar_prueba") {
+    // Un email de PRUEBA del borrador a los emails indicados (máx. 5). No es el envío de la campaña.
+    const r = await P.enviarPrueba({ clave: Deno.env.get(P.VARIABLE_CLAVE), campana: c.campana, emails: c.emails });
     return r.ok ? json(r) : json({ error: r.error }, 422);
   }
   if (c.accion === "subir") {
@@ -63,5 +68,5 @@ Deno.serve(async (req) => {
     const r = await P.subirAudiencia({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia, destinatarios: data ?? [], clienteSlug: cli?.slug });
     return r.ok ? json(r) : json({ error: r.error }, 422);
   }
-  return json({ error: "Acción no válida (estado, campo_barrio, subir o borrador)." }, 400);
+  return json({ error: "Acción no válida (estado, campo_barrio, subir, borrador o enviar_prueba)." }, 400);
 });

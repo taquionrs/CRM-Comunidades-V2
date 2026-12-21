@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 80 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 84 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **37 tablas, 4 vistas y 93 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **38 tablas, 4 vistas y 94 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -211,6 +211,15 @@ Configuración de Destacadas por cliente: página donde se publica, barrios posi
 | `youtube_canal` | text |  |
 | `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
 
+### `email_tema` (086)
+Diseño de cada cliente para armar emails en Activación (Email): colores, tipografía, logo y ancho (JSON). Solo Marketing.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `cliente_id` | uuid | PK · no nulo |
+| `tema` | jsonb | no nulo |
+| `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
+
 ### `encuentro_asistencia` (062)
 Asistencia a encuentros marcada a mano: una fila por (página, encuentro, persona) con asistió sí/no, quién lo marcó y cuándo. Persona = clave de Contactos (últimos 10 dígitos del teléfono). Dato personal: solo se lee y escribe con las funciones de Marketing.
 
@@ -296,7 +305,7 @@ Métricas de Meta (Windsor) por día y anuncio. El detalle por anuncio de meta_a
 | Columna | Tipo | Notas |
 |---|---|---|
 | `cliente_id` | uuid | PK · no nulo |
-| `comunidad_id` | uuid | no nulo |
+| `comunidad_id` | uuid |  |
 | `fecha` | date | PK · no nulo |
 | `ad_id` | text | PK · no nulo |
 | `ad_nombre` | text | no nulo · por defecto ''::text |
@@ -593,9 +602,9 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `meta_anuncios_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 040 | Guarda en meta_ads_anuncio_metrica las filas por anuncio que la función meta-anuncios trajo de Windsor (gasto, clics, conversaciones, alcance, video y perfil de Instagram), con las reglas de comunidad_meta_origen. Reemplaza los días del rango. Solo service_role. |
 | `meta_anuncios_cuadre(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 040 | Suma de los anuncios contra meta_ads_metrica por comunidad (gasto, conversaciones y clics en el enlace). Debe coincidir salvo redondeo. Solo Marketing. |
 | `meta_anuncios_programado()` 🔒 | 081 | Pide a la función meta-anuncios (por pg_net) los últimos 3 días de Meta por anuncio. La llama pg_cron una vez por hora, de 08 a 22 h de Argentina. Usa los secretos del Vault crm_service_role_key y crm_project_url. No es llamable desde el panel. |
-| `meta_repaso_programado(text)` 🔒 | 084 | Repaso nocturno: pide a meta-en-vivo o a meta-anuncios (por pg_net) los últimos 14 días de Meta. Lo llama pg_cron a las 03:30 y 03:50 de Argentina. Usa los secretos del Vault crm_service_role_key y crm_project_url. No es llamable desde el panel. |
 | `meta_en_vivo_aplicar(p_filas jsonb, p_desde date, p_hasta date)` 🔒 | 027 | Aplica a meta_ads_metrica las filas que la función del servidor trajo de Windsor para un rango (hasta 31 días), con las reglas de comunidad_meta_origen. Solo service_role. |
 | `meta_en_vivo_programado()` 🔒 | 075 | Pide a la función meta-en-vivo (por pg_net) los últimos 3 días de Meta. La llama pg_cron cada 4 horas. Usa dos secretos del Vault (crm_service_role_key y crm_project_url). No es llamable desde el panel. |
+| `meta_repaso_programado(p_funcion text)` 🔒 | 084 | Repaso nocturno: pide a meta-en-vivo o a meta-anuncios (por pg_net) los últimos 14 días de Meta. Lo llama pg_cron a las 03:30 y 03:50 de Argentina. Usa los secretos del Vault crm_service_role_key y crm_project_url. No es llamable desde el panel. |
 | `meta_sin_comunidad(p_tabla text)` | 015 | Conjuntos de anuncios de una campaña mapeada que no tienen comunidad: su gasto no se asigna hasta que se agreguen a comunidad_meta_origen. |
 | `metas_encuentros()` 🔒 | 076 | Plazo de la meta de cada encuentro con su fecha de inicio (primera publicación del encuentro; si no se sabe, el día en que se eligió). Solo Marketing. Solo lee. |
 | `metricas_globales_cliente(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 034 | Gasto y resultados de las campañas globales CON ManyChat de un cliente en un período (las "sin ManyChat" van aparte, ver campanas_sin_manychat). Solo conteos para el rol General; la inversión solo para Marketing. |
