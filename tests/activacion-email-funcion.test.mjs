@@ -1,6 +1,7 @@
 // Función activacion-email: lectura de Mailchimp con un servidor falso. Nunca muestra la clave.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { leerEstado, servidorDe, mensajeDeError } from "../supabase/functions/activacion-email/logica.mjs";
 
 const CLAVE = "claveDePruebaNoReal1234567890-us21"; // inventada, sin formato real
@@ -95,4 +96,21 @@ test("todo proveedor cumple el contrato: nombre del secreto y las tres operacion
     assert.match(p.VARIABLE_CLAVE, /^[A-Z_]+$/, nombre);
     for (const f of ["leerEstado", "crearCampoBarrio", "subirAudiencia"]) assert.equal(typeof p[f], "function", `${nombre}.${f}`);
   }
+});
+
+import { destinatariosDePrueba } from "../supabase/functions/activacion-email/logica.mjs";
+test("modo prueba: solo los emails indicados, sin repetidos, máximo 5 y válidos", () => {
+  const ok = destinatariosDePrueba([" Juan@Taquion.com ", "juan@taquion.com", "b@x.com"]);
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.destinatarios.map((d) => d.email), ["juan@taquion.com", "b@x.com"]);
+  assert.equal(ok.destinatarios[0].barrio, "Prueba");
+  assert.equal(destinatariosDePrueba([]).ok, false);
+  assert.equal(destinatariosDePrueba(undefined).ok, false);
+  assert.equal(destinatariosDePrueba(["a@x.com", "b@x.com", "c@x.com", "d@x.com", "e@x.com", "f@x.com"]).ok, false);
+  assert.equal(destinatariosDePrueba(["no-es-un-email"]).ok, false);
+});
+test("modo prueba: la función lo usa antes de leer a las personas del CRM", () => {
+  const ts = fs.readFileSync(new URL("../supabase/functions/activacion-email/index.ts", import.meta.url), "utf8");
+  assert.ok(ts.indexOf("destinatariosDePrueba(c.emails)") > 0);
+  assert.ok(ts.indexOf("destinatariosDePrueba(c.emails)") < ts.indexOf(".rpc(\"activacion_destinatarios\""), "la prueba va antes de leer al CRM");
 });

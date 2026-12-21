@@ -22,3 +22,14 @@ export function proveedorDe(nombre) {
 
 // Compatibilidad: lo que ya importaban las pruebas y otros módulos.
 export const { VARIABLE_CLAVE, leerEstado, crearCampoBarrio, subirAudiencia, servidorDe, mensajeDeError } = mailchimp;
+
+/** MODO PRUEBA: arma destinatarios solo con los emails indicados (máx. 5), sin leer a nadie del CRM. Devuelve { ok, destinatarios } o { ok:false, error }. */
+export const MAX_PRUEBA = 5;
+export function destinatariosDePrueba(emails) {
+  if (!Array.isArray(emails) || !emails.length) return { ok: false, error: "Falta la lista de emails de prueba." };
+  const lista = [...new Set(emails.map((e) => String(e ?? "").trim().toLowerCase()))];
+  if (lista.length > MAX_PRUEBA) return { ok: false, error: `El modo prueba admite hasta ${MAX_PRUEBA} emails.` };
+  const mala = lista.find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+  if (mala) return { ok: false, error: "Uno de los emails de prueba no es válido." };
+  return { ok: true, destinatarios: lista.map((email) => ({ email, nombre: "Prueba CRM", barrio: "Prueba" })) };
+}
