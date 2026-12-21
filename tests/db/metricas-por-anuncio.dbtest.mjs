@@ -187,3 +187,19 @@ test("solo el servidor corre meta_anuncios_aplicar; el cuadre lo ve Marketing y 
   const general = (await como(db, sesion("general"), (tx) => tx.query(`select * from ${S}.meta_anuncios_cuadre($1::uuid, '2020-10-01', '2020-10-03')`, [CLI]))).rows;
   assert.equal(general.length, 0);
 });
+
+test("db/085: una campaña global (sin comunidad) también se guarda por anuncio y se ve en video_por_anuncio", async () => {
+  await db.exec(`insert into ${S}.comunidad_meta_origen (cliente_id, comunidad_id, campana_nombre, adset_nombre, cuenta) values ('${CLI}', null, 'CAMP_GLOBAL', null, true)`);
+  try {
+    const r = await aplicar([fila({}), fila({ campaign: "CAMP_GLOBAL", adset_name: "CUALQUIERA", ad_id: "G1", ad_name: "GLOBAL_01", spend: "30" })]);
+    assert.equal(r.filas_asignadas, 2);
+    assert.equal(r.registros_escritos, 2);
+    const g = Object.fromEntries((await guardadas()).map((x) => [x.ad_id, x.comunidad_id]));
+    assert.equal(g.G1, null);
+    assert.equal(g.P1, PAL);
+    const { rows } = await db.query(`select ad_id, comunidad, inversion::float as inv from ${S}.video_por_anuncio('${CLI}', null, null, null) order by ad_id`);
+    assert.deepEqual(rows.map((x) => [x.ad_id, x.comunidad, x.inv]), [["G1", "Campaña global (sin comunidad)", 30], ["P1", "Palermo", 10]]);
+  } finally {
+    await db.exec(`delete from ${S}.comunidad_meta_origen where campana_nombre = 'CAMP_GLOBAL'`);
+  }
+});

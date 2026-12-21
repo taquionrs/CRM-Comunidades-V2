@@ -60,3 +60,13 @@ test("el repaso nocturno (db/084): últimos 14 días, agregado y por anuncio, de
   assert.ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(sql) && !/sb_secret_/.test(sql), "no hay ninguna clave escrita");
   assert.match(sql, /revoke all on function crm_comunidades_v2\.meta_repaso_programado\(text\) from public, anon, authenticated/);
 });
+
+test("db/085: el detalle por anuncio guarda también las campañas globales y video_por_anuncio no las descarta", () => {
+  const sql = leer("../db/085_anuncios_de_campanas_globales.sql");
+  assert.match(sql, /alter column comunidad_id drop not null/);
+  assert.ok(!/ad_id is not null and comunidad_id is not null/.test(sql), "ya no se descartan las globales");
+  assert.match(sql, /where cuenta and ad_id is not null;/);
+  assert.match(sql, /left join crm_comunidades_v2\.comunidad co/);
+  assert.match(sql, /Campaña global \(sin comunidad\)/);
+  assert.match(sql, /grant execute on function crm_comunidades_v2\.meta_anuncios_aplicar\(jsonb, date, date\) to service_role/);
+});
