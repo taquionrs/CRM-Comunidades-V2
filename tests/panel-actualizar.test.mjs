@@ -49,3 +49,14 @@ test("la consulta cada hora (db/081): agregado y por anuncio, de 08 a 22 h de Ar
   assert.match(sql, /revoke all on function crm_comunidades_v2\.meta_anuncios_programado\(\) from public, anon, authenticated/);
   assert.match(leer("../supabase/functions/meta-anuncios/index.ts"), /aceptarServicio: true/);
 });
+
+test("el repaso nocturno (db/084): últimos 14 días, agregado y por anuncio, de madrugada, solo las dos funciones de Meta y sin claves escritas", () => {
+  const sql = leer("../db/084_meta_repaso_nocturno.sql");
+  assert.match(sql, /cron\.schedule\('meta-repaso-en-vivo', '30 6 \* \* \*'/);
+  assert.match(sql, /cron\.schedule\('meta-repaso-anuncios', '50 6 \* \* \*'/);
+  assert.match(sql, /\(v_hoy - 13\)::text/);
+  assert.match(sql, /p_funcion not in \('meta-en-vivo', 'meta-anuncios'\)/);
+  assert.match(sql, /vault\.decrypted_secrets/);
+  assert.ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(sql) && !/sb_secret_/.test(sql), "no hay ninguna clave escrita");
+  assert.match(sql, /revoke all on function crm_comunidades_v2\.meta_repaso_programado\(text\) from public, anon, authenticated/);
+});
