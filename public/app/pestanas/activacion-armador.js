@@ -3,6 +3,7 @@
 import { esc } from '../util/formato.js';
 import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
+import { renderEnvioReal, wireEnvioReal } from './activacion-envio.js';
 import { FUENTES, TIPOS_BLOQUE, normalizarTema, bloqueNuevo, bloquesIniciales, limpiarBloques, revisarBloques, construirEmail } from '../nucleo/email.js';
 
 const CLAVE_LOCAL = (cliente) => `crm_email_armado_${cliente}`;
@@ -71,6 +72,7 @@ export function renderArmador(d) {
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px"><button type="button" class="btn btn-azul" id="armBorrador">Crear borrador con este email</button><button type="button" class="btn" id="armPrueba" disabled>Enviarme una prueba</button></div>`
           : '<div class="sub" style="color:var(--warn)">Mailchimp no está conectado: se puede armar y ver el email, pero no crear el borrador.</div>'}
           <div class="sub" id="armResultado" role="status" style="margin-top:6px"></div></div>
+        ${renderEnvioReal(d)}
       </div>
       <div style="flex:1 1 380px; min-width:300px"><div class="sub" style="margin-bottom:4px">Vista previa</div>
         <iframe id="armVista" title="Vista previa del email" sandbox="" style="width:100%; height:680px; border:1px solid var(--border); border-radius:8px; background:#fff"></iframe></div>
@@ -129,6 +131,7 @@ export function wireArmador(d, recargar, ayudas = {}) {
     msg.textContent = 'Diseño guardado.';
   };
   wireEnvio(arm, tema, ayudas);
+  wireEnvioReal(d, arm, tema, ayudas, recargar);
 }
 
 // Borrador en Mailchimp con el email armado y, después, un email de prueba a los emails de «Contactos de prueba». Nunca envía la campaña.

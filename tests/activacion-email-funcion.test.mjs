@@ -198,3 +198,78 @@ test("enviar prueba: valida campaña y emails antes de llamar a Mailchimp", asyn
   const ts = fs.readFileSync(new URL("../supabase/functions/activacion-email/index.ts", import.meta.url), "utf8");
   assert.match(ts, /accion === "enviar_prueba"[\s\S]*P\.enviarPrueba/);
 });
+
+// ---------- Etapa 2: envío real ----------
+import { segmentoDeCliente, crearCampanaDeCliente, datosDeCampana, enviarCampana } from "../supabase/functions/activacion-email/logica.mjs";
+const HTML_OK = "<p>Hola</p>*|UNSUB|* *|LIST:ADDRESS|*";
+const mailchimpFalso = (extra = {}) => {
+  const llamadas = [];
+  const fetchFn = async (url, o = {}) => {
+    const ruta = url.replace(/^https:\/\/[a-z0-9]+\.api\.mailchimp\.com\/3\.0/, "");
+    llamadas.push([o.method ?? "GET", ruta, o.body ? JSON.parse(o.body) : null]);
+    const r = (d, status = 200) => ({ ok: status < 400, status, json: async () => d });
+    if (extra[ruta]) return extra[ruta](o);
+    if (ruta.includes("/segments")) return r({ segments: [{ id: 11, name: "barrio:boedo", member_count: 3 }, { id: 22, name: "cliente:cortado-en-jarrito", member_count: 40 }] });
+    if (ruta.includes("/send-checklist")) return r({ is_ready: true, items: [] });
+    if (ruta.includes("/content")) return r({});
+    if (ruta === "/campaigns") return r({ id: "camp123", web_id: 7 });
+    if (ruta.startsWith("/campaigns/camp123?")) return r({ status: "save", settings: { subject_line: "Hola" }, recipients: { list_id: "5e9693b5d5", segment_opts: { saved_segment_id: 22 }, recipient_count: 38 } });
+    if (ruta.endsWith("/actions/send")) return r({}, 204);
+    return r({ campaign_defaults: { from_name: "Taquion", from_email: "hola@taquion.com.ar" } });
+  };
+  return { llamadas, fetchFn };
+};
+test("envío real: encuentra el segmento del cliente por su etiqueta y avisa si no hay contactos", async () => {
+  const { fetchFn } = mailchimpFalso();
+  const s = await segmentoDeCliente({ clave: CLAVE_OK, audiencia: "5e9693b5d5", clienteSlug: "Cortado en Jarrito", fetchFn });
+  assert.deepEqual([s.ok, s.id, s.etiqueta, s.miembros], [true, 22, "cliente:cortado-en-jarrito", 40]);
+  const n = await segmentoDeCliente({ clave: CLAVE_OK, audiencia: "5e9693b5d5", clienteSlug: "otro-cliente", fetchFn });
+  assert.equal(n.ok, false); assert.match(n.error, /Subí primero/);
+  assert.equal((await segmentoDeCliente({ clave: CLAVE_OK, audiencia: "../x", clienteSlug: "a", fetchFn })).ok, false);
+});
+test("envío real: la campaña queda en borrador dirigida a TODO el segmento del cliente y dice a cuántas personas iría", async () => {
+  const { llamadas, fetchFn } = mailchimpFalso();
+  const r = await crearCampanaDeCliente({ clave: CLAVE_OK, audiencia: "5e9693b5d5", clienteSlug: "cortado-en-jarrito", asunto: "Hola", html: HTML_OK, fetchFn });
+  assert.equal(r.ok, true); assert.equal(r.campana, "camp123"); assert.equal(r.destinatarios, 38); assert.equal(r.segmento, "cliente:cortado-en-jarrito"); assert.equal(r.listo, true);
+  const camp = llamadas.find((l) => l[0] === "POST" && l[1] === "/campaigns");
+  assert.equal(camp[2].recipients.segment_opts.saved_segment_id, 22);
+  assert.ok(!llamadas.some((l) => /actions\/(send|schedule)/.test(l[1])), "preparar no envía");
+});
+test("envío real: rechaza asunto vacío o HTML sin baja/dirección antes de llamar a Mailchimp", async () => {
+  const nada = async () => { throw new Error("no debe llamar"); };
+  assert.equal((await crearCampanaDeCliente({ clave: CLAVE_OK, audiencia: "5e9693b5d5", clienteSlug: "a", asunto: " ", html: HTML_OK, fetchFn: nada })).ok, false);
+  assert.equal((await crearCampanaDeCliente({ clave: CLAVE_OK, audiencia: "5e9693b5d5", clienteSlug: "a", asunto: "x", html: "<p>sin baja</p>", fetchFn: nada })).ok, false);
+});
+test("envío real: lee el estado de la campaña y manda con una sola llamada, sin programar", async () => {
+  const { llamadas, fetchFn } = mailchimpFalso();
+  const d = await datosDeCampana({ clave: CLAVE_OK, campana: "camp123", fetchFn });
+  assert.deepEqual([d.estado, d.destinatarios, d.segmentoId, d.audiencia, d.asunto], ["save", 38, 22, "5e9693b5d5", "Hola"]);
+  assert.deepEqual(await enviarCampana({ clave: CLAVE_OK, campana: "camp123", fetchFn }), { ok: true });
+  assert.equal(llamadas.filter((l) => l[1].endsWith("/actions/send")).length, 1);
+  assert.equal((await enviarCampana({ clave: CLAVE_OK, campana: "../x", fetchFn: async () => { throw new Error("no"); } })).ok, false);
+  const { fetchFn: malo } = mailchimpFalso({ "/campaigns/camp123/actions/send": async () => ({ ok: false, status: 400, json: async () => ({ detail: "límite del plan" }) }) });
+  assert.equal((await enviarCampana({ clave: CLAVE_OK, campana: "camp123", fetchFn: malo })).ok, false);
+});
+test("envío real: la llamada para enviar existe en un solo lugar y nunca se programa nada", () => {
+  const dir = new URL("../supabase/functions/activacion-email/", import.meta.url);
+  const quitar = (s) => s.replace(/\/\/.*$/gm, "");
+  const archivos = fs.readdirSync(dir).filter((f) => /\.(mjs|ts)$/.test(f));
+  const conSend = archivos.filter((f) => /actions\/send/.test(quitar(fs.readFileSync(new URL(f, dir), "utf8"))));
+  assert.deepEqual(conSend, ["proveedor-mailchimp-envio.mjs"]);
+  assert.equal((quitar(fs.readFileSync(new URL("proveedor-mailchimp-envio.mjs", dir), "utf8")).match(/actions\/send/g) || []).length, 1);
+  for (const f of archivos) assert.ok(!/actions\/schedule|schedule/i.test(quitar(fs.readFileSync(new URL(f, dir), "utf8"))), f + " no programa envíos");
+});
+test("envío real: index.ts pide todas las condiciones, en orden, antes de enviar", () => {
+  const ts = fs.readFileSync(new URL("../supabase/functions/activacion-email/index.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const bloque = ts.slice(ts.indexOf('// enviar_campana'), ts.indexOf('if (c.accion === "estado")'));
+  const orden = ["!usuario", "habilitado(c.cliente!)", 'dc.estado !== "save"', "dc.segmentoId !== seg.id", "confirmar !== dc.destinatarios", '.eq("tipo", "prueba")', "P.enviarCampana", '"envio"'];
+  let desde = -1;
+  for (const marca of orden) { const i = ts.indexOf(marca, desde + 1); assert.ok(i > desde, `falta o está fuera de orden: ${marca}`); desde = i; }
+  assert.ok(bloque.includes("P.enviarCampana"), "enviar_campana es el único que envía");
+  assert.equal((ts.match(/P\.enviarCampana/g) || []).length, 1);
+  // La clave de servicio (sin usuario) no puede enviar: el email sale de la sesión.
+  assert.match(ts, /const usuario: string \| null = acceso\.acceso\?\.email \?\? null/);
+  // Subir contactos reales también exige el interruptor, y la prueba lo registra.
+  assert.match(ts, /habilitado\(c\.cliente!\)\)\) return json\(\{ error: "El envío real no está habilitado para este cliente: no se suben/);
+  assert.match(ts, /registrar\(c\.cliente!, "prueba"/);
+});

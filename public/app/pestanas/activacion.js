@@ -6,6 +6,7 @@ import { supabase } from '../datos/cliente.js';
 import { state } from '../nucleo/estado.js';
 import { semanaActual } from './destacadas.js';
 import { renderArmador, wireArmador } from './activacion-armador.js';
+import { cargarEnvio } from './activacion-envio.js';
 
 // Emails de prueba escritos a mano: separados por coma, punto y coma, espacio o salto de línea; sin repetidos y en minúsculas.
 export const parsearEmails = (txt) => [...new Set(String(txt || '').split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean))];
@@ -77,7 +78,8 @@ export async function loadActivacion(){
     try { const j = await mc.error.context.json(); if (j && j.error) msg = j.error; } catch { /* sin detalle */ }
     estado = { conectado: false, error: /not found|404|Failed to send/i.test(msg) ? 'La función activacion-email todavía no está desplegada en Supabase.' : msg };
   }
-  return { mc: estado, personas: resumenPersonas(cs.error ? [] : cs.data), destacadas: destacadasDeLaSemana(dest.error || !dest.data ? null : dest.data.vigentes), sinContactos: !!cs.error, tema: tema.error ? null : (tema.data ? tema.data.tema : null), temaError: !!tema.error };
+  const envio = await cargarEnvio();
+  return { ...envio, mc: estado, personas: resumenPersonas(cs.error ? [] : cs.data), destacadas: destacadasDeLaSemana(dest.error || !dest.data ? null : dest.data.vigentes), sinContactos: !!cs.error, tema: tema.error ? null : (tema.data ? tema.data.tema : null), temaError: !!tema.error };
 }
 
 export function renderActivacion(d){

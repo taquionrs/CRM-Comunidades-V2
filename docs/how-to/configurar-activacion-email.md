@@ -16,6 +16,16 @@ En **Crecimiento › Activación (Email)**, la tarjeta «Armar el email» deja a
 - El HTML se arma con tablas y estilos en línea y lleva `*|UNSUB|*` y `*|LIST:ADDRESS|*`, que Mailchimp exige; la función rechaza HTML sin eso, con scripts o de más de 200 KB.
 - En el plan Free de Mailchimp aparece una insignia de Mailchimp y un pie obligatorio que no se pueden quitar.
 
+## Envío real desde el CRM (etapa 2)
+Todo en **Crecimiento › Activación (Email)**, debajo del armador («Envío real a la audiencia del cliente»). Aplicar `db/087` y redesplegar la función.
+- **Interruptor por cliente** (`activacion_config.envio_habilitado`): arranca **apagado**. Lo enciende y apaga un usuario Marketing desde el botón (queda registrado quién y cuándo). Encenderlo es una decisión de negocio: solo después de que **Legal valide la regla de consentimiento** (db/074 es provisoria). Con el interruptor apagado, la función rechaza subir contactos reales, preparar y enviar.
+- **Pasos**: 1) subir a Mailchimp a quienes aceptaron (acción `subir`) · 2) preparar la campaña con el email armado, dirigida a todo el segmento `cliente:<slug>` (acción `preparar_envio`; muestra a cuántas personas llega, no envía) · 3) mandar una prueba de ESA campaña a los «Contactos de prueba» (acción `enviar_prueba` con `cliente`; queda registrada) · 4) escribir la cantidad de destinatarios para confirmar y enviar (acción `enviar_campana`).
+- **Condiciones que verifica el servidor** (no el navegador) antes de enviar: sesión de usuario Marketing (la clave de servicio no puede enviar), interruptor encendido, campaña todavía en borrador y dirigida al segmento de ese cliente, prueba previa registrada para esa campaña y cantidad confirmada igual a la de Mailchimp. Si cambiás el email después de preparar, hay que preparar de nuevo.
+- **Registro** (`activacion_envio_registro`, solo lo escribe la función): habilitar, deshabilitar, subida, prueba, envío y error, con usuario, campaña, asunto y cantidad. Se ve en «Historial».
+- **Código**: la única llamada para enviar (`actions/send`) está en `proveedor-mailchimp-envio.mjs`; no existe ninguna para programar. Un test lo vigila.
+- **Límites del plan Free de Mailchimp**: 250 envíos por día y 500 por mes; Mailchimp rechaza lo que se pase. Se ve la insignia de Mailchimp y el pie obligatorio.
+- La etiqueta `cliente:<slug>` incluye también a los contactos de prueba que se hayan subido con ese cliente.
+
 ## Cambiar de proveedor de email
 La parte de Mailchimp está aislada en `supabase/functions/activacion-email/proveedor-mailchimp.mjs`; `logica.mjs` define el contrato y elige el proveedor. Para sumar otro (MailerLite, Brevo, MailerSend...): crear `proveedor-<nombre>.mjs` con el mismo contrato, agregarlo a `PROVEEDORES` y cargar el secreto `EMAIL_PROVEEDOR=<nombre>` (sin él se usa Mailchimp). El panel no cambia.
 

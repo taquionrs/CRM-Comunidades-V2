@@ -12,7 +12,7 @@ export function servidorDe(clave) {
   return m ? m[1] : null;
 }
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const txt = (v) => (typeof v === "string" ? v : "");
+export const txt = (v) => (typeof v === "string" ? v : "");
 
 export function mensajeDeError(status, cuerpo) {
   const c = cuerpo && typeof cuerpo === "object" ? cuerpo : {};
@@ -61,8 +61,8 @@ export async function leerEstado(clave, fetchFn = fetch) {
 }
 
 // ---------- Escritura (la pide una persona, con confirmación en la pantalla) ----------
-const IDENT = /^[A-Za-z0-9]{4,20}$/;
-function conexion(clave, fetchFn) {
+export const IDENT = /^[A-Za-z0-9]{4,20}$/;
+export function conexion(clave, fetchFn) {
   const k = String(clave ?? "").trim();
   if (!k) return { error: `Falta cargar la clave de Mailchimp (secreto ${VARIABLE_CLAVE} en Supabase).` };
   const dc = servidorDe(k);
@@ -94,7 +94,7 @@ export async function crearCampoBarrio({ clave, audiencia, fetchFn = fetch }) {
   return r.ok ? { ok: true, yaExistia: false } : { ok: false, error: r.error };
 }
 
-const slug = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const slug = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const TANDA = 500;
 
 /**

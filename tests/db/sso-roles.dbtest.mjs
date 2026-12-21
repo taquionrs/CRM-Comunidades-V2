@@ -31,6 +31,7 @@ before(async () => {
     insert into usuario_crm_auditoria (por, accion, email, rol, admin) values ('seed', 'alta', 'x@taquion.com.ar', 'general', false);
     insert into config_carga_miembros (clave_hash) values ('hash-de-prueba');
     insert into activacion_config (cliente_id, landings) values ('00000000-0000-0000-0000-0000000000c1', '{}') on conflict do nothing;
+    insert into activacion_envio_registro (cliente_id, tipo, usuario) values ('00000000-0000-0000-0000-0000000000c1', 'habilitar', 'x@taquion.com.ar');
     insert into destacadas_config (cliente_id, landing) values ('00000000-0000-0000-0000-0000000000c1', 'prueba') on conflict do nothing;
     insert into landing_cliente (landing, cliente_id) values ('prueba', '00000000-0000-0000-0000-0000000000c1') on conflict do nothing;
     insert into cliente_embudo (cliente_id, orden, etiqueta, fuente) values ('00000000-0000-0000-0000-0000000000c1', 1, 'Visitas', 'landing_visitas') on conflict do nothing;

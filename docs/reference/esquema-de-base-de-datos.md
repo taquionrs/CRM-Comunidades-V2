@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 84 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 85 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **38 tablas, 4 vistas y 94 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **39 tablas, 4 vistas y 97 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -38,6 +38,24 @@ Activación (Email) por cliente: páginas (landings) cuyos formularios cuentan p
 | `cliente_id` | uuid | PK · no nulo |
 | `landings` | text[] | no nulo · por defecto '{}'::text[] |
 | `actualizado_en` | timestamp with time zone | no nulo · por defecto now() |
+| `envio_habilitado` | boolean | no nulo · por defecto false |
+| `envio_habilitado_por` | text |  |
+| `envio_habilitado_en` | timestamp with time zone |  |
+
+### `activacion_envio_registro` (087)
+Activación (Email): registro de quién habilitó el envío, subió contactos, mandó pruebas y envió campañas (con campaña, asunto y cantidad). Solo lo escribe la función activacion-email.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | bigint | PK · no nulo · por defecto nextval('activacion_envio_registro_id_seq'::regclass) |
+| `cliente_id` | uuid | no nulo |
+| `tipo` | text | no nulo |
+| `usuario` | text |  |
+| `campana` | text |  |
+| `asunto` | text |  |
+| `destinatarios` | integer |  |
+| `detalle` | text |  |
+| `creado_en` | timestamp with time zone | no nulo · por defecto now() |
 
 ### `ads_campana_dia` (029)
 Gasto y resultados por día, medio, campaña, conjunto y comunidad (solo lo que cuenta para las métricas). Lo escribe la sincronización con Windsor. Sin datos personales.
@@ -557,6 +575,9 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `acciones_pendientes(p_cliente uuid)` 🔒 | 045 | Centro de acciones: lo que el CRM necesita que completes para sus propias métricas, con el mensaje ya escrito y a dónde lleva. Una fila por acción, por prioridad. Solo Marketing. |
 | `acciones_personas(p_cliente uuid, p_hoy date)` 🔒 | 065 | Acciones del centro de acciones que salen de las etapas de las personas (en riesgo, posibles embajadores, nuevos sin grupo). Mismas columnas que acciones_pendientes. Solo Marketing. Solo lee. |
 | `activacion_destinatarios(p_cliente uuid)` 🔒 | 074 | Personas con email que aceptaron recibirlo (formularios de newsletter o suscripción de las páginas del cliente): email, nombre, barrio, página y primera aceptación. Solo Marketing. Solo lee. |
+| `activacion_envio_estado(p_cliente uuid)` 🔒 | 087 | Activación (Email): si el envío real está habilitado para el cliente y quién lo habilitó. Solo Marketing. |
+| `activacion_envio_habilitar(p_cliente uuid, p_habilitar boolean)` 🔒 | 087 | Activación (Email): enciende o apaga el envío real de un cliente y lo deja registrado. Solo Marketing. |
+| `activacion_envio_historial(p_cliente uuid, p_limite integer)` 🔒 | 087 | Activación (Email): últimos movimientos del envío real de un cliente. Solo Marketing. |
 | `aprobar_destacadas(p_cliente uuid, p_semana date, p_items jsonb)` 🔒 | 073 | Valida y publica las destacadas de una semana (1 a 3): agrega una versión de contenido de la página con «__destacadas» y conserva el resto. Solo Marketing. |
 | `asegurar_usuario_curado()` | 001 | — |
 | `asistencia_encuentros()` 🔒 | 062 | Todas las marcas de asistencia a encuentros (página, encuentro, persona, asistió, quién y cuándo). Solo Marketing. Solo lee. |
