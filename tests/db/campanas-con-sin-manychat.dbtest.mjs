@@ -149,3 +149,15 @@ test("la regla de un conjunto gana sobre la de toda la campaña también para el
   assert.deepEqual(b, [{ inversion: 4000, conjuntos: 1 }]);   // solo POST
   assert.equal(Number((await glob()).inversion), 2800);        // 1300 + DARK 1500
 });
+
+test("la carga por anuncio no falla con una campaña global (sin comunidad) y sigue guardando los anuncios de las comunidades (db/083)", async () => {
+  await guardar(sesion("mkt"), INTE, null, "cuenta_global", null, CLI, "sin_manychat");
+  const f = (o) => ({ d: "2026-10-20", account_id: "acc", campaign: BARRIO, adset_name: "PALERMO", ad_id: "A1", ad_name: "P1", spend: "10", impressions: "100", clicks: "5", lc: "4", conv: "2", ...o });
+  const filas = JSON.stringify([f({}), f({ campaign: INTE, adset_name: "POST", ad_id: "A2", ad_name: "I1" })]);
+  const aplicar = () => db.query(`select * from ${S}.meta_anuncios_aplicar($1::jsonb, '2026-10-20', '2026-10-20')`, [filas]);
+  await assert.rejects(aplicar(), /comunidad_id/);   // el error de antes de la 083: la carga entera fallaba
+  await db.exec(fs.readFileSync(new URL("../../db/083_anuncios_ignoran_campanas_globales.sql", import.meta.url), "utf8"));
+  const r = await aplicar();
+  assert.equal(r.rows[0].registros_escritos, 1);   // el de Palermo; el global no va por anuncio
+  assert.deepEqual((await q(SERVICIO, `select ad_id from ${S}.meta_ads_anuncio_metrica`)).map((x) => x.ad_id), ["A1"]);
+});
