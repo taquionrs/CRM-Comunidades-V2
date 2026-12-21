@@ -61,3 +61,21 @@ test("pantalla: muestra el próximo paso y escapa el texto; la función solo lee
   assert.match(fn, /status_if_new/);
   assert.match(leer("../public/app/main.js"), /state\.tab === 'activacion'/);
 });
+
+test("prueba en el panel: emails escritos a mano, enlace solo de Mailchimp y tarjeta solo con la conexión hecha", () => {
+  assert.deepEqual(A.parsearEmails(" A@x.com, b@y.com;\n a@x.com  "), ["a@x.com", "b@y.com"]);
+  assert.equal(A.emailsDePruebaValidos(["a@x.com"]), true);
+  assert.equal(A.emailsDePruebaValidos([]), false);
+  assert.equal(A.emailsDePruebaValidos(["a@x.com", "b@x.com", "c@x.com", "d@x.com", "e@x.com", "f@x.com"]), false);
+  assert.equal(A.emailsDePruebaValidos(["sin-arroba"]), false);
+  assert.equal(A.enlaceDeMailchimp("https://us2.admin.mailchimp.com/campaigns/edit?id=1"), "https://us2.admin.mailchimp.com/campaigns/edit?id=1");
+  assert.equal(A.enlaceDeMailchimp("https://malo.com/x"), null);
+  assert.equal(A.enlaceDeMailchimp("javascript:alert(1)"), null);
+  const base = { personas: { total: 0, conEmail: 0, porBarrio: [] }, destacadas: false };
+  assert.ok(!A.renderActivacion({ ...base, mc: { conectado: false, error: "x" } }).includes("actPrueba"));
+  const con = A.renderActivacion({ ...base, mc: { conectado: true, cuenta: "C", audiencias: [{ id: "a1", nombre: "<b>Aud</b>", contactos: 0, tieneBarrio: false }], campanas: [] } });
+  assert.ok(con.includes('id="actPrueba"') && con.includes('id="actBorrador"') && con.includes('id="actCampoBarrio"'));
+  assert.ok(!con.includes("<b>Aud</b>"), "el nombre de la audiencia va escapado");
+  const sinCampo = A.renderActivacion({ ...base, mc: { conectado: true, cuenta: "C", audiencias: [{ id: "a1", nombre: "Aud", contactos: 0, tieneBarrio: true }], campanas: [] } });
+  assert.ok(!sinCampo.includes("actCampoBarrio"));
+});
