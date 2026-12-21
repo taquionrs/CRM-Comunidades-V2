@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-21-campanas-con-y-sin-manychat', fecha: '2026-12-21', tipo: 'nuevo', area: 'control', marketing: true, ruta: 'control',
+    titulo: 'Campañas: con ManyChat y sin ManyChat, separadas',
+    detalle: 'Cada campaña de Meta ahora se clasifica según lleve o no a un flow de ManyChat. En Control_Comunidades hay un paso previo con un asistente de dos pasos («Clasificar ahora»). Las que no tienen flow detrás (interacción, alcance, visitas al perfil) van a un bloque aparte, con inversión, clics en el enlace, CTR y costo por clic, y ya no entran en el costo por mensaje, por miembro ni en la cobertura. Lo que ya estaba configurado sigue igual hasta que lo clasifiques.' },
   { id:'2026-12-17-vista-general', fecha:'2026-12-17', tipo:'nuevo', area:'general', marketing:false, ruta:'vista_general', titulo:'Vista general: la nueva primera pantalla para el daily y el weekly', detalle:'En Inicio hay una pantalla nueva con lo importante del cliente: inversión, conversaciones, entradas y miembros contra el período anterior, qué cambió, lo que falta completar, la comunidad y un cuadro de notas para las decisiones de la reunión (se guardan en tu navegador). Marketing además ve el semáforo de todos los clientes y los anuncios con Hook y Hold (hace falta aplicar db/079).' },
   { id: '2026-12-15-respuestas-por-pagina', fecha: '2026-12-15', tipo: 'mejora', area: 'datos', marketing: true, ruta: 'formularios',
     titulo: 'Respuestas de formularios: filtro por página y todos los campos a la vista',

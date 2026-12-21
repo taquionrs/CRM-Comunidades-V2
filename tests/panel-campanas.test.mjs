@@ -9,7 +9,7 @@ const ini = html.indexOf("/* CAMPANAS:INICIO */");
 const fin = html.indexOf("/* CAMPANAS:FIN */");
 assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque CAMPANAS en public/index.html");
 const api = new Function(html.slice(ini, fin) +
-  "\nreturn { estadoCampana, agruparCampanas, resumenCampanas, filtrarCampanas, valorDestinoCampana, interpretarDestinoCampana, claveTexto, claveCliente, perteneceAlCliente, filasDelCliente };")();
+  "\nreturn { estadoCampana, agruparCampanas, resumenCampanas, filtrarCampanas, valorDestinoCampana, interpretarDestinoCampana, canalCampana, necesitaCanal, resumenCanales, gruposPorClasificar, comunidadSugerida, pasoPrevioCampanas, claveTexto, claveCliente, perteneceAlCliente, filasDelCliente };")();
 
 const fila = (campana, adset, gasto, reglaId = null, cuenta = null, comunidad = null, cliente = null) => ({
   campana, adset, gasto, conversaciones: 1, clics: 10, impresiones: 100, desde: "2026-10-01", hasta: "2026-10-10",
@@ -71,7 +71,7 @@ test("filtros: por estado, por cliente ('sin' = sin asignar) y por texto sin imp
 test("destino: el valor del selector se traduce a la acción que se guarda", () => {
   assert.deepEqual(api.interpretarDestinoCampana("sin"), { accion: "sin_asignar", comunidad: null });
   assert.deepEqual(api.interpretarDestinoCampana("no"), { accion: "no_cuenta", comunidad: null });
-  assert.deepEqual(api.interpretarDestinoCampana("c:abc-123"), { accion: "cuenta", comunidad: "abc-123" });
+  assert.deepEqual(api.interpretarDestinoCampana("c:abc-123"), { accion: "cuenta", comunidad: "abc-123", canal: "manychat" });
   assert.equal(api.interpretarDestinoCampana(""), null);      // "Mixto" no es una acción
   assert.equal(api.interpretarDestinoCampana("c:"), null);
   assert.equal(api.interpretarDestinoCampana(undefined), null);
@@ -120,11 +120,11 @@ test("el modal arranca en el cliente elegido, ofrece solo sus comunidades y avis
 test("destino global: una regla que cuenta sin comunidad es 'Global · cliente' y se traduce a la acción cuenta_global", () => {
   const global = fila("CAMP_G", "", 10, "r9", true, null, "cli-cortado");
   assert.equal(api.valorDestinoCampana(global), "g:cli-cortado");
-  assert.deepEqual(api.interpretarDestinoCampana("g:cli-cortado"), { accion: "cuenta_global", comunidad: null, cliente: "cli-cortado" });
+  assert.deepEqual(api.interpretarDestinoCampana("g:cli-cortado"), { accion: "cuenta_global", comunidad: null, cliente: "cli-cortado", canal: "manychat" });
   assert.equal(api.interpretarDestinoCampana("g:"), null);
   // lo de siempre no cambia
   assert.equal(api.valorDestinoCampana(fila("CAMP_C", "", 10, "r8", true, "c-boedo", "cli-1")), "c:c-boedo");
-  assert.deepEqual(api.interpretarDestinoCampana("c:c-boedo"), { accion: "cuenta", comunidad: "c-boedo" });
+  assert.deepEqual(api.interpretarDestinoCampana("c:c-boedo"), { accion: "cuenta", comunidad: "c-boedo", canal: "manychat" });
 });
 
 test("el modal ofrece 'Global · cliente (sin comunidad)' y manda el cliente al guardar; nunca apunta a '(general)'", () => {
@@ -132,4 +132,49 @@ test("el modal ofrece 'Global · cliente (sin comunidad)' y manda el cliente al 
   assert.match(html, /Solo si apunta a una comunidad ·/);
   assert.match(html, /p_cliente: accion\.cliente \|\| null/);
   assert.match(html, /<b>No las asignes a "\(general\)"<\/b>/);
+});
+
+// ---- Campañas con ManyChat / sin ManyChat (db/082)
+const conCanal = (f, canal) => ({ ...f, canal });
+test("canal: solo lo que cuenta tiene canal; sin marca es 'sin clasificar' y lo que no cuenta o no tiene regla no se clasifica", () => {
+  assert.equal(api.canalCampana(conCanal(fila("A", "x", 1, "r", true, "c", "k"), "manychat")), "manychat");
+  assert.equal(api.canalCampana(conCanal(fila("A", "x", 1, "r", true, null, "k"), "sin_manychat")), "sin_manychat");
+  assert.equal(api.canalCampana(fila("A", "x", 1, "r", true, "c", "k")), "sin_clasificar");     // ya contaba, nadie dijo el canal (INTE hoy)
+  assert.equal(api.canalCampana(fila("A", "x", 1, "r", false, "c", "k")), null);                  // no cuenta
+  assert.equal(api.canalCampana(fila("A", "x", 1)), null);                                       // sin asignar: todavía no hay regla
+});
+test("necesita decisión: las nuevas y las que cuentan sin canal; no las que no cuentan ni las ya clasificadas", () => {
+  assert.equal(api.necesitaCanal(fila("N", "", 1)), true);
+  assert.equal(api.necesitaCanal(fila("A", "x", 1, "r", true, "c", "k")), true);
+  assert.equal(api.necesitaCanal(conCanal(fila("A", "x", 1, "r", true, "c", "k"), "manychat")), false);
+  assert.equal(api.necesitaCanal(fila("A", "x", 1, "r", false, "c", "k")), false);
+});
+test("destino sin ManyChat: 's:cliente' se guarda como campaña global con canal sin_manychat y vuelve a leerse igual", () => {
+  const sin = conCanal(fila("INTE", "", 10, "r", true, null, "cli-cortado"), "sin_manychat");
+  assert.equal(api.valorDestinoCampana(sin), "s:cli-cortado");
+  assert.deepEqual(api.interpretarDestinoCampana("s:cli-cortado"), { accion: "cuenta_global", comunidad: null, cliente: "cli-cortado", canal: "sin_manychat" });
+  assert.equal(api.interpretarDestinoCampana("s:"), null);
+  assert.equal(api.valorDestinoCampana(conCanal(fila("G", "", 10, "r", true, null, "cli-cortado"), "manychat")), "g:cli-cortado");
+});
+test("resumen por canal cuenta por conjunto, separa lo que espera decisión y deja afuera lo que no cuenta", () => {
+  const filas = [conCanal(fila("A", "1", 100, "r1", true, "c1", "k"), "manychat"), conCanal(fila("A", "2", 50, "r2", true, "c2", "k"), "manychat"),
+    conCanal(fila("I", "p", 4000, "r3", true, null, "k"), "sin_manychat"), fila("V", "x", 700, "r4", true, "c-g", "k"), fila("N", "", 30), fila("X", "y", 9, "r5", false, "c", "k")];
+  const r = api.resumenCanales(filas);
+  assert.deepEqual(r.manychat, { n: 2, gasto: 150 });
+  assert.deepEqual(r.sin_manychat, { n: 1, gasto: 4000 });
+  assert.deepEqual(r.sin_clasificar, { n: 2, gasto: 730 });   // la que cuenta sin canal + la nueva
+  assert.deepEqual(api.gruposPorClasificar(api.agruparCampanas(filas)).map((g) => g.campana).sort(), ["N", "V"]);
+});
+test("paso previo: cuántas campañas hay por canal y cuántas esperan decisión", () => {
+  const filas = [conCanal(fila("CAMP_CORTADO_A", "1", 100, "r1", true, "c1", "cli-c"), "manychat"), conCanal(fila("CAMP_CORTADO_I", "p", 4000, "r3", true, null, "cli-c"), "sin_manychat"),
+    fila("CAMP_CORTADO_V", "x", 700, "r4", true, "c-g", "cli-c"), fila("CAMP_CORTADO_N", "", 30)];
+  assert.deepEqual(api.pasoPrevioCampanas(filas, { id: "cli-c", nombre: "Cortado", slug: "cortado" }), { conManychat: 1, sinManychat: 1, porClasificar: 2 });
+});
+test("comunidad sugerida por el nombre del conjunto: ignora palabras que no distinguen", () => {
+  const coms = [{ id: "b", nombre: "Boedo" }, { id: "d", nombre: "Villa Devoto" }, { id: "p", nombre: "Palermo" }, { id: "g", nombre: "Cortado en Jarrito (general)" }];
+  assert.equal(api.comunidadSugerida("TQN_BOEDO_AON", coms), "b");
+  assert.equal(api.comunidadSugerida("DEVOTO 25-45", coms), "d");
+  assert.equal(api.comunidadSugerida("Palermo", coms), "p");
+  assert.equal(api.comunidadSugerida("POST", coms), "");
+  assert.equal(api.comunidadSugerida("Cortado en Jarrito", coms), "");   // 'cortado' y 'jarrito' no distinguen una comunidad
 });
