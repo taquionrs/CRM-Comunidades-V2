@@ -58,3 +58,8 @@ test("main.js dibuja el paso previo antes de la tabla y el bloque sin ManyChat d
   assert.match(html, /renderDesglose\([^\n]*\n\s*\$\{renderSinManychat\(state\.canalesControl/);
   assert.match(html, /btnClasificarCanal'\)[\s\S]{0,120}abrirCampanas\(\{ clasificar: true/);
 });
+test("la tabla por comunidad y el desglose llevan la etiqueta 'Con ManyChat'", () => {
+  assert.match(html, /Métricas por comunidad\$\{CHIP_CON_MANYCHAT\}<\/h3>/);
+  assert.equal((html.match(/Desglose de campañas contempladas\$\{CHIP_CON_MANYCHAT\}/g) || []).length, 2);
+  assert.match(html, /const CHIP_CON_MANYCHAT = [^\n]*Con ManyChat/);
+});

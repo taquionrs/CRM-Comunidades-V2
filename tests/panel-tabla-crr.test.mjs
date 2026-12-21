@@ -99,7 +99,7 @@ test("el panel arma el botón y lo conecta; la tabla de retención de abajo ya n
   assert.match(html, /tablaCsv\.onclick = descargarTablaCsv;/);
   assert.match(html, /crrTotal: crr \? crrTotalVigente\(crr, desde, hasta, comunidades\) : null/);
   assert.ok(!/renderCrr\(|btnCrrCsv|btnCrrTodo/.test(html), "no queda la tabla de CRR de abajo ni sus botones");
-  assert.match(html, /<h3 style="margin:0">Métricas por comunidad<\/h3>/);
+  assert.match(html, /<h3 style="margin:0">Métricas por comunidad(\$\{CHIP_CON_MANYCHAT\})?<\/h3>/);
 });
 
 // ---------- costo por miembro neto con los miembros del CRR (db/046) ----------

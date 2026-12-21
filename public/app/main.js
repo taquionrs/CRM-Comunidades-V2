@@ -1106,7 +1106,7 @@ function renderRendimiento(filas, inversionTabla, filtroNombre, canalActivo){
 }
 
 function renderDesglose(filas, inversionTabla, filtroNombre){
-  if (filas == null) return `<div class="card"><h3>Desglose de campañas contempladas</h3><div class="sub">No se pudo cargar el desglose. La tabla de arriba no cambia.</div></div>`;
+  if (filas == null) return `<div class="card"><h3>Desglose de campañas contempladas${CHIP_CON_MANYCHAT}</h3><div class="sub">No se pudo cargar el desglose. La tabla de arriba no cambia.</div></div>`;
   const g = agruparDesglose(filas);
   const cub = cubreDesglose(g.total.inversion, inversionTabla);
   const ctr = (x) => x.conEnlace && x.impEnlace > 0 ? fmtPct(x.clicsEnlace / x.impEnlace * 100) : '—';
@@ -1125,7 +1125,7 @@ function renderDesglose(filas, inversionTabla, filtroNombre){
           <tr class="totales"><th scope="row" class="td-com">Total de la campaña</th>${nums(c)}</tr>
         </tbody></table></div></details>`).join('')}
     </div>`).join('') : `<div class="sub">Sin campañas contempladas con detalle en este período.</div>`;
-  return `<div class="card"><h3>Desglose de campañas contempladas</h3>
+  return `<div class="card"><h3>Desglose de campañas contempladas${CHIP_CON_MANYCHAT}</h3>
       <div class="sub">Solo las campañas que suman en la tabla de arriba, agrupadas por medio${filtroNombre ? ` · comunidad: ${esc(filtroNombre)}` : ''}. Hoy: Meta Ads; si se suman otros medios (por ejemplo Google Ads) aparecen acá. Respeta el período elegido.</div>
       ${aviso}${cuerpo}
       ${g.medios.length ? `<div class="sub" style="margin-top:8px"><b>Total del desglose</b>: ${fmtMoney(g.total.inversion)} · ${fmtInt(g.total.conversaciones)} conversaciones · ${g.total.conEnlace ? fmtInt(g.total.clicsEnlace) : '—'} clics en el enlace</div>` : ''}
@@ -1133,6 +1133,8 @@ function renderDesglose(filas, inversionTabla, filtroNombre){
 }
 
 /* SIN-MANYCHAT:INICIO */
+// Etiqueta azul de lo que suma a las comunidades (el mismo estilo que usa el panel de Campañas).
+const CHIP_CON_MANYCHAT = '<span style="display:inline-block; margin-left:8px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; vertical-align:middle; background:var(--azul-accion); border:1.5px solid var(--azul-accion); color:#fff">Con ManyChat</span>';
 // Campañas "con ManyChat" y "sin ManyChat" (db/082). Las que no llevan a un flow (interacción, alcance, visitas al perfil) van en su propio bloque:
 // no tienen entradas al flow, así que no entran en el costo por mensaje, por miembro ni en la cobertura, y no se suman a las comunidades.
 function renderPasoPrevioCanal(pp){
@@ -1263,7 +1265,7 @@ function renderControl(comunidades, filtroComunidad, desde, hasta, canal = 'todo
     <div class="sub" id="metaVivoEstado" role="status" style="margin:0 0 10px; ${state.metaVivo && state.metaVivo.tipo === 'error' ? 'color:var(--danger)' : state.metaVivo && state.metaVivo.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((state.metaVivo && state.metaVivo.texto) || '')}</div>
     <div class="sub" id="reporteEstado" role="status" style="margin:0 0 10px; ${state.reporteSemanal && state.reporteSemanal.tipo === 'error' ? 'color:var(--danger)' : state.reporteSemanal && state.reporteSemanal.tipo === 'ok' ? 'color:var(--ok)' : ''}">${esc((state.reporteSemanal && state.reporteSemanal.texto) || '')}</div>
     ${!esMarketing() ? '' : renderPasoPrevioCanal(state.canalesControl && state.canalesControl.pasoPrevio)}
-    <div class="card"><div class="tabla-cab"><h3 style="margin:0">Métricas por comunidad</h3><span class="tabla-botones"><button class="btn" id="btnTablaFlyer" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un PDF de una página con los números clave, el semáforo de cada comunidad y cómo leerlo, listo para mandar al cliente. Usa las fechas y la comunidad elegidas">Flyer del reporte (PDF)</button><button class="btn" id="btnTablaXlsx" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un Excel con formato profesional (etapas con color, números y monedas, semáforos, fila del total) de lo que ves en esta tabla: columnas visibles, comunidad, canal y fechas elegidos. Para elegir qué columnas salen, usá el botón Columnas">Exportar Excel</button><button class="btn" id="btnTablaCsv" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga en CSV lo que ves en esta tabla (columnas visibles, comunidad, canal y fechas elegidos), con formato para presentar a los clientes. Para elegir qué columnas salen, usá el botón Columnas">Exportar CSV</button></span></div>
+    <div class="card"><div class="tabla-cab"><h3 style="margin:0">Métricas por comunidad${CHIP_CON_MANYCHAT}</h3><span class="tabla-botones"><button class="btn" id="btnTablaFlyer" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un PDF de una página con los números clave, el semáforo de cada comunidad y cómo leerlo, listo para mandar al cliente. Usa las fechas y la comunidad elegidas">Flyer del reporte (PDF)</button><button class="btn" id="btnTablaXlsx" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga un Excel con formato profesional (etapas con color, números y monedas, semáforos, fila del total) de lo que ves en esta tabla: columnas visibles, comunidad, canal y fechas elegidos. Para elegir qué columnas salen, usá el botón Columnas">Exportar Excel</button><button class="btn" id="btnTablaCsv" type="button" ${visibles.length && comunidades.length ? '' : 'disabled'} title="Descarga en CSV lo que ves en esta tabla (columnas visibles, comunidad, canal y fechas elegidos), con formato para presentar a los clientes. Para elegir qué columnas salen, usá el botón Columnas">Exportar CSV</button></span></div>
       <div class="sub" id="tablaXlsxEstado" role="status" style="margin:0 0 6px"></div>
       <div class="sub">Etapas, de izquierda a derecha: Alcanzar · Intención · Control del tracking · Activación · Ingreso · Permanencia (incluye el CRR y el churn entre cargas de lista completa: Retención de miembros)</div>
       <div class="sub">Celdas marcadas "sin fuente" son datos que el webhook/integración actual todavía no captura — no se fabrican. El gasto y las conversaciones de Meta se asignan a cada comunidad por el nombre de la campaña y del conjunto de anuncios; no se atribuyen persona por persona (ver la sección Atribucion). Solo suman las campañas de conversión o tráfico a WhatsApp definidas en el mapeo: el gasto de las demás queda registrado en Consultas, sin sumarse.</div>
