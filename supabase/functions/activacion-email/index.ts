@@ -14,7 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { exigirMarketing } from "../_shared/acceso.mjs";
-import { crearCampoBarrio, leerEstado, subirAudiencia, VARIABLE_CLAVE } from "./logica.mjs";
+import { proveedorDe } from "./logica.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ACCESO = { supabaseUrl: SUPABASE_URL, anonKey: Deno.env.get("SUPABASE_ANON_KEY")!, serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, aceptarServicio: true };
@@ -26,15 +26,18 @@ const CORS = {
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
+  // Proveedor de email: por omisión Mailchimp. Para cambiarlo, secreto EMAIL_PROVEEDOR (ver logica.mjs) sin tocar el resto.
+  const P = proveedorDe(Deno.env.get("EMAIL_PROVEEDOR"));
+  if (!P) return json({ error: "El proveedor de email configurado (EMAIL_PROVEEDOR) no existe." }, 500);
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no soportado, usar POST" }, 405);
   const acceso = await exigirMarketing(req, ACCESO);
   if (!acceso.ok) return json({ error: acceso.error }, acceso.status);
   let c: { accion?: string; audiencia?: string; cliente?: string };
   try { c = await req.json(); } catch { return json({ error: "El cuerpo tiene que ser un JSON" }, 400); }
-  if (c.accion === "estado") return json(await leerEstado(Deno.env.get(VARIABLE_CLAVE)));
+  if (c.accion === "estado") return json(await P.leerEstado(Deno.env.get(P.VARIABLE_CLAVE)));
   if (c.accion === "campo_barrio") {
-    const r = await crearCampoBarrio({ clave: Deno.env.get(VARIABLE_CLAVE), audiencia: c.audiencia });
+    const r = await P.crearCampoBarrio({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia });
     return r.ok ? json(r) : json({ error: r.error }, 422);
   }
   if (c.accion === "subir") {
@@ -43,7 +46,7 @@ Deno.serve(async (req) => {
     const { data, error } = await admin.schema("crm_comunidades_v2").rpc("activacion_destinatarios", { p_cliente: c.cliente });
     if (error) return json({ error: "No se pudo leer quiénes aceptaron recibir emails (¿falta aplicar db/074?)." }, 500);
     const { data: cli } = await admin.schema("crm_comunidades_v2").from("cliente").select("slug").eq("id", c.cliente).maybeSingle();
-    const r = await subirAudiencia({ clave: Deno.env.get(VARIABLE_CLAVE), audiencia: c.audiencia, destinatarios: data ?? [], clienteSlug: cli?.slug });
+    const r = await P.subirAudiencia({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia, destinatarios: data ?? [], clienteSlug: cli?.slug });
     return r.ok ? json(r) : json({ error: r.error }, 422);
   }
   return json({ error: "Acción no válida (estado, campo_barrio o subir)." }, 400);

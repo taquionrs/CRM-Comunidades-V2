@@ -16,6 +16,7 @@
 | `WINDSOR_API_KEY` | `windsor-sync` | 501 explícito |
 | `WINDSOR_CONVERSATIONS_FIELD` | `windsor-sync` | Opcional. Nombre del campo de Windsor.ai para "conversaciones iniciadas". Default: `messaging_conversation_started_7d` (sin confirmar) |
 | `MANYCHAT_API_KEY` | `nominacion-sync` | 501 explícito |
+| `EMAIL_PROVEEDOR` | `activacion-email` | Opcional. Proveedor de email de Activación (Email). Por omisión `mailchimp`; ver [configurar Activación (Email)](../how-to/configurar-activacion-email.md) |
 | `PULSO_LECTURA_TOKEN` | `pulso-lectura` | La función queda cerrada (503). Es el token de solo lectura que usa Pulso (en Pulso se llama `CRM_PULSO_TOKEN`); **credencial**, ver [configurar pulso-lectura](../how-to/configurar-pulso-lectura.md) |
 
 Cargar con `supabase secrets set NOMBRE=valor` (CLI logueada y proyecto linkeado).

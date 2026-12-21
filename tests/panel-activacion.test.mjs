@@ -56,7 +56,7 @@ test("pantalla: muestra el próximo paso y escapa el texto; la función solo lee
   assert.match(html, /Conectar Mailchimp/);
   assert.ok(!html.includes("<script>x"));
   assert.match(html, /id="actRefresh"/);
-  const fn = leer("../supabase/functions/activacion-email/index.ts") + leer("../supabase/functions/activacion-email/logica.mjs");
+  const fn = leer("../supabase/functions/activacion-email/index.ts") + leer("../supabase/functions/activacion-email/proveedor-mailchimp.mjs");
   assert.match(fn, /exigirMarketing\(req, ACCESO\)/);
   assert.match(fn, /status_if_new/);
   assert.match(leer("../public/app/main.js"), /state\.tab === 'activacion'/);
