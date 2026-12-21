@@ -8,7 +8,7 @@ const ini = html.indexOf("/* SIN-MANYCHAT:INICIO */"), fin = html.indexOf("/* SI
 assert.ok(ini >= 0 && fin > ini, "no se encontró el bloque SIN-MANYCHAT");
 const armar = (marketing) => new Function("esc", "fmtMoney", "fmtInt", "fmtPct", "fmtDia", "esMarketing", html.slice(ini, fin) + "\nreturn { renderPasoPrevioCanal, renderSinManychat };")(esc, fmtMoney, fmtInt, fmtPct, fmtDia, () => marketing);
 
-const INTE = { campana: "TQN_INTE_MANUAL", conjuntos: 2, inversion: "6040746", conversaciones: 29, clics_enlace: 96874, impresiones_enlace: 2000000, inversion_enlace: "2549830", ultimo_dia: "2026-12-06" };
+const INTE = { campana: "TQN_INTE_MANUAL", conjuntos: 2, impresiones: 2100000, dias: 21, inversion: "6040746", conversaciones: 29, clics_enlace: 96874, impresiones_enlace: 2000000, inversion_enlace: "2549830", ultimo_dia: "2026-12-06" };
 
 test("sin campañas 'sin ManyChat' no se dibuja nada: Control se ve como antes", () => {
   const { renderSinManychat, renderPasoPrevioCanal } = armar(true);
@@ -62,4 +62,16 @@ test("la tabla por comunidad y el desglose llevan la etiqueta 'Con ManyChat'", (
   assert.match(html, /Métricas por comunidad\$\{CHIP_CON_MANYCHAT\}<\/h3>/);
   assert.equal((html.match(/Desglose de campañas contempladas\$\{CHIP_CON_MANYCHAT\}/g) || []).length, 2);
   assert.match(html, /const CHIP_CON_MANYCHAT = [^\n]*Con ManyChat/);
+});
+
+test("la tabla suma impresiones y días con gasto, y avisa dónde ver alcance, frecuencia, CPM y seguidores (Pulso)", () => {
+  const h = armar(true).renderSinManychat([INTE]);
+  assert.match(h, /<th>Impresiones<\/th>/);
+  assert.match(h, /<th>Días con gasto<\/th>/);
+  assert.match(h, /2\.100\.000/);
+  assert.match(h, /id="avisoPulsoSinManychat"/);
+  assert.match(h, /href="https:\/\/dashboard-consumos-ignite\.vercel\.app\/medios" target="_blank" rel="noopener noreferrer"/);
+  assert.match(h, /alcance, frecuencia, CPM y seguidores/);
+  const dos = armar(true).renderSinManychat([INTE, { ...INTE, campana: "OTRA", impresiones: 900000 }]);
+  assert.match(dos, /3\.000\.000/);   // total de impresiones
 });

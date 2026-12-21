@@ -1135,6 +1135,8 @@ function renderDesglose(filas, inversionTabla, filtroNombre){
 /* SIN-MANYCHAT:INICIO */
 // Etiqueta azul de lo que suma a las comunidades (el mismo estilo que usa el panel de Campañas).
 const CHIP_CON_MANYCHAT = '<span style="display:inline-block; margin-left:8px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; vertical-align:middle; background:var(--azul-accion); border:1.5px solid var(--azul-accion); color:#fff">Con ManyChat</span>';
+// Pulso (dashboard de pauta de Medios): vista de campañas, donde están alcance, frecuencia, CPM y seguidores.
+const PULSO_CAMPANAS_URL = 'https://dashboard-consumos-ignite.vercel.app/medios';
 // Campañas "con ManyChat" y "sin ManyChat" (db/082). Las que no llevan a un flow (interacción, alcance, visitas al perfil) van en su propio bloque:
 // no tienen entradas al flow, así que no entran en el costo por mensaje, por miembro ni en la cobertura, y no se suman a las comunidades.
 function renderPasoPrevioCanal(pp){
@@ -1157,16 +1159,17 @@ function renderSinManychat(filas){
   const ctr = (f) => f.clics_enlace != null && n(f.impresiones_enlace) > 0 ? fmtPct(n(f.clics_enlace) / n(f.impresiones_enlace) * 100) : '—';
   const cpc = (f) => mk && f.clics_enlace != null && n(f.clics_enlace) > 0 && f.inversion_enlace != null ? fmtMoney(Math.round(n(f.inversion_enlace) / n(f.clics_enlace) * 100) / 100) : '—';
   const tot = filas.reduce((a, f) => ({ inv: a.inv + n(f.inversion), clics: a.clics + (f.clics_enlace != null ? n(f.clics_enlace) : 0), conEnlace: a.conEnlace || f.clics_enlace != null,
-    imp: a.imp + n(f.impresiones_enlace), invEnlace: a.invEnlace + n(f.inversion_enlace), ultimo: !a.ultimo || (f.ultimo_dia && f.ultimo_dia > a.ultimo) ? f.ultimo_dia : a.ultimo }),
-    { inv: 0, clics: 0, conEnlace: false, imp: 0, invEnlace: 0, ultimo: null });
+    imp: a.imp + n(f.impresiones_enlace), impTotal: a.impTotal + n(f.impresiones), invEnlace: a.invEnlace + n(f.inversion_enlace), ultimo: !a.ultimo || (f.ultimo_dia && f.ultimo_dia > a.ultimo) ? f.ultimo_dia : a.ultimo }),
+    { inv: 0, clics: 0, conEnlace: false, imp: 0, impTotal: 0, invEnlace: 0, ultimo: null });
   const filaTot = { clics_enlace: tot.conEnlace ? tot.clics : null, impresiones_enlace: tot.imp, inversion_enlace: tot.invEnlace };
   const cuerpo = filas.map(f => `<tr><td style="text-align:left; word-break:break-word">${esc(f.campana)}<div class="sub" style="margin:2px 0 0">${fmtInt(f.conjuntos)} ${f.conjuntos === 1 ? 'conjunto' : 'conjuntos'}</div></td>
-      <td>${mk ? fmtMoney(f.inversion) : '—'}</td><td>${f.clics_enlace != null ? fmtInt(f.clics_enlace) : '—'}</td><td>${ctr(f)}</td><td>${cpc(f)}</td><td>${esc(fmtDia(f.ultimo_dia))}</td></tr>`).join('');
+      <td>${mk ? fmtMoney(f.inversion) : '—'}</td><td>${f.impresiones != null ? fmtInt(f.impresiones) : '—'}</td><td>${f.clics_enlace != null ? fmtInt(f.clics_enlace) : '—'}</td><td>${ctr(f)}</td><td>${cpc(f)}</td><td>${f.dias != null ? fmtInt(f.dias) : '—'}</td><td>${esc(fmtDia(f.ultimo_dia))}</td></tr>`).join('');
   return `<div class="card" id="bloqueSinManychat">
     <div class="tabla-cab"><h3 style="margin:0; display:flex; gap:10px; align-items:center; flex-wrap:wrap"><span style="display:inline-block; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; border:1.5px solid var(--text-strong)">Sin ManyChat</span>Campañas sin flow detrás</h3></div>
     <div class="sub">Interacción, alcance o visitas al perfil: no llevan a un flow de ManyChat. Van aparte y no entran en el costo por mensaje, por miembro ni en la cobertura, ni en los totales de las comunidades.</div>
-    <div class="tbl-wrap"><table><thead><tr><th style="text-align:left">Campaña</th><th>Inversión</th><th>Clics en el enlace</th><th>CTR del enlace</th><th>Costo por clic</th><th>Último día</th></tr></thead>
-      <tbody>${cuerpo}${filas.length > 1 ? `<tr style="font-weight:700"><td style="text-align:left">Total sin ManyChat</td><td>${mk ? fmtMoney(tot.inv) : '—'}</td><td>${tot.conEnlace ? fmtInt(tot.clics) : '—'}</td><td>${ctr(filaTot)}</td><td>${cpc(filaTot)}</td><td>${esc(fmtDia(tot.ultimo))}</td></tr>` : ''}</tbody></table></div></div>`;
+    <div class="tbl-wrap"><table><thead><tr><th style="text-align:left">Campaña</th><th>Inversión</th><th>Impresiones</th><th>Clics en el enlace</th><th>CTR del enlace</th><th>Costo por clic</th><th>Días con gasto</th><th>Último día</th></tr></thead>
+      <tbody>${cuerpo}${filas.length > 1 ? `<tr style="font-weight:700"><td style="text-align:left">Total sin ManyChat</td><td>${mk ? fmtMoney(tot.inv) : '—'}</td><td>${fmtInt(tot.impTotal)}</td><td>${tot.conEnlace ? fmtInt(tot.clics) : '—'}</td><td>${ctr(filaTot)}</td><td>${cpc(filaTot)}</td><td>—</td><td>${esc(fmtDia(tot.ultimo))}</td></tr>` : ''}</tbody></table></div>
+    <div class="sub" id="avisoPulsoSinManychat" style="margin-top:10px">Para ver alcance, frecuencia, CPM y seguidores de estas campañas, mirá <a href="${PULSO_CAMPANAS_URL}" target="_blank" rel="noopener noreferrer">Campañas en Pulso ↗</a>. Pulso lee los mismos datos de Meta y los muestra por campaña y por anuncio.</div></div>`;
 }
 /* SIN-MANYCHAT:FIN */
 
