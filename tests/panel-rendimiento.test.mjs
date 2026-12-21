@@ -161,7 +161,7 @@ test("agrupa guardando el ID y el conjunto del anuncio", () => {
 
 test("el bloque queda dentro de Control_Comunidades, solo para Marketing, y la sección del menú no cambia", () => {
   assert.match(html, /renderRendimiento\(rendimiento,/);
-  assert.match(html, /!esMarketing\(\) \? '' : renderRendimiento/);
+  assert.match(html, /!esMarketing\(\) || !MOSTRAR_RENDIMIENTO_POR_ANUNCIO \? '' : renderRendimiento/);
   assert.match(html, /esMarketing\(\) \? loadRendimientoAnuncios/);
   assert.ok(!/key:'rendimiento'/.test(html), "no tiene que haber una pestaña aparte");
 });

@@ -75,3 +75,8 @@ test("la tabla suma impresiones y días con gasto, y avisa dónde ver alcance, f
   const dos = armar(true).renderSinManychat([INTE, { ...INTE, campana: "OTRA", impresiones: 900000 }]);
   assert.match(dos, /3\.000\.000/);   // total de impresiones
 });
+
+test("Rendimiento por anuncio queda oculto con un solo interruptor, sin borrar el código", () => {
+  assert.match(html, /const MOSTRAR_RENDIMIENTO_POR_ANUNCIO = false;/);
+  assert.match(html, /!esMarketing\(\) \|\| !MOSTRAR_RENDIMIENTO_POR_ANUNCIO \? '' : renderRendimiento\(rendimiento,/);
+});
