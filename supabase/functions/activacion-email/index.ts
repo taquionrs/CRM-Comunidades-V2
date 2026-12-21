@@ -4,6 +4,7 @@
 // POST { "accion": "estado" } → { conectado, cuenta, servidor, audiencias: [{ id, nombre, contactos, tieneBarrio }], campanas: [...] }
 //                               o { conectado: false, falta?, error }
 // POST { "accion": "campo_barrio", "audiencia": "<id>" } → { ok, yaExistia }                       (ESCRIBE en Mailchimp: crea el campo BARRIO)
+// Modo prueba: sumar "emails": [hasta 5] sube SOLO a esos emails (no lee a nadie del CRM).
 // POST { "accion": "subir", "audiencia": "<id>", "cliente": "<uuid>" } → { ok, enviados, nuevos, actualizados, errores }
 //   (ESCRIBE en Mailchimp: sube a quienes aceptaron, según crm_comunidades_v2.activacion_destinatarios; el servidor arma la lista, no el navegador)
 //
@@ -14,7 +15,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { exigirMarketing } from "../_shared/acceso.mjs";
-import { proveedorDe } from "./logica.mjs";
+import { destinatariosDePrueba, proveedorDe } from "./logica.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ACCESO = { supabaseUrl: SUPABASE_URL, anonKey: Deno.env.get("SUPABASE_ANON_KEY")!, serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, aceptarServicio: true };
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Método no soportado, usar POST" }, 405);
   const acceso = await exigirMarketing(req, ACCESO);
   if (!acceso.ok) return json({ error: acceso.error }, acceso.status);
-  let c: { accion?: string; audiencia?: string; cliente?: string };
+  let c: { accion?: string; audiencia?: string; cliente?: string; emails?: string[] };
   try { c = await req.json(); } catch { return json({ error: "El cuerpo tiene que ser un JSON" }, 400); }
   if (c.accion === "estado") return json(await P.leerEstado(Deno.env.get(P.VARIABLE_CLAVE)));
   if (c.accion === "campo_barrio") {
@@ -42,6 +43,14 @@ Deno.serve(async (req) => {
   }
   if (c.accion === "subir") {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(c.cliente ?? ""))) return json({ error: "Falta el cliente." }, 400);
+    // MODO PRUEBA: con "emails" se sube SOLO a esas personas (máx. 5), sin leer a nadie del CRM.
+    if (c.emails !== undefined) {
+      const p = destinatariosDePrueba(c.emails);
+      if (!p.ok) return json({ error: p.error }, 400);
+      const slugCli = (await createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } }).schema("crm_comunidades_v2").from("cliente").select("slug").eq("id", c.cliente).maybeSingle()).data?.slug;
+      const r = await P.subirAudiencia({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia, destinatarios: p.destinatarios, clienteSlug: slugCli });
+      return r.ok ? json({ ...r, prueba: true }) : json({ error: r.error }, 422);
+    }
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const { data, error } = await admin.schema("crm_comunidades_v2").rpc("activacion_destinatarios", { p_cliente: c.cliente });
     if (error) return json({ error: "No se pudo leer quiénes aceptaron recibir emails (¿falta aplicar db/074?)." }, 500);
