@@ -71,7 +71,7 @@ test("la tabla suma impresiones y días con gasto, y avisa dónde ver alcance, f
   assert.match(h, /2\.100\.000/);
   assert.match(h, /id="avisoPulsoSinManychat"/);
   assert.match(h, /href="https:\/\/dashboard-consumos-ignite\.vercel\.app\/cuentas" target="_blank" rel="noopener noreferrer"/);
-  assert.match(h, /alcance, frecuencia, CPM y seguidores/);
+  assert.match(h, /pauta junto al orgánico de la cuenta \(seguidores, impresiones, alcance y clics en el enlace\)/);
   const dos = armar(true).renderSinManychat([INTE, { ...INTE, campana: "OTRA", impresiones: 900000 }]);
   assert.match(dos, /3\.000\.000/);   // total de impresiones
 });
