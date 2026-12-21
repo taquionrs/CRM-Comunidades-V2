@@ -1788,8 +1788,9 @@ async function renderAll(opts = {}){
       if (!d.falta && d.config) wireDestacadas(d, () => renderAll());
 
     } else if (state.tab === 'activacion') {
-      content.innerHTML = renderActivacion(await loadActivacion());
-      wireActivacion(() => renderAll());
+      const act = await loadActivacion();
+      content.innerHTML = renderActivacion(act);
+      wireActivacion(() => renderAll(), act);
 
     } else if (state.tab === 'formularios') {
       const fd = filtroDatos();
