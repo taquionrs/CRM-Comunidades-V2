@@ -1135,8 +1135,8 @@ function renderDesglose(filas, inversionTabla, filtroNombre){
 /* SIN-MANYCHAT:INICIO */
 // Etiqueta azul de lo que suma a las comunidades (el mismo estilo que usa el panel de Campañas).
 const CHIP_CON_MANYCHAT = '<span style="display:inline-block; margin-left:8px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; vertical-align:middle; background:var(--azul-accion); border:1.5px solid var(--azul-accion); color:#fff">Con ManyChat</span>';
-// Pulso (dashboard de pauta de Medios): vista de campañas, donde están alcance, frecuencia, CPM y seguidores.
-const PULSO_CAMPANAS_URL = 'https://dashboard-consumos-ignite.vercel.app/medios';
+// Pulso (dashboard de pauta de Medios): vista Cuentas, a la que apunta el aviso de la tabla sin ManyChat.
+const PULSO_CUENTAS_URL = 'https://dashboard-consumos-ignite.vercel.app/cuentas';
 // Campañas "con ManyChat" y "sin ManyChat" (db/082). Las que no llevan a un flow (interacción, alcance, visitas al perfil) van en su propio bloque:
 // no tienen entradas al flow, así que no entran en el costo por mensaje, por miembro ni en la cobertura, y no se suman a las comunidades.
 function renderPasoPrevioCanal(pp){
@@ -1169,7 +1169,7 @@ function renderSinManychat(filas){
     <div class="sub">Interacción, alcance o visitas al perfil: no llevan a un flow de ManyChat. Van aparte y no entran en el costo por mensaje, por miembro ni en la cobertura, ni en los totales de las comunidades.</div>
     <div class="tbl-wrap"><table><thead><tr><th style="text-align:left">Campaña</th><th>Inversión</th><th>Impresiones</th><th>Clics en el enlace</th><th>CTR del enlace</th><th>Costo por clic</th><th>Días con gasto</th><th>Último día</th></tr></thead>
       <tbody>${cuerpo}${filas.length > 1 ? `<tr style="font-weight:700"><td style="text-align:left">Total sin ManyChat</td><td>${mk ? fmtMoney(tot.inv) : '—'}</td><td>${fmtInt(tot.impTotal)}</td><td>${tot.conEnlace ? fmtInt(tot.clics) : '—'}</td><td>${ctr(filaTot)}</td><td>${cpc(filaTot)}</td><td>—</td><td>${esc(fmtDia(tot.ultimo))}</td></tr>` : ''}</tbody></table></div>
-    <div class="sub" id="avisoPulsoSinManychat" style="margin-top:10px">Para ver alcance, frecuencia, CPM y seguidores de estas campañas, mirá <a href="${PULSO_CAMPANAS_URL}" target="_blank" rel="noopener noreferrer">Campañas en Pulso ↗</a>. Pulso lee los mismos datos de Meta y los muestra por campaña y por anuncio.</div></div>`;
+    <div class="sub" id="avisoPulsoSinManychat" style="margin-top:10px">Para ver alcance, frecuencia, CPM y seguidores de estas campañas, mirá <a href="${PULSO_CUENTAS_URL}" target="_blank" rel="noopener noreferrer">Cuentas en Pulso ↗</a>. Pulso lee los mismos datos de Meta y los muestra por campaña y por anuncio.</div></div>`;
 }
 /* SIN-MANYCHAT:FIN */
 
