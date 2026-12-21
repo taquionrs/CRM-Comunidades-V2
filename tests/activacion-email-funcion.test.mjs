@@ -114,3 +114,39 @@ test("modo prueba: la función lo usa antes de leer a las personas del CRM", () 
   assert.ok(ts.indexOf("destinatariosDePrueba(c.emails)") > 0);
   assert.ok(ts.indexOf("destinatariosDePrueba(c.emails)") < ts.indexOf(".rpc(\"activacion_destinatarios\""), "la prueba va antes de leer al CRM");
 });
+
+import { crearBorrador } from "../supabase/functions/activacion-email/logica.mjs";
+import { htmlDeBorrador } from "../supabase/functions/activacion-email/proveedor-mailchimp.mjs";
+test("borrador: crea segmento solo con los emails, campaña con remitente de la audiencia, contenido y chequeo; nunca envía", async () => {
+  const llamadas = [];
+  const fetchFn = async (url, o = {}) => {
+    llamadas.push([o.method ?? "GET", url.replace(/^https:\/\/[a-z0-9]+\.api\.mailchimp\.com\/3\.0/, ""), o.body ? JSON.parse(o.body) : null]);
+    const r = (d) => ({ ok: true, status: 200, json: async () => d });
+    if (url.includes("/segments")) return r({ id: 77 });
+    if (url.includes("/send-checklist")) return r({ is_ready: false, items: [{ type: "success", details: "ok" }, { type: "error", details: "Falta algo" }] });
+    if (url.includes("/content")) return r({});
+    if (url.endsWith("/campaigns")) return r({ id: "c1", web_id: 99, status: "save" });
+    return r({ campaign_defaults: { from_name: "Taquion", from_email: "hola@taquion.com.ar" } });
+  };
+  const r = await crearBorrador({ clave: "a".repeat(32) + "-us2", audiencia: "5e9693b5d5", emails: ["A@x.com", "a@x.com"], asunto: "Hola", titulo: "Prueba", texto: "Línea 1\n\nLínea <2>", fetchFn });
+  assert.equal(r.ok, true); assert.equal(r.campana, "c1"); assert.equal(r.destinatarios, 1); assert.equal(r.listo, false);
+  assert.deepEqual(r.problemas, [{ tipo: "error", detalle: "Falta algo" }]);
+  assert.match(r.enlace, /us2\.admin\.mailchimp\.com\/campaigns\/edit\?id=99/);
+  const seg = llamadas.find((l) => l[1].includes("/segments"));
+  assert.deepEqual(seg[2].static_segment, ["a@x.com"]);
+  const camp = llamadas.find((l) => l[0] === "POST" && l[1] === "/campaigns");
+  assert.equal(camp[2].recipients.segment_opts.saved_segment_id, 77);
+  assert.equal(camp[2].settings.reply_to, "hola@taquion.com.ar");
+  assert.ok(!llamadas.some((l) => /actions\/(send|schedule)/.test(l[1])), "no envía ni programa");
+});
+test("borrador: valida emails y textos, escapa el HTML y lleva baja y dirección", async () => {
+  const k = "a".repeat(32) + "-us2";
+  assert.equal((await crearBorrador({ clave: k, audiencia: "5e9693b5d5", emails: [], asunto: "a", titulo: "b" })).ok, false);
+  assert.equal((await crearBorrador({ clave: k, audiencia: "5e9693b5d5", emails: ["x@y.com"], asunto: "", titulo: "b" })).ok, false);
+  const h = htmlDeBorrador({ titulo: "T<b>", texto: "a & b" });
+  assert.ok(h.includes("T&lt;b&gt;") && h.includes("a &amp; b") && h.includes("*|UNSUB|*") && h.includes("*|LIST:ADDRESS|*"));
+});
+test("el código de Mailchimp no contiene ninguna llamada para enviar ni programar campañas", () => {
+  const src = fs.readFileSync(new URL("../supabase/functions/activacion-email/proveedor-mailchimp.mjs", import.meta.url), "utf8");
+  assert.ok(!/["'`/]actions\/(send|schedule|test)/.test(src.replace(/\/\/.*$/gm, "")), "ni send, ni schedule");
+});

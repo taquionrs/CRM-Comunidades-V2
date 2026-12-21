@@ -34,11 +34,16 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Método no soportado, usar POST" }, 405);
   const acceso = await exigirMarketing(req, ACCESO);
   if (!acceso.ok) return json({ error: acceso.error }, acceso.status);
-  let c: { accion?: string; audiencia?: string; cliente?: string; emails?: string[] };
+  let c: { accion?: string; audiencia?: string; cliente?: string; emails?: string[]; asunto?: string; titulo?: string; texto?: string };
   try { c = await req.json(); } catch { return json({ error: "El cuerpo tiene que ser un JSON" }, 400); }
   if (c.accion === "estado") return json(await P.leerEstado(Deno.env.get(P.VARIABLE_CLAVE)));
   if (c.accion === "campo_barrio") {
     const r = await P.crearCampoBarrio({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia });
+    return r.ok ? json(r) : json({ error: r.error }, 422);
+  }
+  if (c.accion === "borrador") {
+    // Borrador de prueba: solo a los emails indicados (máx. 5). Nunca envía.
+    const r = await P.crearBorrador({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia, emails: c.emails, asunto: c.asunto, titulo: c.titulo, texto: c.texto });
     return r.ok ? json(r) : json({ error: r.error }, 422);
   }
   if (c.accion === "subir") {
@@ -58,5 +63,5 @@ Deno.serve(async (req) => {
     const r = await P.subirAudiencia({ clave: Deno.env.get(P.VARIABLE_CLAVE), audiencia: c.audiencia, destinatarios: data ?? [], clienteSlug: cli?.slug });
     return r.ok ? json(r) : json({ error: r.error }, 422);
   }
-  return json({ error: "Acción no válida (estado, campo_barrio o subir)." }, 400);
+  return json({ error: "Acción no válida (estado, campo_barrio, subir o borrador)." }, 400);
 });
