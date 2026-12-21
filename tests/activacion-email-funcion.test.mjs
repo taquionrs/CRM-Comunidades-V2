@@ -82,3 +82,17 @@ test("subir: pide el campo BARRIO, rechaza listas vacías y errores de Mailchimp
   assert.equal(r.ok, false);
   assert.ok(!JSON.stringify(r).includes(CLAVE));
 });
+
+import { proveedorDe, PROVEEDORES } from "../supabase/functions/activacion-email/logica.mjs";
+test("proveedor de email: por omisión Mailchimp, se elige por nombre y un nombre desconocido no existe", () => {
+  assert.equal(proveedorDe(undefined), PROVEEDORES.mailchimp);
+  assert.equal(proveedorDe("  Mailchimp "), PROVEEDORES.mailchimp);
+  assert.equal(proveedorDe("otro"), null);
+  assert.equal(proveedorDe("constructor"), null);
+});
+test("todo proveedor cumple el contrato: nombre del secreto y las tres operaciones", () => {
+  for (const [nombre, p] of Object.entries(PROVEEDORES)) {
+    assert.match(p.VARIABLE_CLAVE, /^[A-Z_]+$/, nombre);
+    for (const f of ["leerEstado", "crearCampoBarrio", "subirAudiencia"]) assert.equal(typeof p[f], "function", `${nombre}.${f}`);
+  }
+});
