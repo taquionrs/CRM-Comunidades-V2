@@ -1171,7 +1171,7 @@ function renderSinManychat(filas){
     <div class="sub">Interacción, alcance o visitas al perfil: no llevan a un flow de ManyChat. Van aparte y no entran en el costo por mensaje, por miembro ni en la cobertura, ni en los totales de las comunidades.</div>
     <div class="tbl-wrap"><table><thead><tr><th style="text-align:left">Campaña</th><th>Inversión</th><th>Impresiones</th><th>Clics en el enlace</th><th>CTR del enlace</th><th>Costo por clic</th><th>Días con gasto</th><th>Último día</th></tr></thead>
       <tbody>${cuerpo}${filas.length > 1 ? `<tr style="font-weight:700"><td style="text-align:left">Total sin ManyChat</td><td>${mk ? fmtMoney(tot.inv) : '—'}</td><td>${fmtInt(tot.impTotal)}</td><td>${tot.conEnlace ? fmtInt(tot.clics) : '—'}</td><td>${ctr(filaTot)}</td><td>${cpc(filaTot)}</td><td>—</td><td>${esc(fmtDia(tot.ultimo))}</td></tr>` : ''}</tbody></table></div>
-    <div class="sub" id="avisoPulsoSinManychat" style="margin-top:10px">Para ver alcance, frecuencia, CPM y seguidores de estas campañas, mirá <a href="${PULSO_CUENTAS_URL}" target="_blank" rel="noopener noreferrer">Cuentas en Pulso ↗</a>. Pulso lee los mismos datos de Meta y los muestra por campaña y por anuncio.</div></div>`;
+    <div class="sub" id="avisoPulsoSinManychat" style="margin-top:10px">Para ver la pauta junto al orgánico de la cuenta (seguidores, impresiones, alcance y clics en el enlace) y las creatividades de cada anuncio, mirá <a href="${PULSO_CUENTAS_URL}" target="_blank" rel="noopener noreferrer">Cuentas en Pulso ↗</a>. Pulso lee los mismos datos de Meta.</div></div>`;
 }
 /* SIN-MANYCHAT:FIN */
 
