@@ -80,3 +80,30 @@ test("vercel.json incluye la carpeta biblioteca/ en la función", () => {
   assert.equal(v.functions["api/biblioteca.mjs"].includeFiles, "biblioteca/**");
   assert.equal(v.outputDirectory, "public");
 });
+
+// Netlify (por si se muda): misma ruta, misma lógica; el panel sigue pidiendo /api/biblioteca.
+import { carpetaDeLaBiblioteca, responderConManejador } from "../netlify/functions/biblioteca.mjs";
+test("netlify.toml publica public/ con el mismo build y copia biblioteca/ a la función", () => {
+  const t = fs.readFileSync(new URL("../netlify.toml", import.meta.url), "utf8");
+  assert.match(t, /command = "npm run build"/); assert.match(t, /publish = "public"/);
+  assert.match(t, /functions = "netlify\/functions"/); assert.match(t, /included_files = \["biblioteca\/\*\*"\]/);
+});
+test("netlify: la función responde en /api/biblioteca y usa el mismo manejador que Vercel", async () => {
+  const f = await import("../netlify/functions/biblioteca.mjs");
+  assert.equal(f.config.path, "/api/biblioteca");
+  const llamar = async () => ({ status: 200, ok: true, json: async () => [{ email: "a@taquion.com.ar", rol: "general", admin: false }] });
+  const m = crearManejador({ env, llamar, leer });
+  const pedido = (extra = {}) => new Request("https://crm.example/api/biblioteca?id=guia-rapida-del-crm", { headers: { authorization: "Bearer abc" }, ...extra });
+  const ok = await responderConManejador(m, pedido());
+  assert.equal(ok.status, 200); assert.equal(ok.headers.get("content-type"), "application/pdf");
+  assert.deepEqual(Buffer.from(await ok.arrayBuffer()), PDF);
+  assert.equal((await responderConManejador(m, new Request("https://crm.example/api/biblioteca?id=guia-rapida-del-crm"))).status, 401);
+  assert.equal((await responderConManejador(m, pedido({ method: "POST" }))).status, 405);
+  const head = await responderConManejador(m, pedido({ method: "HEAD" }));
+  assert.equal(head.status, 200); assert.equal((await head.arrayBuffer()).byteLength, 0);
+});
+test("netlify: encuentra la carpeta biblioteca/ en el primer lugar donde existe", () => {
+  const existe = (c) => c.replace(/\\/g, "/") === "/var/task/biblioteca";
+  assert.equal(carpetaDeLaBiblioteca({ env: { LAMBDA_TASK_ROOT: "/var/task" }, existe, aqui: "/x/netlify/functions/biblioteca.mjs" }).replace(/\\/g, "/"), "/var/task/biblioteca");
+  assert.equal(carpetaDeLaBiblioteca({ env: { BIBLIOTECA_RAIZ: "/otra" }, existe: (c) => c.replace(/\\/g, "/") === "/otra" }), "/otra");
+});
