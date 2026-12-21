@@ -131,3 +131,47 @@ export async function subirAudiencia({ clave, audiencia, destinatarios, clienteS
   }
   return { ok: true, ...total };
 }
+
+// ---------- Borrador de campaña (etapa 3). NUNCA envía: no existe ninguna llamada a /actions/send ni a /actions/schedule en este archivo. ----------
+const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Contenido HTML sencillo para el borrador. Lleva el enlace de baja y la dirección de la audiencia, que Mailchimp exige para poder enviar. */
+export function htmlDeBorrador({ titulo, texto }) {
+  const parrafos = String(texto ?? "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p style="margin:0 0 14px">${escHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
+  return `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#222"><div style="max-width:560px;margin:0 auto;background:#fff;padding:28px;border-radius:8px"><h1 style="font-size:22px;margin:0 0 16px">${escHtml(titulo)}</h1>${parrafos}</div><div style="max-width:560px;margin:14px auto 0;font-size:12px;color:#777;text-align:center">*|LIST:ADDRESS|*<br><a href="*|UNSUB|*">Cancelar suscripción</a></div></body></html>`;
+}
+
+/**
+ * Crea un BORRADOR de campaña dirigido SOLO a los `emails` indicados (segmento estático nuevo), con el remitente por defecto de la audiencia,
+ * le pone contenido y corre el chequeo de «listo para enviar». Devuelve el id, el enlace para abrirlo en Mailchimp y los problemas del chequeo.
+ * No envía ni programa nada.
+ */
+export async function crearBorrador({ clave, audiencia, emails, asunto, titulo, texto, fetchFn = fetch }) {
+  if (!IDENT.test(String(audiencia ?? ""))) return { ok: false, error: "La audiencia no es válida." };
+  const lista = [...new Set((emails ?? []).map((e) => String(e ?? "").trim().toLowerCase()))];
+  if (!lista.length || lista.length > 5 || lista.some((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return { ok: false, error: "El borrador de prueba necesita de 1 a 5 emails válidos." };
+  const subject = String(asunto ?? "").trim().slice(0, 150), tit = String(titulo ?? "").trim().slice(0, 150);
+  if (!subject || !tit) return { ok: false, error: "Faltan el asunto y el título." };
+  const c = conexion(clave, fetchFn);
+  if (c.error) return { ok: false, error: c.error };
+
+  const aud = await c.pedir("GET", `/lists/${audiencia}?fields=campaign_defaults.from_name,campaign_defaults.from_email,campaign_defaults.language`);
+  if (!aud.ok) return { ok: false, error: aud.error };
+  const def = aud.d.campaign_defaults ?? {};
+  if (!def.from_name || !def.from_email) return { ok: false, error: "La audiencia no tiene remitente por defecto en Mailchimp (nombre y email): cargalo en Audience › Settings › Audience name and defaults." };
+
+  const seg = await c.pedir("POST", `/lists/${audiencia}/segments`, { name: `CRM prueba ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, static_segment: lista });
+  if (!seg.ok) return { ok: false, error: seg.error };
+  const camp = await c.pedir("POST", "/campaigns", {
+    type: "regular",
+    recipients: { list_id: audiencia, segment_opts: { saved_segment_id: seg.d.id } },
+    settings: { subject_line: subject, title: tit, from_name: def.from_name, reply_to: def.from_email },
+  });
+  if (!camp.ok) return { ok: false, error: camp.error };
+  const cont = await c.pedir("PUT", `/campaigns/${camp.d.id}/content`, { html: htmlDeBorrador({ titulo: tit, texto }) });
+  if (!cont.ok) return { ok: false, error: cont.error, campana: camp.d.id };
+  const chk = await c.pedir("GET", `/campaigns/${camp.d.id}/send-checklist`);
+  const items = chk.ok && Array.isArray(chk.d.items) ? chk.d.items.filter((i) => i.type !== "success").map((i) => ({ tipo: txt(i.type), detalle: txt(i.details).slice(0, 200) })) : null;
+  const dc = servidorDe(clave);
+  return { ok: true, campana: camp.d.id, enlace: camp.d.web_id ? `https://${dc}.admin.mailchimp.com/campaigns/edit?id=${camp.d.web_id}` : null, destinatarios: lista.length, listo: chk.ok ? chk.d.is_ready === true : null, problemas: items, estado: txt(camp.d.status) || "save" };
+}

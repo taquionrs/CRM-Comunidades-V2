@@ -5,6 +5,9 @@ Pantalla del CRM: **Crecimiento › Activación (Email)**. Muestra el recorrido 
 ## Qué carga una persona
 Secreto de la función `activacion-email` (Supabase → Edge Functions → Secrets): `MAILCHIMP_API_KEY` (formato `xxxxxxxx-us21`; se crea en Mailchimp: perfil → Extras → API keys). Nunca por chat ni en el código.
 
+## Borrador de prueba (etapa 3)
+Acción `borrador` de la función (con la clave de servicio o una sesión Marketing): `{ accion, audiencia, emails:[1 a 5], asunto, titulo, texto }`. Crea un segmento solo con esos emails, una campaña **en borrador** con el remitente por defecto de la audiencia, le pone el contenido y devuelve el chequeo de "listo para enviar". **Nunca envía ni programa**: el envío lo hace una persona en Mailchimp.
+
 ## Cambiar de proveedor de email
 La parte de Mailchimp está aislada en `supabase/functions/activacion-email/proveedor-mailchimp.mjs`; `logica.mjs` define el contrato y elige el proveedor. Para sumar otro (MailerLite, Brevo, MailerSend...): crear `proveedor-<nombre>.mjs` con el mismo contrato, agregarlo a `PROVEEDORES` y cargar el secreto `EMAIL_PROVEEDOR=<nombre>` (sin él se usa Mailchimp). El panel no cambia.
 

@@ -8,6 +8,7 @@
 //   VARIABLE_CLAVE                                                   nombre del secreto de Supabase con su clave
 //   leerEstado(clave)                                                → { conectado, cuenta, servidor, audiencias:[{id,nombre,contactos,tieneBarrio}], campanas:[...] } | { conectado:false, error }
 //   crearCampoBarrio({ clave, audiencia })                           → { ok, yaExistia } | { ok:false, error }   (escribe)
+//   crearBorrador({ clave, audiencia, emails, asunto, titulo, texto })  → { ok, campana, enlace, destinatarios, listo, problemas } | { ok:false, error }   (escribe; crea un BORRADOR, nunca envía)
 //   subirAudiencia({ clave, audiencia, destinatarios, clienteSlug }) → { ok, enviados, nuevos, actualizados, errores } | { ok:false, error }   (escribe; nunca re-suscribe a quien se dio de baja)
 import * as mailchimp from "./proveedor-mailchimp.mjs";
 
@@ -21,7 +22,7 @@ export function proveedorDe(nombre) {
 }
 
 // Compatibilidad: lo que ya importaban las pruebas y otros módulos.
-export const { VARIABLE_CLAVE, leerEstado, crearCampoBarrio, subirAudiencia, servidorDe, mensajeDeError } = mailchimp;
+export const { VARIABLE_CLAVE, leerEstado, crearCampoBarrio, subirAudiencia, crearBorrador, servidorDe, mensajeDeError } = mailchimp;
 
 /** MODO PRUEBA: arma destinatarios solo con los emails indicados (máx. 5), sin leer a nadie del CRM. Devuelve { ok, destinatarios } o { ok:false, error }. */
 export const MAX_PRUEBA = 5;
