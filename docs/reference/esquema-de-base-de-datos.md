@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 85 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 86 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **39 tablas, 4 vistas y 97 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **41 tablas, 4 vistas y 98 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -209,6 +209,15 @@ Hash de la clave de carga (sha256). El valor real de la clave no se guarda en ni
 | `clave_hash` | text | no nulo |
 | `cambiada_en` | timestamp with time zone | no nulo · por defecto now() |
 
+### `config_conteo_automatico` (088)
+Hash (sha256) de la clave del programa de conteo. El valor real no se guarda en el repositorio.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | boolean | PK · no nulo · por defecto true |
+| `clave_hash` | text | no nulo |
+| `actualizado_en` | timestamp with time zone | no nulo · por defecto clock_timestamp() |
+
 ### `config_n8n` (023)
 Hash (sha256) del secreto que n8n manda en el encabezado x-crm-secret. El valor real no se guarda en ningún archivo del repositorio.
 
@@ -217,6 +226,16 @@ Hash (sha256) del secreto que n8n manda en el encabezado x-crm-secret. El valor 
 | `id` | boolean | PK · no nulo · por defecto true |
 | `clave_hash` | text | no nulo |
 | `cambiada_en` | timestamp with time zone | no nulo · por defecto now() |
+
+### `conteo_automatico_registro` (088)
+Cada conteo automático recibido: solo cantidades por comunidad, sin teléfonos.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | bigint | PK · no nulo |
+| `recibido_en` | timestamp with time zone | no nulo · por defecto clock_timestamp() |
+| `cliente_id` | uuid | no nulo |
+| `detalle` | jsonb | no nulo |
 
 ### `destacadas_config` (073)
 Configuración de Destacadas por cliente: página donde se publica, barrios posibles y canal de YouTube. Solo se lee con destacadas_de_cliente().
@@ -588,6 +607,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `campanas_sin_manychat(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 082 | Campañas "sin ManyChat" de un cliente en un período (bloque aparte de Control_Comunidades): inversión, clics en el enlace e impresiones. La inversión solo para Marketing. |
 | `campanas_windsor(p_dias integer, p_tabla text)` 🔒 | 026 | Campañas y conjuntos de anuncios que llegan de Windsor (últimos N días) con su gasto, estado (cuenta / no cuenta / sin asignar) y canal (manychat / sin_manychat / sin clasificar). Una campaña sin regla NO suma. Solo Marketing. |
 | `cargar_miembros_grupo(p_clave text, p_comunidad uuid, p_archivo text, p_filas jsonb, p_cargada_por text, p_filas_leidas integer, p_repetidos integer, p_invalidos integer, p_sin_fecha integer, p_lista_completa boolean, p_duplicados text, p_confirmo_salidas boolean, p_usar_como_mi boolean)` 🔒 | 019 | — |
+| `comparar_conteo_automatico(p_clave text, p_cliente text, p_conteo jsonb)` 🔒 | 088 | — |
 | `comunidad_performance_rango(p_cliente uuid, p_desde date, p_hasta date, p_canal text)` 🔒 | 006 | — |
 | `consultas_windsor(p_limite integer)` 🔒 | 018 | Línea de tiempo de todo lo que pasa entre Windsor y el CRM (entregas, conversiones, corridas programadas, importaciones por CSV). Sin datos personales. |
 | `contactos_repetidos(p_cliente uuid, p_desde date, p_hasta date, p_comunidad uuid, p_limite integer)` | 032 | Contactos con más de un registro (evento aceptado) en un rango de fechas y comunidad opcional: resumen y detalle. Solo Marketing. Alimenta el bloque "Contactos repetidos" de Data_Cruda. |
