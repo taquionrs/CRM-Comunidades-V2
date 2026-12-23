@@ -21,7 +21,7 @@ Para cambiar la clave, repetir los pasos 2 a 4.
 - En el mensaje de Google Chat: por comunidad, cuántos tiene el CRM, cuántos trae el conteo, cuántos entrarían y cuántos saldrían.
 - En la base: `conteo_automatico_registro`, una fila por envío con esas cantidades.
 
-El nombre de cada comunidad tiene que coincidir con el del CRM (sin importar tildes ni mayúsculas). Si no, la entrada dice cuál no existe.
+El nombre de cada comunidad tiene que coincidir con el del CRM (sin importar tildes ni mayúsculas). Las que no existen o están ocultas no se comparan y aparecen como «sin comparar».
 
 ## Riesgo
 

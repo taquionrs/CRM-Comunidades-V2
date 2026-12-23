@@ -42,7 +42,7 @@ test("compara contra los activos, devuelve solo cantidades y no cambia ningún m
   const antes = await foto();
   await como(db, ANON, async (tx) => {
     const r = await comparar(tx, CLAVE, uno);
-    assert.deepEqual(r, { modo: "comparacion", comunidades: [{ comunidad: "boedo", crm: 2, conteo: 3, altas: 2, bajas: 1 }] });
+    assert.deepEqual(r, { modo: "comparacion", comunidades: [{ comunidad: "boedo", crm: 2, conteo: 3, altas: 2, bajas: 1 }], sin_comparar: [] });
     assert.doesNotMatch(JSON.stringify(r), /549/);
   });
   assert.deepEqual(await foto(), antes);
@@ -63,7 +63,7 @@ test("rechaza clientes o comunidades desconocidos, repetidos y listas vacías", 
   await conClave();
   const falla = (conteo, re, cliente) => assert.rejects(como(db, ANON, (tx) => comparar(tx, CLAVE, conteo, cliente)), re);
   await falla(uno, /El cliente no existe/, "no-existe");
-  await falla([{ comunidad: "Caballito", telefonos: ["5491100000001"] }], /no existe para este cliente/);
+  await falla([{ comunidad: "Caballito", telefonos: ["5491100000001"] }], /Ninguna de las comunidades/);
   await falla([uno[0], uno[0]], /viene repetida/);
   await falla([{ comunidad: "Boedo", telefonos: [] }], /está vacía/);
   await falla([{ comunidad: "Boedo", telefonos: ["abc"] }], /ningún número válido/);
@@ -74,4 +74,15 @@ test("desde afuera no se pueden leer las tablas nuevas", async () => {
   for (const t of ["config_conteo_automatico", "conteo_automatico_registro"]) {
     await assert.rejects(como(db, ANON, (tx) => tx.query(`select * from ${S}.${t}`)), /permission denied/);
   }
+});
+
+test("un grupo que no está en el CRM o está oculto no frena al resto: se informa", async () => {
+  await conClave();
+  await db.query(`insert into ${S}.comunidad (cliente_id, nombre, oculta) values ($1, 'Oculta', true)`, [C]);
+  await como(db, ANON, async (tx) => {
+    const tel = ["5491100000001"];
+    const r = await comparar(tx, CLAVE, [{ comunidad: "Boedo", telefonos: tel }, { comunidad: "Oculta", telefonos: tel }, { comunidad: "Caballito", telefonos: tel }]);
+    assert.deepEqual(r.sin_comparar, ["Oculta", "Caballito"]);
+    assert.equal(r.comunidades.length, 1);
+  });
 });

@@ -45,7 +45,7 @@ set search_path = crm_comunidades_v2, public, extensions
 as $$
 declare
   v_hash text; v_cliente uuid; v_grupo jsonb; v_nombre text; v_com uuid; v_tels text[];
-  v_crm int; v_conteo int; v_altas int; v_bajas int; v_detalle jsonb := '[]'::jsonb; v_vistas uuid[] := '{}';
+  v_crm int; v_conteo int; v_altas int; v_bajas int; v_detalle jsonb := '[]'::jsonb; v_vistas uuid[] := '{}'; v_sin jsonb := '[]'::jsonb;
 begin
   select clave_hash into v_hash from crm_comunidades_v2.config_conteo_automatico where id;
   if v_hash is null or p_clave is null or encode(digest(p_clave, 'sha256'), 'hex') <> v_hash then
@@ -61,8 +61,10 @@ begin
   for v_grupo in select e from jsonb_array_elements(p_conteo) e loop
     v_nombre := btrim(coalesce(v_grupo->>'comunidad', ''));
     select co.id into v_com from crm_comunidades_v2.comunidad co
-     where co.cliente_id = v_cliente and crm_comunidades_v2.normalizar_nombre(co.nombre) = crm_comunidades_v2.normalizar_nombre(v_nombre);
-    if v_com is null then raise exception 'La comunidad "%" no existe para este cliente', v_nombre; end if;
+     where co.cliente_id = v_cliente and not co.oculta
+       and crm_comunidades_v2.normalizar_nombre(co.nombre) = crm_comunidades_v2.normalizar_nombre(v_nombre);
+    -- Un grupo que el CRM no tiene (u oculta) no frena la comparación del resto: se informa.
+    if v_com is null then v_sin := v_sin || to_jsonb(v_nombre); continue; end if;
     if v_com = any(v_vistas) then raise exception 'La comunidad "%" viene repetida', v_nombre; end if;
     v_vistas := v_vistas || v_com;
 
@@ -82,8 +84,10 @@ begin
       'comunidad', v_nombre, 'crm', v_crm, 'conteo', v_conteo, 'altas', v_altas, 'bajas', v_bajas));
   end loop;
 
+  if jsonb_array_length(v_detalle) = 0 then raise exception 'Ninguna de las comunidades del conteo existe en el CRM para este cliente'; end if;
+
   insert into crm_comunidades_v2.conteo_automatico_registro (cliente_id, detalle) values (v_cliente, v_detalle);
-  return jsonb_build_object('modo', 'comparacion', 'comunidades', v_detalle);
+  return jsonb_build_object('modo', 'comparacion', 'comunidades', v_detalle, 'sin_comparar', v_sin);
 end;
 $$;
 revoke all on function crm_comunidades_v2.comparar_conteo_automatico(text, text, jsonb) from public, authenticated;
