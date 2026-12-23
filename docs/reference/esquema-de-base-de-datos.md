@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 86 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 88 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **41 tablas, 4 vistas y 98 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **42 tablas, 4 vistas y 101 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -217,6 +217,7 @@ Hash (sha256) de la clave del programa de conteo. El valor real no se guarda en 
 | `id` | boolean | PK · no nulo · por defecto true |
 | `clave_hash` | text | no nulo |
 | `actualizado_en` | timestamp with time zone | no nulo · por defecto clock_timestamp() |
+| `carga_habilitada` | boolean | no nulo · por defecto false |
 
 ### `config_n8n` (023)
 Hash (sha256) del secreto que n8n manda en el encabezado x-crm-secret. El valor real no se guarda en ningún archivo del repositorio.
@@ -234,8 +235,9 @@ Cada conteo automático recibido: solo cantidades por comunidad, sin teléfonos.
 |---|---|---|
 | `id` | bigint | PK · no nulo |
 | `recibido_en` | timestamp with time zone | no nulo · por defecto clock_timestamp() |
-| `cliente_id` | uuid | no nulo |
+| `cliente_id` | uuid |  |
 | `detalle` | jsonb | no nulo |
+| `modo` | text | no nulo · por defecto 'comparacion'::text |
 
 ### `destacadas_config` (073)
 Configuración de Destacadas por cliente: página donde se publica, barrios posibles y canal de YouTube. Solo se lee con destacadas_de_cliente().
@@ -304,6 +306,18 @@ Nivel Crudo del documento de Jaz (Sección 2): "registro cronológico de todos l
 | `recibido_en` | timestamp with time zone | no nulo · por defecto now() |
 | `cliente_id` | uuid | no nulo |
 | `anuncio_codigo` | text | Código de anuncio reconocido en el primer mensaje de la persona (catálogo anuncio_codigo). null = no venía código. |
+
+### `grupo_wsp` (090)
+Qué comunidad del CRM es cada grupo de WhatsApp. Lo completa el conteo automático; se puede corregir a mano.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `grupo_id` | text | PK · no nulo |
+| `nombre` | text | no nulo |
+| `comunidad_wsp` | text | no nulo |
+| `comunidad_id` | uuid | no nulo |
+| `primera_vez` | timestamp with time zone | no nulo · por defecto clock_timestamp() |
+| `ultima_vez` | timestamp with time zone | no nulo · por defecto clock_timestamp() |
 
 ### `ingreso_sin_clasificar` (035)
 Avisos "la persona le escribió al número y no eligió comunidad" que manda la respuesta por defecto de ManyChat. No son contactos: no entran a evento_crudo ni a la atribución.
@@ -585,6 +599,9 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `_email_sesion()` 🔒 | 030 | — |
 | `_exigir_admin_crm()` 🔒 | 030 | — |
 | `_exigir_marketing()` 🔒 | 030 | — |
+| `_nombre_limpio(t text)` | 090 | — |
+| `_palabras(t text)` | 090 | — |
+| `_sincronizar_conteo(p_conteo jsonb, p_hoy date, p_cargar boolean)` 🔒 | 090 | — |
 | `_verificar_clave_carga(p_clave text)` 🔒 | 019 | — |
 | `_windsor_aplicar(p_etiqueta text)` | 027 | — |
 | `_windsor_asegurar_registro(p_tabla text)` 🔒 | 018 | — |
@@ -607,7 +624,6 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `campanas_sin_manychat(p_cliente uuid, p_desde date, p_hasta date)` 🔒 | 082 | Campañas "sin ManyChat" de un cliente en un período (bloque aparte de Control_Comunidades): inversión, clics en el enlace e impresiones. La inversión solo para Marketing. |
 | `campanas_windsor(p_dias integer, p_tabla text)` 🔒 | 026 | Campañas y conjuntos de anuncios que llegan de Windsor (últimos N días) con su gasto, estado (cuenta / no cuenta / sin asignar) y canal (manychat / sin_manychat / sin clasificar). Una campaña sin regla NO suma. Solo Marketing. |
 | `cargar_miembros_grupo(p_clave text, p_comunidad uuid, p_archivo text, p_filas jsonb, p_cargada_por text, p_filas_leidas integer, p_repetidos integer, p_invalidos integer, p_sin_fecha integer, p_lista_completa boolean, p_duplicados text, p_confirmo_salidas boolean, p_usar_como_mi boolean)` 🔒 | 019 | — |
-| `comparar_conteo_automatico(p_clave text, p_cliente text, p_conteo jsonb)` 🔒 | 088 | — |
 | `comunidad_performance_rango(p_cliente uuid, p_desde date, p_hasta date, p_canal text)` 🔒 | 006 | — |
 | `consultas_windsor(p_limite integer)` 🔒 | 018 | Línea de tiempo de todo lo que pasa entre Windsor y el CRM (entregas, conversiones, corridas programadas, importaciones por CSV). Sin datos personales. |
 | `contactos_repetidos(p_cliente uuid, p_desde date, p_hasta date, p_comunidad uuid, p_limite integer)` | 032 | Contactos con más de un registro (evento aceptado) en un rango de fechas y comunidad opcional: resumen y detalle. Solo Marketing. Alimenta el bloque "Contactos repetidos" de Data_Cruda. |
@@ -672,6 +688,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `segmentos_guardados(p_cliente uuid)` 🔒 | 067 | Lista los segmentos guardados de un cliente, del más nuevo al más viejo. Solo Marketing. Solo lee. |
 | `semaforo_clientes()` 🔒 | 079 | Semáforo por cliente activo: acciones pendientes (db/045) contadas por prioridad. Rojo = prioridad 1, amarillo = 2. Solo Marketing. |
 | `set_updated_at()` | 001 | — |
+| `sincronizar_conteo(p_clave text, p_conteo jsonb)` 🔒 | 090 | — |
 | `sincronizar_meta_desde_windsor(p_tabla text)` | 015 | Convierte la tabla cruda que aterriza Windsor (windsor_raw) en meta_ads_metrica por comunidad, con comunidad_meta_origen. Idempotente. Deja el resultado en windsor_sync_log. |
 | `sponsors_cliente(p_cliente uuid, p_hoy date)` 🔒 | 071 | Barrios del cliente (con integrantes actuales) y todos sus sponsors con su estado hoy (activo, próximo o vencido). Solo Marketing. Solo lee. |
 | `usuarios_crm()` 🔒 | 030 | — |
