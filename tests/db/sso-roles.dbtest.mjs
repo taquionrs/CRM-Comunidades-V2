@@ -49,6 +49,7 @@ before(async () => {
     insert into webhook_intento_sin_cliente (slug_recibido, estado, motivo, payload) values ('desconocido', 404, 'Cliente inexistente', '{"contact":{"name":"Ana"}}');
     insert into windsor_entrega_log (tabla, operacion, filas) values ('windsor_raw.facebook_ads', 'insert', 1);
     insert into windsor_sync_log (tabla) values ('windsor_raw.facebook_ads');
+    insert into grupo_wsp (grupo_id, nombre, comunidad_wsp, comunidad_id) values ('x', 'x', 'x', '00000000-0000-0000-0000-0000000000a1');
     insert into config_conteo_automatico (clave_hash) values (repeat('a', 64));
     insert into conteo_automatico_registro (cliente_id, detalle) values ('00000000-0000-0000-0000-0000000000c1', '[]');
     insert into accion_pospuesta (cliente_id, codigo, hasta, motivo) values ('00000000-0000-0000-0000-0000000000c1', 'sin_clasificar', current_date + 7, 'prueba');
