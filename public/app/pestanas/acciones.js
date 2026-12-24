@@ -30,7 +30,7 @@ export function renderAcciones(filas){
     return `<li class="acc-p${esc(String(a.prioridad || 3))}">
       <div class="accion-texto">${esc(a.mensaje)}</div>
       <div class="accion-botones">
-        <button type="button" class="btn" data-accion-destino="${esc(a.destino)}" data-accion-ids="${esc(ids)}">${esc(a.boton)}</button>
+        ${a.destino ? `<button type="button" class="btn" data-accion-destino="${esc(a.destino)}" data-accion-ids="${esc(ids)}">${esc(a.boton)}</button>` : ''}
         <details class="accion-posponer"><summary>Posponer</summary>
           <select class="sel-motivo" aria-label="Motivo">${MOTIVOS_POSPONER.map(m => `<option>${esc(m)}</option>`).join('')}</select>
           <button type="button" class="btn btn-mini" data-posponer="${esc(a.codigo)}">Posponer 7 días</button>

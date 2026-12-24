@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 88 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 89 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **42 tablas, 4 vistas y 101 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **42 tablas, 4 vistas y 103 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -595,6 +595,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | Función | Desde | Qué hace |
 |---|---|---|
 | `_canal_regla(p_cliente uuid, p_campana text, p_adset text)` | 082 | — |
+| `_carga_el_programa(p_comunidad uuid)` 🔒 | 091 | — |
 | `_clasificar_carga(p_comunidad uuid, p_filas jsonb)` 🔒 | 020 | — |
 | `_email_sesion()` 🔒 | 030 | — |
 | `_exigir_admin_crm()` 🔒 | 030 | — |
@@ -610,6 +611,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 | `_windsor_registrar_entrega()` 🔒 | 018 | — |
 | `acciones_pendientes(p_cliente uuid)` 🔒 | 045 | Centro de acciones: lo que el CRM necesita que completes para sus propias métricas, con el mensaje ya escrito y a dónde lleva. Una fila por acción, por prioridad. Solo Marketing. |
 | `acciones_personas(p_cliente uuid, p_hoy date)` 🔒 | 065 | Acciones del centro de acciones que salen de las etapas de las personas (en riesgo, posibles embajadores, nuevos sin grupo). Mismas columnas que acciones_pendientes. Solo Marketing. Solo lee. |
+| `acciones_sistema(p_cliente uuid)` 🔒 | 091 | Alertas de funcionamiento y configuración (conteo, grupos, ManyChat, Meta, landing). Mismas columnas que acciones_pendientes. Solo Marketing. Solo lee. |
 | `activacion_destinatarios(p_cliente uuid)` 🔒 | 074 | Personas con email que aceptaron recibirlo (formularios de newsletter o suscripción de las páginas del cliente): email, nombre, barrio, página y primera aceptación. Solo Marketing. Solo lee. |
 | `activacion_envio_estado(p_cliente uuid)` 🔒 | 087 | Activación (Email): si el envío real está habilitado para el cliente y quién lo habilitó. Solo Marketing. |
 | `activacion_envio_habilitar(p_cliente uuid, p_habilitar boolean)` 🔒 | 087 | Activación (Email): enciende o apaga el envío real de un cliente y lo deja registrado. Solo Marketing. |

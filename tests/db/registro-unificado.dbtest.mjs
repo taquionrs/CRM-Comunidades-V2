@@ -257,13 +257,12 @@ test("etapas: otro cliente no se mezcla y General no puede", async () => {
 // ---- db/065: acciones de personas ----
 const accP = (ctx, hoy, cli = CLI) => como(db, ctx, (tx) => tx.query(`select * from ${S}.acciones_personas($1::uuid, $2::date)`, [cli, hoy])).then((r) => Object.fromEntries(r.rows.map((x) => [x.codigo, x])));
 
-test("acciones de personas: nuevos sin grupo, en riesgo y posibles embajadores, con mensaje, prioridad y destino", async () => {
+test("acciones de personas: nuevos sin grupo y en riesgo (sin «posibles embajadores», db/091), con mensaje, prioridad y destino", async () => {
   const a = await accP(MKT, "2026-12-10");
   assert.equal(a.nuevos_sin_grupo.dato, "1");                          // ig:77777: alta del 02/12, sin grupo
   assert.equal(a.nuevos_sin_grupo.destino, "contactos_nuevo");
   assert.match(a.nuevos_sin_grupo.mensaje, /1 persona nueva/);
-  assert.equal(a.posibles_embajadores.dato, "1");                       // Ana asistió a 1 encuentro; la otra persona ya tiene 2 y es embajadora
-  assert.match(a.posibles_embajadores.mensaje, /pasa a ser embajadora/);
+  assert.equal(a.posibles_embajadores, undefined);                      // dejó de ser alerta: el dato sigue en Contactos
   assert.equal(a.personas_en_riesgo, undefined);                         // el 10/12 nadie lleva 60 días sin actividad
   const tarde = await accP(MKT, "2027-03-01");
   assert.equal(tarde.personas_en_riesgo.prioridad, 2);
@@ -272,10 +271,9 @@ test("acciones de personas: nuevos sin grupo, en riesgo y posibles embajadores, 
 });
 
 test("acciones de personas: se pueden posponer, otro cliente no las ve y General no recibe nada", async () => {
-  await db.exec(`select ${S}.posponer_accion('${CLI}', 'posibles_embajadores', 7, 'prueba')`);
-  assert.equal((await accP(MKT, "2026-12-10")).posibles_embajadores, undefined);
+  await db.exec(`select ${S}.posponer_accion('${CLI}', 'personas_en_riesgo', 7, 'prueba')`);
   assert.ok((await accP(MKT, "2026-12-10")).nuevos_sin_grupo);           // las otras siguen
-  assert.deepEqual(Object.keys(await accP(MKT, "2026-12-10", CLI2)), ["nuevos_sin_grupo"]);   // el otro cliente tiene su propia persona nueva, nada de este cliente
+  assert.deepEqual(Object.keys(await accP(MKT, "2026-12-10", CLI2)), []);   // sin miembros cargados no se avisa «sin grupo» (db/091), y nada del otro cliente
   assert.deepEqual(Object.keys(await accP(GEN, "2026-12-10")), []);
   await assert.rejects(() => db.exec(`select ${S}.posponer_accion('${CLI}', 'no_existe', 7)`), /no existe/);
 });

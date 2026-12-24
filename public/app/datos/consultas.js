@@ -183,7 +183,10 @@ export async function loadAcciones(){
   // Acciones que salen de las etapas de las personas (db/065). Si todavía no está aplicada, la franja sigue igual.
   const p = await supabase.rpc('acciones_personas', { p_cliente: state.clienteId });
   if (p.error) console.warn('acciones_personas:', p.error.message);
-  return [...(data || []), ...(p.error ? [] : p.data || [])];
+  // Alertas de funcionamiento y configuración (db/091). Misma regla: si falta, la franja sigue igual.
+  const s = await supabase.rpc('acciones_sistema', { p_cliente: state.clienteId });
+  if (s.error) console.warn('acciones_sistema:', s.error.message);
+  return [...(data || []), ...(p.error ? [] : p.data || []), ...(s.error ? [] : s.data || [])];
 }
 // Frescura de la lista de miembros (db/049): última carga de lista completa de cada comunidad. Si la función todavía no existe, el semáforo de frescura dice que falta aplicarla.
 export async function loadFrescura(){
