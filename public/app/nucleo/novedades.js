@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-24-alertas-etapa-1', fecha: '2026-12-24', tipo: 'mejora', area: 'general', marketing: true, ruta: 'overview',
+    titulo: '«Para completar» avisa lo que falta configurar',
+    detalle: 'La franja suma avisos cuando a un cliente le falta ManyChat, inversión de Meta o landing, y cuando el conteo automático de WhatsApp tiene un problema. Deja de pedir la lista de las comunidades que ya carga el programa y se va el aviso de posibles embajadores (el dato sigue en Contactos).' },
   { id: '2026-12-21-campanas-con-y-sin-manychat', fecha: '2026-12-21', tipo: 'nuevo', area: 'control', marketing: true, ruta: 'control',
     titulo: 'Campañas: con ManyChat y sin ManyChat, separadas',
     detalle: 'Cada campaña de Meta ahora se clasifica según lleve o no a un flow de ManyChat. En Control_Comunidades hay un paso previo con un asistente de dos pasos («Clasificar ahora»). Las que no tienen flow detrás (interacción, alcance, visitas al perfil) van a un bloque aparte, con inversión, clics en el enlace, CTR y costo por clic, y ya no entran en el costo por mensaje, por miembro ni en la cobertura. Lo que ya estaba configurado sigue igual hasta que lo clasifiques.' },
