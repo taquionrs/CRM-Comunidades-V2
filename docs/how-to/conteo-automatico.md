@@ -24,7 +24,7 @@ $c = -join ((48..57 + 65..90 + 97..122) * 2 | Get-Random -Count 40 | ForEach-Obj
 
 ## Encender la carga automática
 
-Lo hace una persona en el editor SQL, cuando las comparaciones coincidan con la realidad:
+Antes, aplicar `db/093` (guarda cada entrada y salida desde el primer día). Lo hace una persona en el editor SQL, cuando las comparaciones coincidan con la realidad:
 
 ```sql
 update crm_comunidades_v2.config_conteo_automatico set carga_habilitada = true;

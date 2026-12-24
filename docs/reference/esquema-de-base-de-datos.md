@@ -1,8 +1,8 @@
 # Referencia: esquema de base de datos
 
-> **Generado automáticamente** desde las 90 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
+> **Generado automáticamente** desde las 91 migraciones de [`db/`](../../db/) con `node scripts/generar-esquema.mjs` (Postgres local, sin tocar ninguna base real). Para actualizarlo después de una migración nueva, volver a correr el script. Los comentarios de cada tabla, vista y función son los que están escritos en las propias migraciones.
 >
-> Resumen: **42 tablas, 4 vistas y 104 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
+> Resumen: **43 tablas, 4 vistas y 105 funciones** en el schema `crm_comunidades_v2`. El schema vive en el mismo proyecto de Supabase que Pulso y que el schema `landings` de Norte-KPI, pero sin ninguna tabla propia compartida; el CRM **lee** `landings` (formularios, eventos, contenido publicado) desde las funciones de Marketing.
 
 ## Cómo está organizada la información
 
@@ -429,6 +429,19 @@ Números de teléfono (solo dígitos, con código de país) de cada carga: la fo
 | `comunidad_id` | uuid | no nulo |
 | `telefono_id` | text | PK · no nulo |
 
+### `miembro_movimiento` (093)
+Cada entrada y salida de una persona en una comunidad. La escribe un disparador sobre miembro_comunidad. Sin acceso desde el panel.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | bigint | PK · no nulo |
+| `comunidad_id` | uuid | no nulo |
+| `cliente_id` | uuid | no nulo |
+| `telefono_id` | text | no nulo |
+| `tipo` | text | no nulo |
+| `fecha` | date | no nulo |
+| `registrado_en` | timestamp with time zone | no nulo · por defecto clock_timestamp() |
+
 ### `segmento_guardado` (067)
 Segmentos de Contactos guardados con nombre (combinación de filtros), por cliente. Solo se lee y escribe con las funciones de Marketing.
 
@@ -594,6 +607,7 @@ Una fila por corrida de sincronizar_meta_desde_windsor: cuántas filas llegaron 
 
 | Función | Desde | Qué hace |
 |---|---|---|
+| `_anotar_movimiento()` 🔒 | 093 | — |
 | `_canal_regla(p_cliente uuid, p_campana text, p_adset text)` | 082 | — |
 | `_carga_el_programa(p_comunidad uuid)` 🔒 | 091 | — |
 | `_clasificar_carga(p_comunidad uuid, p_filas jsonb)` 🔒 | 020 | — |
