@@ -13,7 +13,8 @@ before(async () => {
   db = await nuevaBase();
   await db.exec(`
     create schema if not exists landings;
-    create table landings.events (id bigserial primary key, created_at timestamptz not null default now(), client text not null, event text not null, target text, visitor_id text);
+    create table landings.events (id bigserial primary key, created_at timestamptz not null default now(), client text not null, event text not null, target text, visitor_id text,
+      session_id text, device text, country text, utm_source text, utm_medium text, utm_campaign text, referrer text);
     insert into landings.events (client, event, target, visitor_id) values
       ('cortado-en-jarrito', 'pageview', null, 'v1'), ('cortado-en-jarrito', 'pageview', null, 'v1'), ('cortado-home', 'pageview', null, 'v2'),
       ('cortado-en-jarrito', 'whatsapp_click', 'boedo', 'v1'), ('cortado-en-jarrito', 'form_submit', 'f_alta', 'v2'),
@@ -54,6 +55,18 @@ test("embudo: cada paso con su valor y su fuente; sin dato queda null", async ()
   assert.equal(Number(r[3].valor), 120);
   assert.equal(r[3].origen, "Cargas de listas de miembros");
   assert.equal(r[4].valor, null);
+});
+test("las visitas que parecen robots no cuentan; una persona con origen o sin identificar sí (db/092)", async () => {
+  await db.exec(`insert into landings.events (client, event, visitor_id, device, country, referrer) values
+    ('cortado-en-jarrito', 'pageview', 'robot', 'desktop', 'US', null), ('cortado-home', 'pageview', 'robot', 'desktop', 'US', ''),
+    ('cortado-en-jarrito', 'pageview', 'persona-eeuu', 'desktop', 'US', 'https://instagram.com/'),
+    ('cortado-en-jarrito', 'whatsapp_click', null, 'desktop', 'US', null)`);
+  const r = (await q("mkt", `select * from ${S}.embudo_cliente('${CLI}')`)).rows;
+  assert.equal(Number(r[0].valor), 3, "v1, v2 y la persona de EE. UU. con origen; el robot no");
+  assert.equal(Number(r[1].valor), 2, "el clic sin persona identificada se cuenta");
+  const ev = (await q("mkt", `select * from ${S}.eventos_landing_cliente('${CLI}')`)).rows;
+  assert.equal(ev.filter((x) => x.evento === "pageview").reduce((n, x) => n + Number(x.eventos), 0), 4);
+  await assert.rejects(q("mkt", `select * from ${S}._eventos_sin_robots('${CLI}', null, null)`), /permission denied/);
 });
 test("el rol General no ve los eventos ni el embudo", async () => {
   await assert.rejects(q("general", `select * from ${S}.embudo_cliente('${CLI}')`), /solo para el rol Marketing/);
