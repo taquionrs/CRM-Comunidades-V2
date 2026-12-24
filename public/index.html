@@ -185,6 +185,9 @@ tbody tr.totales td{font-weight:800; color:var(--text-strong); border-top:1px so
 .vista-item .vista-aplicar{flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis}
 .filtros-declara{margin:0 0 10px; padding:7px 12px; border-radius:8px; background:var(--panel-raised); font-size:12.5px}
 @media (max-width:900px){.con-panel{flex-direction:column}.panel-filtros{width:auto; align-self:stretch; position:static}}
+/* Pantalla angosta: nada puede ensanchar la página. El contenido toma el ancho del panel (no el de su tabla más ancha), el texto oculto de
+   las tablas se queda dentro de su desplazamiento y las filas de botones pasan de línea. */
+@media (max-width:900px){.con-panel{align-items:stretch}.con-panel-cuerpo{width:100%}.tbl-wrap{position:relative}.sel-motivo{max-width:100%}#segmentosFranja span,#segmentosFranja div{flex-wrap:wrap}}
 .filters input, .filters select{background:var(--panel-raised); border:1px solid var(--border-strong); color:var(--text-strong); font-size:12px; padding:7px 9px; border-radius:var(--r-in)}
 
 .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
