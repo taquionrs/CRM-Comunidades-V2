@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-24-sin-robots', fecha: '2026-12-24', tipo: 'arreglo', area: 'overview', marketing: true, ruta: 'overview',
+    titulo: 'Las visitas de las landings ya no cuentan robots',
+    detalle: 'El embudo y los eventos de las landings dejan afuera las visitas que parecen robots (EE. UU., computadora, sin origen ni etiquetas). Las visitas bajan; formularios y clics a WhatsApp no cambian. Es la misma regla que Pulso → Web.' },
   { id: '2026-12-24-alertas-etapa-1', fecha: '2026-12-24', tipo: 'mejora', area: 'general', marketing: true, ruta: 'overview',
     titulo: '«Para completar» avisa lo que falta configurar',
     detalle: 'La franja suma avisos cuando a un cliente le falta ManyChat, inversión de Meta o landing, y cuando el conteo automático de WhatsApp tiene un problema. Deja de pedir la lista de las comunidades que ya carga el programa y se va el aviso de posibles embajadores (el dato sigue en Contactos).' },
