@@ -42,6 +42,10 @@ Con la carga encendida:
 - En el mensaje de Google Chat: por comunidad, miembros, altas y bajas; lo que se creó, lo que se frenó y los grupos sueltos.
 - En la base: `conteo_automatico_registro`, una fila por envío, con cantidades.
 
+## Repetir el conteo del día
+
+El programa cuenta una vez por día. Si el envío falló, en la consola del servicio: `rm /data/conteos/ultimo-dia.txt` y reiniciar el servicio.
+
 ## Riesgo
 
 La entrada se llama desde internet. **Con la carga encendida, quien tuviera la clave podría crear clientes y comunidades falsos o alterar miembros** (dentro del freno). No puede listar ni leer teléfonos. Si la clave se filtra, apagar la carga y cambiarla.
