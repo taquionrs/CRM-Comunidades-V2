@@ -8,6 +8,9 @@
 export const NOVEDAD_TIPO = { nuevo: 'Nuevo', mejora: 'Mejora', cambio: 'Cambio', arreglo: 'Arreglo', aviso: 'Aviso' };
 export const NOVEDAD_AREA = { general: 'Todo el CRM', overview: 'Overview', control: 'Control_Comunidades', atribucion: 'Atribución', datos: 'Datos', reportes: 'Reportes' };
 export const NOVEDADES = [
+  { id: '2026-12-28-conteo-automatico', fecha: '2026-12-28', tipo: 'nuevo', area: 'general', marketing: true,
+    titulo: 'Los miembros de WhatsApp ahora se cuentan solos',
+    detalle: 'Todos los días a las 9 se actualizan los miembros de cada comunidad. La guía está en la Biblioteca.' },
   { id: '2026-12-24-celular-sin-desplazamiento', fecha: '2026-12-24', tipo: 'arreglo', area: 'general', marketing: true,
     titulo: 'En el celular, Personas y Reportes ya no se salen de la pantalla',
     detalle: 'El contenido queda al ancho del teléfono. Las tablas grandes se siguen desplazando dentro de su recuadro.' },
