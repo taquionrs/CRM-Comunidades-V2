@@ -25,3 +25,5 @@ Reglas de los reportes **para cliente**: sin costos por unidad, sin etiquetas de
 - **Hold rate** = ThruPlays ÷ reproducciones de 3 s.
 - La métrica personalizada «Hold rate» creada en Meta está mal armada (suma ThruPlays + reproducciones de 3 s en lugar de dividir). El CRM no la usa: calcula desde los datos crudos. Conviene corregirla en Meta.
 - El alcance no es aditivo entre días: no se suma.
+## TRG en la Vista general (30/12/2026)
+La Vista general muestra el **TRG (retención del grupo)** en dos lugares: una tarjeta en «Lo importante» (total del cliente, junto a la tasa de fuga) y una columna en la tabla «Comunidad» (un valor por comunidad). Es 100 − la tasa de fuga: miembros que siguen ÷ (siguen + bajas). Si una comunidad todavía no tiene bajas medidas dice «No calculable». Respeta el período y la comunidad elegidos. Más detalle en [CRR y churn](../how-to/crr-y-churn.md).
