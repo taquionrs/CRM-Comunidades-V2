@@ -59,3 +59,24 @@ test("la tarjeta de entradas al flow solo aplica si el embudo del cliente usa Ma
   const sinFlow = queCambio({ clics_unicos_totales: 200 }, { clics_unicos_totales: 100 }, false, false);
   assert.deepEqual(sinFlow, []);
 });
+
+// ---- TRG en la Vista general (definición del 30/12/2026): 100 − tasa de fuga, sin inventar datos
+import { trgDeFuga, renderVistaGeneral } from "../public/app/pestanas/vista-general.js";
+test("TRG: es 100 − fuga; sin fuga calculable es null (no 100 %)", () => {
+  assert.equal(trgDeFuga(9.09), 90.91);
+  assert.equal(trgDeFuga(0), 100);
+  assert.equal(trgDeFuga(null), null);
+  assert.equal(trgDeFuga(undefined), null);
+});
+
+test("la Vista general muestra el TRG en una tarjeta y en la tabla por comunidad", () => {
+  const html = renderVistaGeneral({
+    actual: { tasa_fuga_global_pct: 12.2, miembros_efectivos_totales: 176 }, previo: null, embudo: [],
+    comunidades: [{ nombre: "Boedo", clics_unicos: 5, miembros_finales: 50, bajas_estimadas: 10, tasa_fuga_pct: 16.67 }, { nombre: "Nueva", clics_unicos: 0, miembros_finales: 3, bajas_estimadas: null, tasa_fuga_pct: null }],
+  }, {});
+  assert.match(html, /TRG \(retención del grupo\)/);
+  assert.match(html, /87[.,]8\s?%/);          // 100 − 12,2
+  assert.match(html, /<th>TRG<\/th>/);
+  assert.match(html, /83[.,]3\s?%/);          // Boedo: 100 − 16,67
+  assert.match(html, /No calculable/);     // la comunidad sin bajas medidas
+});

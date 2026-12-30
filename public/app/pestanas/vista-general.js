@@ -107,6 +107,8 @@ export function guardarNotas(cliente, texto, almacen = almacenPorDefecto()){ try
 function almacenPorDefecto(){ try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; } }
 
 const flecha = (c) => c ? `<span style="color:${c.bueno == null ? 'var(--text-muted)' : c.bueno ? 'var(--ok)' : 'var(--danger)'}">${c.signo} ${c.pct > 0 ? '+' : ''}${c.pct} %</span> <span style="color:var(--text-muted)">vs. anterior</span>` : '<span style="color:var(--text-muted)">sin período anterior para comparar</span>';
+// TRG (retención del grupo) = 100 − tasa de fuga, sobre la misma base (definición del 30/12/2026). Sin fuga calculable, no hay TRG.
+export const trgDeFuga = (fuga) => fuga == null ? null : Math.round((100 - fuga) * 100) / 100;
 const tarjetaVg = (valor, etiqueta, c) => `<div class="kpi"><div class="v">${valor}</div><div class="l">${etiqueta}</div><div class="sub" style="margin:4px 0 0">${flecha(c)}</div></div>`;
 
 // datos: { actual, previo, comunidades (filas del período), entradasFlow, acciones, periodoPrev }
@@ -129,6 +131,8 @@ export function renderVistaGeneral(datos, filtros = {}){
     
     tarjetaVg(fmtInt(a.miembros_efectivos_totales), 'Miembros efectivos', null),
     
+    tarjetaVg(fmtPct(trgDeFuga(a.tasa_fuga_global_pct)), 'TRG (retención del grupo)', null),
+    
     tarjetaVg(fmtPct(a.tasa_fuga_global_pct), 'Tasa de fuga', null),
   ].join('');
   const cambios = queCambio(a, p, marketing, flow);
@@ -138,9 +142,9 @@ export function renderVistaGeneral(datos, filtros = {}){
     ? cambios.map(c => `<li><b>${esc(c.signo)} ${esc(c.texto)} ${c.pct > 0 ? '+' : ''}${c.pct} %</b> <span style="color:var(--text-muted)">(de ${esc(c.desde)} a ${esc(c.hasta)})</span></li>`).join('')
     
     : `<li style="color:var(--text-muted)">${p ? 'Nada se movió 10 % o más contra el período anterior.' : 'Elegí un período con fecha de inicio y de fin para ver qué cambió contra el anterior.'}</li>`;
-  const filasCom = (datos.comunidades || []).map(c => `<tr><td>${esc(c.nombre)}</td><td class="mono">${fmtInt(c.clics_unicos)}</td><td class="mono">${fmtInt(c.miembros_finales)}</td><td class="mono">${c.bajas_estimadas == null ? '<span class="na">No calculable</span>' : fmtInt(c.bajas_estimadas)}</td></tr>`).join('')
+  const filasCom = (datos.comunidades || []).map(c => `<tr><td>${esc(c.nombre)}</td><td class="mono">${fmtInt(c.clics_unicos)}</td><td class="mono">${fmtInt(c.miembros_finales)}</td><td class="mono">${c.bajas_estimadas == null ? '<span class="na">No calculable</span>' : fmtInt(c.bajas_estimadas)}</td><td class="mono">${c.tasa_fuga_pct == null ? '<span class="na">No calculable</span>' : fmtPct(trgDeFuga(c.tasa_fuga_pct))}</td></tr>`).join('')
     
-    || '<tr class="empty-row"><td colspan="4">Sin comunidades cargadas todavía.</td></tr>';
+    || '<tr class="empty-row"><td colspan="5">Sin comunidades cargadas todavía.</td></tr>';
   return filtro + bloqueSemaforo(datos.semaforo) + (marketing ? bloqueEmbudo(datos.embudo) : '') + `
     
     <div class="card"><h3>Lo importante de ${esc(nombre)}</h3>
@@ -159,7 +163,7 @@ export function renderVistaGeneral(datos, filtros = {}){
     
     <div class="card"><h3>Comunidad</h3>
     
-      <div class="table-wrap"><table><thead><tr><th>Comunidad</th><th>Entradas al flow</th><th>Miembros</th><th>Bajas</th></tr></thead><tbody>${filasCom}</tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Comunidad</th><th>Entradas al flow</th><th>Miembros</th><th>Bajas</th><th>TRG</th></tr></thead><tbody>${filasCom}</tbody></table></div>
     
     </div>
     
