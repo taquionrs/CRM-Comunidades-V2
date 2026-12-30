@@ -436,6 +436,10 @@ const COLUMNAS_CONTROL = [
   { id:'fuga', grupo:'Permanencia', fuente:'Financiera', etiqueta:'Tasa de fuga',
     info:'Bajas ÷ (bajas + miembros finales): de todas las personas que estuvieron en el grupo, cuántas se fueron. Se puede calcular desde la segunda carga de lista completa de la comunidad.',
     celda:(c)=>c.tasa_fuga_pct == null ? vacio('no_calc') : vPct(c.tasa_fuga_pct), total:(t)=>t.bajasMed > 0 ? vPct(t.razon(t.bajas, t.bajas + t.mfMed, 100)) : vacio('no_calc') },
+  // TRG (definición confirmada el 30/12/2026): es el complemento de la tasa de fuga, sobre la misma base. Sin cambios en la base de datos.
+  { id:'trg', grupo:'Permanencia', fuente:'WhatsApp & Salud', etiqueta:'TRG (retención del grupo)',
+    info:'Miembros que siguen ÷ (miembros que siguen + bajas) × 100: de todas las personas que estuvieron en el grupo, qué porcentaje sigue. Es lo que le falta a la tasa de fuga para llegar a 100. Cuanto más alto, mejor. Cada comunidad con su propio valor; en el total se recalcula con los totales, no se promedian porcentajes. Se puede calcular desde la segunda carga de lista completa de la comunidad.',
+    celda:(c)=>c.tasa_fuga_pct == null ? vacio('no_calc') : vPct(Math.round((100 - c.tasa_fuga_pct) * 100) / 100), total:(t)=>t.bajasMed > 0 ? vPct(t.razon(t.mfMed, t.bajas + t.mfMed, 100)) : vacio('no_calc') },
 
   // ---- Retención entre cargas de lista completa (CRR y churn, db/043): el último período cerrado hasta el "Hasta" elegido
   { id:'crr_periodo', grupo:'Permanencia', fuente:'WhatsApp & Salud', etiqueta:'Período entre cargas (CRR)',

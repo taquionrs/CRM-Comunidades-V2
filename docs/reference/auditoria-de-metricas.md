@@ -52,7 +52,7 @@ Revisión de cada métrica que muestra el CRM: qué dice la fórmula, de dónde 
 | Tasa de triaje | I3 ÷ I1: ingresos al grupo ÷ entradas al flow, por comunidad; el total suma, no promedia. I2 ÷ I1 (clic en "Me sumo") es el paso del medio | Definición del 27/10, **reemplaza a la v0** (entradas ÷ conversaciones). I3 sale de las fechas de las listas de miembros (sin contar la lista de partida); si una lista no trae fecha, se usa el día de la carga |
 | Conversaciones de Meta | Suma de las conversaciones iniciadas | Dato de contexto, no es el KPI principal |
 | Horas de carga manual | Minutos de trabajo manual anotados | Necesita 5 días hábiles de registro para ser línea de base; el registro se lleva fuera del CRM |
-| TRG por grupo | Miembros que siguen ÷ (siguen + bajas) | **Definición propuesta, por confirmar** |
+| TRG por grupo | Miembros que siguen ÷ (siguen + bajas) | **Confirmada el 30/12/2026.** Columna «TRG (retención del grupo)» en Control_Comunidades. Es 100 − tasa de fuga, sobre la misma base. Usa el MF de hoy y las bajas con fecha dentro del período elegido |
 | CPMR y K-Factor | — | Sin fuente: faltan los pulsos de retención y el enlace único por miembro |
 
 ## Errores encontrados y qué se hizo
@@ -66,7 +66,7 @@ Revisión de cada métrica que muestra el CRM: qué dice la fórmula, de dónde 
 
 ## Para decidir
 
-1. **TRG:** confirmar la definición (propuesta: miembros que siguen ÷ siguen + bajas).
+1. ~~**TRG:** confirmar la definición.~~ Confirmada el 30/12/2026 (miembros que siguen ÷ siguen + bajas).
 2. **Fecha de las bajas:** si se quiere la fecha real de salida, hay que pedirla en la carga o cargar la lista cada vez que se detecta una salida.
 3. **Entradas que no vienen de la pauta:** para que la tasa de triaje no se distorsione, definir cómo separar entradas orgánicas de las pagas.
 4. **Documento de líneas de base:** la v0 define el triaje como entradas ÷ conversaciones. Hay que sacar una v1 con la definición nueva (I3 ÷ I1) y el KPI principal, y pedir la aprobación del manager.
