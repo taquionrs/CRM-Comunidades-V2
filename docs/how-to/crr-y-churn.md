@@ -29,6 +29,9 @@ El CRR es tan fino como las cargas: con una carga de lista completa por semana, 
 ## Diferencia con la "fuga" de Overview
 La **fuga** usa bajas ÷ (bajas + miembros finales). El **CRR** usa solo a los miembros del inicio como base. Son medidas distintas y los números no coinciden: usá el CRR para reportar retención.
 
+## TRG (retención del grupo)
+El **TRG** = miembros que siguen ÷ (miembros que siguen + bajas) × 100. Es el complemento de la fuga: **TRG = 100 − tasa de fuga**, sobre la misma base. Aparece en Control_Comunidades, grupo Permanencia, con un valor por comunidad (nunca promediado: el total recalcula con los totales). Como la fuga, se puede calcular desde la segunda carga de lista completa de la comunidad y respeta las fechas elegidas. No reemplaza al CRR: el CRR mide un período entre cargas; el TRG mide el grupo en conjunto.
+
 ## Ejemplo real (Cortado en Jarrito, 14/10 al 26/10)
 | Comunidad | Inicio | Nuevos | Bajas | Final | CRR | Churn |
 |---|---|---|---|---|---|---|

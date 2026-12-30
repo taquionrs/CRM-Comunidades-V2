@@ -85,6 +85,18 @@ test("total de bajas y de fuga: suman solo las comunidades donde se pueden calcu
   assert.match(col("fuga").total(t), /10,0%/); // 3 / (3 + 27)
 });
 
+// ---- TRG: complemento de la tasa de fuga (definición del 30/12/2026)
+test("TRG: sin datos dice 'No calculable'; con datos es 100 − fuga, y el total recalcula con los totales", () => {
+  assert.match(col("trg").celda({ tasa_fuga_pct: null }), /No calculable/);
+  assert.match(col("trg").total({ bajasMed: 0 }), /No calculable/);
+  assert.match(col("trg").celda({ tasa_fuga_pct: 9.09 }), /90,9%/);
+  assert.match(col("trg").celda({ tasa_fuga_pct: 0 }), /100,0%/); // 0 bajas también es un dato
+  const t = { bajasMed: 2, bajas: 3, mfMed: 27, razon: (n, d, f = 1) => (d > 0 ? (n / d) * f : null) };
+  assert.match(col("trg").total(t), /90,0%/); // 27 / (3 + 27)
+  assert.ok(!col("trg").porCanal);
+  assert.equal(col("trg").grupo, "Permanencia");
+});
+
 // ---- Filtro de canal (db/022): solo lo que viene del flow de ManyChat se divide por canal
 test("canal: solo trigger, clics en Me sumo, CTR del botón, entradas y clic/entradas se dividen por canal", () => {
   assert.deepEqual(COLUMNAS_CONTROL.filter((c) => c.porCanal).map((c) => c.id).sort(), ["clics_me_sumo", "ctr_boton", "entradas", "sin_clasificar", "tasa_me_sumo", "trigger"]);

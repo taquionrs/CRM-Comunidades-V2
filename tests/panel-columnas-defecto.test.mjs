@@ -11,11 +11,11 @@ const armar = (almacen) => new Function("esc", "fmtDia", "localStorage", html.sl
 const vacio = { getItem: () => null };
 const con = (obj) => ({ getItem: () => JSON.stringify(obj) });
 
-test("sin elección guardada: se ocultan de fábrica las 16 columnas repetidas o de detalle, y quedan 20 visibles (17 más los 3 semáforos)", () => {
+test("sin elección guardada: se ocultan de fábrica las 16 columnas repetidas o de detalle, y quedan 21 visibles (18 más los 3 semáforos, incluido el TRG)", () => {
   const api = armar(vacio);
   const cfg = api.leerColumnasControl();
   assert.equal(cfg.ocultas.length, 16);
-  assert.equal(api.COLUMNAS_CONTROL.length - cfg.ocultas.length, 20);
+  assert.equal(api.COLUMNAS_CONTROL.length - cfg.ocultas.length, 21);
   for (const id of ["inversion", "clics_enlace", "ctr_enlace", "conversaciones", "cpl", "clic_conv", "entradas", "desfasaje", "costo_entrada", "trigger", "clics_me_sumo", "ctr_boton", "cpmn", "cpm_nuevo", "crr_periodo", "crr", "churn", "estado", "cobertura", "frescura"])
     assert.ok(!cfg.ocultas.includes(id), `${id} debe quedar visible`);
 });
@@ -43,5 +43,5 @@ test("sin almacenamiento disponible también arranca con las de fábrica", () =>
 
 test("no se saca ninguna columna: todas siguen existiendo, solo cambia cuáles se ven", () => {
   const api = armar(vacio);
-  assert.equal(api.COLUMNAS_CONTROL.length, 36);
+  assert.equal(api.COLUMNAS_CONTROL.length, 37);
 });

@@ -38,5 +38,6 @@ Cada carga queda en **Consultas** con el tipo "Carga de miembros" (archivo, modo
 ## Cómo se calculan las bajas y la fuga
 - **Bajas:** las personas que quedaron como salidas al cargar la **lista completa** del grupo (con fecha de salida dentro del período elegido). Se pueden calcular **desde la segunda carga de lista completa** de la comunidad: antes no hay con qué comparar y el panel dice "No calculable".
 - **Tasa de fuga** = bajas ÷ (bajas + miembros finales): de todas las personas que estuvieron en el grupo, cuántas se fueron.
+- **TRG** = miembros finales ÷ (bajas + miembros finales): lo mismo mirado desde quienes siguen (100 − fuga).
 - Antes se estimaban con una cuenta (Mi + entradas al flow − Mf) que daba negativo si el grupo tenía gente que no pasó por el flow. Esa estimación se reemplazó (`db/021`).
 - Para medir bajas hay que cargar la lista completa del grupo cada tanto (por ejemplo, una vez por semana).
