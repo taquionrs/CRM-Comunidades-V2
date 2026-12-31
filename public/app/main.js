@@ -8,7 +8,7 @@ import { celdaCsv, celdaContacto } from './util/csv.js';
 import { NOVEDAD_TIPO, NOVEDAD_AREA, NOVEDADES, novedadesVisibles, contarNovedadesSinVer, novedadSinVer, fechaNovedad } from './nucleo/novedades.js';
 import { supabase, cfg } from './datos/cliente.js';
 import { limitesFecha, aplicarFiltrosDatos } from './datos/filtros.js';
-import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadVideoPorAnuncio, loadSemaforoClientes, loadEmbudoCliente, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
+import { LIMITE_RECHAZADOS_FORM, LIMITE_FORMULARIOS, loadRetencionSemanal, loadRespuestasFormularios, loadRechazadosFormularios, LIMITE_CRUDO, loadKpisMacro, loadComunidadesPerformance, loadComunidadesRango, filaGlobalCliente, loadGlobalCliente, loadMiembrosNuevosSemana, entradasFlowDesdeFila, loadEntradasFlow, loadSinClasificar, loadEnviosPlanilla, loadContactosRepetidos, loadUsuariosCrm, LIMITE_ENVIOS_PLANILLA, loadDesgloseCampanas, loadRendimientoAnuncios, loadVideoPorAnuncio, loadSemaforoClientes, loadEmbudoCliente, loadCrr, loadAcciones, loadFrescura, loadComunidades, crearComunidad, actualizarComunidad, loadMetaAdsMetrica, loadBaseLimpia, loadEventoDeduplicado, loadEventoCrudo, loadIntentosRechazados, conIdComunidad, NOMBRE_FILA_GLOBAL } from './datos/consultas.js';
 import { renderEncuentros, wireEncuentros, loadEncuentros } from './pestanas/encuentros.js';
 import { renderActivacion, wireActivacion, loadActivacion } from './pestanas/activacion.js';
 import { renderDestacadas, wireDestacadas, loadDestacadas, estadoDestacadas } from './pestanas/destacadas.js';
@@ -1680,18 +1680,20 @@ async function renderAll(opts = {}){
 
     } else if (state.tab === 'overview') {
       // Overview usa las mismas filas que Control_Comunidades para el período elegido; los totales se calculan con ellas.
-      const [todas, global, entradasFlow, acciones, semanales] = await Promise.all([
+      const [todas, global, entradasFlow, acciones, semanales, retencion] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
         state.filtroComunidad ? Promise.resolve(null) : loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadAcciones(),
         loadMiembrosNuevosSemana(),
+        loadRetencionSemanal(),
       ]);
       const visibles = state.filtroComunidad ? todas.filter(c => c.id === state.filtroComunidad) : todas;
       // Los KPIs incluyen el gasto de las campañas globales (es del cliente); la tabla de comunidades no tiene esa fila.
       const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
       content.innerHTML = renderOverview({ ...kpisDesdeComunidades(paraKpis), entradas_flow: entradasFlow }, visibles, { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '', aviso: state.avisoPeriodo || '' }, acciones,
-        semanales && state.filtroComunidad ? semanales.filter(f => f.comunidad_id === state.filtroComunidad) : semanales);
+        semanales && state.filtroComunidad ? semanales.filter(f => f.comunidad_id === state.filtroComunidad) : semanales,
+        retencion && state.filtroComunidad ? retencion.filter(f => f.comunidad_id === state.filtroComunidad) : retencion);
       wireFiltrosPeriodo((o) => renderAll(o));
       wireComunidadesForm();
       wireAcciones(() => renderAll(), traerMetaEnVivo);
