@@ -81,6 +81,12 @@ export async function loadMiembrosNuevosSemana(semanas = 6){
   if (error) { console.warn('miembros_nuevos_por_semana:', error.message); return null; }
   return data || [];
 }
+// Retención semanal por comunidad (db/094). Si la función todavía no está en la base o falla, devuelve null y la tabla no aparece.
+export async function loadRetencionSemanal(semanas = 8){
+  const { data, error } = await supabase.rpc('retencion_semanal', { p_cliente: state.clienteId, p_semanas: semanas });
+  if (error) { console.warn('retencion_semanal:', error.message); return null; }
+  return data || [];
+}
 export const LIMITE_ENVIOS_PLANILLA = 1000;   // si la lectura llega justo al límite, puede haber más: se avisa en pantalla (avisoLimite)
 // Estado de cada evento en la planilla de Google (db/023). Si la tabla todavía no existe devuelve vacío y Data_Cruda sigue mostrando todo lo demás.
 export async function loadEnviosPlanilla(){

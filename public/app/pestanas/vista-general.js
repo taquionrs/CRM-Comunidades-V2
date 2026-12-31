@@ -3,6 +3,7 @@
 // Solo lee lo que ya existe (mismas filas que Overview y Control_Comunidades); no agrega consultas nuevas. Módulo nativo: no importa main.js.
 import { esc, fmtInt, fmtMoney, fmtPct } from '../util/formato.js';
 import { renderAcciones } from './acciones.js';
+import { renderRetencionSemanal } from './retencion-semanal.js';
 import { renderFiltrosPeriodo } from '../nucleo/periodo.js';
 import { kpisDesdeComunidades } from './overview.js';
 import { esMarketingDe } from '../nucleo/roles.js';
@@ -166,6 +167,7 @@ export function renderVistaGeneral(datos, filtros = {}){
       <div class="table-wrap"><table><thead><tr><th>Comunidad</th><th>Entradas al flow</th><th>Miembros</th><th>Bajas</th><th>TRG</th></tr></thead><tbody>${filasCom}</tbody></table></div>
     
     </div>
+    ${datos.retencion ? renderRetencionSemanal(datos.retencion) : ''}
     
     <div class="card"><h3>Decisiones de la reunión</h3>
     
