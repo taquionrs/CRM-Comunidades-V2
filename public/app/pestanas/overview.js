@@ -5,7 +5,6 @@ import { kpiGrid } from '../util/ui.js';
 import { renderAcciones } from '../pestanas/acciones.js';
 import { renderFiltrosPeriodo } from '../nucleo/periodo.js';
 import { renderMiembrosSemanales } from '../pestanas/miembros-semanales.js';
-import { renderRetencionSemanal } from '../pestanas/retencion-semanal.js';
 import { actualizarComunidad, crearComunidad, loadComunidadesPerformance, loadKpisMacro } from '../datos/consultas.js';
 import { abrirCargaMiembros } from '../pantallas/carga-miembros.js';
 import { esMarketingDe } from '../nucleo/roles.js';
@@ -62,7 +61,7 @@ const AYUDAS_OVERVIEW = {
 /* AYUDAS-OVERVIEW:FIN */
 const thAyuda = (texto, ayuda) => `<th>${texto} <button type="button" class="info-btn" data-info="${esc(ayuda)}" aria-label="Qué significa: ${esc(texto)}">i</button></th>`;
 // filtros: { todas, comunidad, desde, hasta } — `comunidades` ya viene filtrada por período y comunidad; `todas` alimenta el selector y el formulario de Mi/Mf.
-export function renderOverview(kpis, comunidades, filtros = null, acciones = null, semanales = null, retencion = null){
+export function renderOverview(kpis, comunidades, filtros = null, acciones = null, semanales = null){
   const k = kpis || {};
   const kpiCards = kpiGrid([
     [fmtMoney(k.inversion_total), 'Inversión total Meta', true, AYUDAS_OVERVIEW.inversion],
@@ -114,7 +113,6 @@ export function renderOverview(kpis, comunidades, filtros = null, acciones = nul
       <div class="tbl-wrap"><table><thead><tr><th>Comunidad / Barrio</th>${thAyuda('Miembros iniciales (Mi)', AYUDAS_OVERVIEW.mi)}${thAyuda('Entradas al flow (CRM)', AYUDAS_OVERVIEW.entradas_tabla)}${thAyuda('Bajas (B)', AYUDAS_OVERVIEW.bajas)}${thAyuda('Miembros efectivos finales (Mf)', AYUDAS_OVERVIEW.mf)}${thAyuda('% Participación', AYUDAS_OVERVIEW.participacion)}</tr></thead><tbody>${rows}</tbody></table></div>
     </div>` +
     (semanales ? renderMiembrosSemanales(semanales) : '') +
-    (retencion ? renderRetencionSemanal(retencion) : '') +
     (esMarketing() ? renderComunidadesForm(filtros ? filtros.todas : comunidades) : '');
 }
 

@@ -1,4 +1,4 @@
-// Comunidades: "Retención semanal, por comunidad" (db/094). De quienes estaban un lunes, cuántos siguen el siguiente.
+// Vista general: "Retención semanal, por comunidad" (db/094). De quienes estaban un lunes, cuántos siguen el siguiente.
 // Semáforo sobre las bajas de la semana (confirmado el 31/12/2026): verde hasta 3 %, amarillo de 3 a 6 %,
 // rojo más de 6 % y al menos 3 personas. Con más de 6 % pero menos de 3 personas queda en amarillo.
 import { esc } from '../util/formato.js';

@@ -28,3 +28,10 @@ test("la tabla muestra la cantidad, no colorea la semana en curso y no inventa u
   assert.match(i, /<tr class="totales"><td>Total<\/td><td><span class="na"[^>]*>Incompleta/);
   assert.equal(renderRetencionSemanal([]), "");
 });
+
+test("se muestra en la Vista general, no en Comunidades", async () => {
+  const { readFileSync } = await import("node:fs");
+  const leer = (p) => readFileSync(new URL("../public/app/pestanas/" + p, import.meta.url), "utf8");
+  assert.match(leer("vista-general.js"), /renderRetencionSemanal\(datos\.retencion\)/);
+  assert.doesNotMatch(leer("overview.js"), /renderRetencionSemanal/);
+});

@@ -1657,7 +1657,7 @@ async function renderAll(opts = {}){
     if (state.tab === 'vista_general') {
       // Vista general: lo mismo que Overview, más el período anterior de igual largo para ver qué cambió.
       const prev = periodoAnterior(state.fechaDesde, state.fechaHasta);
-      const [todas, global, entradasFlow, acciones, todasPrev, globalPrev, video, semaforo, embudo] = await Promise.all([
+      const [todas, global, entradasFlow, acciones, todasPrev, globalPrev, video, semaforo, embudo, retencion] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
         state.filtroComunidad ? Promise.resolve(null) : loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
@@ -1667,12 +1667,14 @@ async function renderAll(opts = {}){
         loadVideoPorAnuncio(state.fechaDesde || null, state.fechaHasta || null, state.filtroComunidad || null),
         loadSemaforoClientes(),
         loadEmbudoCliente(state.fechaDesde || null, state.fechaHasta || null),
+        loadRetencionSemanal(),
       ]);
       const filtrar = (l) => state.filtroComunidad ? l.filter(c => c.id === state.filtroComunidad) : l;
       const visibles = filtrar(todas);
       const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
       const previo = todasPrev ? kpisDesdeComunidades(globalPrev && !state.filtroComunidad ? [...filtrar(todasPrev), globalPrev] : filtrar(todasPrev)) : null;
-      content.innerHTML = renderVistaGeneral({ actual: kpisDesdeComunidades(paraKpis), previo: previo && { ...previo, desde: prev.desde, hasta: prev.hasta }, comunidades: visibles, entradasFlow, acciones, video, semaforo, embudo },
+      content.innerHTML = renderVistaGeneral({ actual: kpisDesdeComunidades(paraKpis), previo: previo && { ...previo, desde: prev.desde, hasta: prev.hasta }, comunidades: visibles, entradasFlow, acciones, video, semaforo, embudo,
+        retencion: retencion && state.filtroComunidad ? retencion.filter(f => f.comunidad_id === state.filtroComunidad) : retencion },
         { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '', aviso: state.avisoPeriodo || '' });
       wireFiltrosPeriodo((o) => renderAll(o));
       wireVistaGeneral();
@@ -1680,20 +1682,18 @@ async function renderAll(opts = {}){
 
     } else if (state.tab === 'overview') {
       // Overview usa las mismas filas que Control_Comunidades para el período elegido; los totales se calculan con ellas.
-      const [todas, global, entradasFlow, acciones, semanales, retencion] = await Promise.all([
+      const [todas, global, entradasFlow, acciones, semanales] = await Promise.all([
         loadComunidadesRango(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadGlobalCliente(state.fechaDesde || null, state.fechaHasta || null),
         state.filtroComunidad ? Promise.resolve(null) : loadEntradasFlow(state.fechaDesde || null, state.fechaHasta || null, 'todos'),
         loadAcciones(),
         loadMiembrosNuevosSemana(),
-        loadRetencionSemanal(),
       ]);
       const visibles = state.filtroComunidad ? todas.filter(c => c.id === state.filtroComunidad) : todas;
       // Los KPIs incluyen el gasto de las campañas globales (es del cliente); la tabla de comunidades no tiene esa fila.
       const paraKpis = global && !state.filtroComunidad ? [...visibles, global] : visibles;
       content.innerHTML = renderOverview({ ...kpisDesdeComunidades(paraKpis), entradas_flow: entradasFlow }, visibles, { todas, comunidad: state.filtroComunidad || '', desde: state.fechaDesde || '', hasta: state.fechaHasta || '', aviso: state.avisoPeriodo || '' }, acciones,
-        semanales && state.filtroComunidad ? semanales.filter(f => f.comunidad_id === state.filtroComunidad) : semanales,
-        retencion && state.filtroComunidad ? retencion.filter(f => f.comunidad_id === state.filtroComunidad) : retencion);
+        semanales && state.filtroComunidad ? semanales.filter(f => f.comunidad_id === state.filtroComunidad) : semanales);
       wireFiltrosPeriodo((o) => renderAll(o));
       wireComunidadesForm();
       wireAcciones(() => renderAll(), traerMetaEnVivo);
